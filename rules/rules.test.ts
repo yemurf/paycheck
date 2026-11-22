@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { ContractExtraction } from "../lib/contract-schema";
-import { formatDuration, isAtLeastOneYear, parseDate, parseTime, spanMinutes } from "./helpers";
+import {
+  formatDuration,
+  formatPercent,
+  isAtLeastOneYear,
+  netWorkMinutes,
+  parseDate,
+  parseTime,
+  spanMinutes,
+  weeklyWorkMinutes,
+} from "./helpers";
 import { checkContract } from "./index";
 import { checkMinWage } from "./r1-min-wage";
 import { checkProbation } from "./r2-probation";
@@ -67,6 +76,28 @@ describe("helpers", () => {
   it("없는 날짜는 null", () => {
     expect(parseDate("2026-02-30")).toBeNull();
     expect(parseDate("2026-02-28")).not.toBeNull();
+  });
+
+  it("없는 달과 없는 시각은 null", () => {
+    expect(parseDate("2026-13-01")).toBeNull();
+    expect(parseDate("2026-00-10")).toBeNull();
+    expect(parseTime("09:75")).toBeNull();
+    expect(parseTime("24:30")).toBeNull();
+    expect(parseTime("24:00")).toBe(1440); // 자정에 끝나는 근무
+  });
+
+  it("휴게가 머무는 시간 이상이면 근로시간을 계산하지 않는다 (0분으로 보지 않는다)", () => {
+    expect(netWorkMinutes({ day: "월", start: "09:00", end: "18:00", break_minutes: 1000 })).toBeNull();
+    expect(netWorkMinutes({ day: "월", start: "09:00", end: "18:00", break_minutes: 540 })).toBeNull();
+    expect(netWorkMinutes({ day: "월", start: "09:00", end: "18:00", break_minutes: -30 })).toBeNull();
+    expect(netWorkMinutes({ day: "월", start: "09:00", end: "18:00", break_minutes: 60 })).toBe(480);
+    expect(weeklyWorkMinutes(days(["월", "화"], "09:00", "18:00", 1000))).toBeNull();
+  });
+
+  it("비율 표기는 소수 둘째 자리까지만 남긴다", () => {
+    expect(formatPercent(0.9)).toBe("90%");
+    expect(formatPercent(0.895)).toBe("89.5%");
+    expect(formatPercent(1)).toBe("100%");
   });
 
   it("계약기간 1년 경계", () => {
@@ -245,6 +276,21 @@ describe("R2 수습 감액", () => {
     expect(r.status).toBe("problem");
     expect(r.detail).toContain("임금체불");
   });
+
+  it("감액 비율을 반올림하지 않는다: 89.5%는 90% 경계 아래라 문제 있음", () => {
+    const r = checkProbation(contract({ ...oneYear, ...probation(3, 0.895) }), TODAY);
+    expect(r.status).toBe("problem");
+    expect(r.detail).toContain("89.5%");
+    expect(r.detail).toContain("9,236원"); // 10,320 × 89.5% = 9,236.4
+    expect(r.amount?.value).toBe(52); // 9,288 − 9,236 (원 미만은 버리고 보여준다)
+  });
+
+  it("정확히 90%는 소수 계산 오차 없이 경계 위로 본다", () => {
+    for (const amount of [10_320, 10_321, 10_333, 10_700]) {
+      const r = checkProbation(contract({ ...oneYear, ...wage(amount), ...probation(3, 0.9) }), TODAY);
+      expect(r.status, `시급 ${amount}`).toBe("check");
+    }
+  });
 });
 
 describe("R3 주휴수당", () => {
@@ -323,6 +369,36 @@ describe("R4 휴게시간", () => {
   it("근무 시간이 없으면 확인 필요", () => {
     expect(checkBreak(contract({ schedule: [] })).status).toBe("check");
   });
+
+  it("시간을 못 읽은 근무일이 있으면 기준에 맞다고 하지 않는다", () => {
+    const r = checkBreak(
+      contract({
+        schedule: [...days(["월"], "09:00", "18:00", 60), { day: "화", start: null, end: null, break_minutes: null }],
+      }),
+    );
+    expect(r.status).toBe("check");
+    expect(r.summary).toContain("화요일");
+    expect(r.summary).not.toContain("기준에 맞아요");
+    expect(r.detail).toContain("월요일은 기준에 맞아요");
+  });
+
+  it("못 읽은 날이 있어도 읽은 날의 휴게 부족은 그대로 알린다", () => {
+    const r = checkBreak(
+      contract({
+        schedule: [...days(["월"], "09:00", "17:30", 30), { day: "화", start: "09:00", end: null, break_minutes: null }],
+      }),
+    );
+    expect(r.status).toBe("problem");
+    expect(r.detail).toContain("60분 필요");
+    expect(r.detail).toContain("화요일은 근무 시간을 몰라");
+  });
+
+  it("휴게가 근무시간보다 길게 적힌 날은 문제 없음으로 넘기지 않는다", () => {
+    const r = checkBreak(contract({ schedule: days(["월"], "09:00", "18:00", 1000) }));
+    expect(r.status).toBe("check");
+    expect(r.summary).not.toContain("기준에 맞아요");
+    expect(r.detail).toContain("월요일");
+  });
 });
 
 describe("R5 필수 기재사항", () => {
@@ -343,6 +419,18 @@ describe("R5 필수 기재사항", () => {
     expect(r.status).toBe("ok");
     expect(r.missing).toEqual([]);
     expect(r.detail).toContain("5명");
+  });
+
+  it("지급일과 지급방법을 따로 본다", () => {
+    const noMethod = checkRequiredItems(contract({ pay_method: { payday: "매월 10일", method: null } }));
+    expect(noMethod.status).toBe("check");
+    expect(noMethod.missing).toEqual(["임금 지급방법"]);
+
+    const noPayday = checkRequiredItems(contract({ pay_method: { payday: null, method: "계좌이체" } }));
+    expect(noPayday.missing).toEqual(["임금 지급일"]);
+
+    const neither = checkRequiredItems(contract({ pay_method: { payday: null, method: null } }));
+    expect(neither.missing).toEqual(["임금 지급일", "임금 지급방법"]);
   });
 });
 
@@ -392,6 +480,31 @@ describe("checkContract", () => {
     });
     expect(results.map((r) => r.id).sort()).toEqual(["R4", "R5"]);
     expect(notice).toContain("시급 계약서만");
+  });
+
+  it("급여 형태를 모르면 시급으로 보지 않고 금액 판정을 보류한다", () => {
+    const { results, notice, ruleset } = checkContract({
+      contract: contract({ wage: { type: null, amount: 2_000_000, weekly_holiday_pay: null } }),
+      today: TODAY,
+    });
+    expect(results.map((r) => r.id).sort()).toEqual(["R1", "R4", "R5"]);
+    const r1 = results.find((r) => r.id === "R1")!;
+    expect(r1.status).toBe("check");
+    expect(r1.summary).toContain("급여 형태");
+    expect(JSON.stringify(results)).not.toContain("최저시급 이상");
+    expect(notice).toContain("급여 형태");
+    expect(ruleset.applied).toEqual(["R1", "R4", "R5"]);
+  });
+
+  it("휴게 1,000분 같은 값이 주휴 비대상·휴게 문제 없음으로 이어지지 않는다", () => {
+    const { results } = checkContract({
+      contract: contract({ schedule: days(["월", "화", "수", "목", "금"], "09:00", "18:00", 1000) }),
+      today: TODAY,
+    });
+    const byId = Object.fromEntries(results.map((r) => [r.id, r]));
+    expect(byId.R3.status).toBe("check");
+    expect(byId.R3.summary).not.toContain("대상이 아니에요");
+    expect(byId.R4.status).toBe("check");
   });
 });
 
@@ -498,6 +611,34 @@ describe("R7 18세 미만 근로", () => {
 
   it("checkMinor는 주 근로시간을 따로 받는다", () => {
     expect(checkMinor(contract({ schedule: [] }), 36 * 60).status).toBe("check");
+  });
+
+  it("시간을 못 읽은 근무일이 있으면 기준에 맞다고만 하지 않는다", () => {
+    const r = minor({
+      schedule: [...days(["월"], "10:00", "15:30", 30), { day: "화", start: null, end: null, break_minutes: null }],
+    });
+    expect(r.status).toBe("check");
+    expect(r.summary).toContain("확인하지 못한");
+    expect(r.detail).toContain("화요일은 근무 시간을 몰라");
+    expect(r.detail).toContain("월요일은 하루 7시간 안");
+    expect(r.detail).not.toContain("하루 7시간, 일주일 35시간 안에서 일하고");
+  });
+
+  it("주 근로시간만 알면 하루 시간과 밤 근무는 확인하지 못했다고 말한다", () => {
+    const r = minor({ schedule_fixed: false, schedule: [] }, 20);
+    expect(r.summary).toContain("확인하지 못한");
+    expect(r.detail).toContain("일주일 35시간 안");
+    expect(r.detail).toContain("밤 10시~오전 6시에 일하는지는 확인하지 못했어요");
+    expect(r.detail).not.toContain("근무도 없어요");
+  });
+
+  it("못 읽은 날이 있어도 읽은 날의 초과는 그대로 알린다", () => {
+    const r = minor({
+      schedule: [...days(["토"], "09:00", "18:00", 30), { day: "일", start: null, end: null, break_minutes: null }],
+    });
+    expect(r.status).toBe("problem");
+    expect(r.detail).toContain("토요일은 8시간 30분");
+    expect(r.detail).toContain("일요일은 근무 시간을 몰라");
   });
 });
 

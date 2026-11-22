@@ -1,5 +1,5 @@
 import type { ContractExtraction } from "../lib/contract-schema";
-import { formatWon, isAtLeastOneYear, parseDate } from "./helpers";
+import { formatPercent, formatWon, isAtLeastOneYear, parseDate } from "./helpers";
 import { BASIS, minWageFor, PROBATION_MAX_MONTHS, PROBATION_MIN_PERCENT } from "./standards";
 import type { RuleResult } from "./types";
 
@@ -32,8 +32,11 @@ export function checkProbation(c: ContractExtraction, today: Date): RuleResult {
     };
   }
 
-  const percent = Math.round(p.wage_rate * 100);
-  if (percent >= 100) {
+  // 비율은 반올림하지 않는다. 89.5%를 90%로 올리면 90% 경계 아래인 계약을 놓친다.
+  // 0.9 같은 소수를 그대로 곱하면 9,288원이 9,287.99…원이 될 수 있어서, 1만분율 정수로 바꿔 곱한다.
+  const rate = Math.round(p.wage_rate * 10_000);
+  const percent = formatPercent(p.wage_rate);
+  if (rate >= 10_000) {
     return {
       ...base,
       status: "ok",
@@ -47,20 +50,23 @@ export function checkProbation(c: ContractExtraction, today: Date): RuleResult {
     return {
       ...base,
       status: "check",
-      summary: `수습 중 시급을 ${percent}%로 줄이는데, 시급을 확인할 수 없어요.`,
+      summary: `수습 중 시급을 ${percent}로 줄이는데, 시급을 확인할 수 없어요.`,
       detail: `시급이 적혀 있지 않아 수습 중 시급이 최저시급 기준에 맞는지 판단하지 못했어요. ${SIMPLE_LABOR_NOTE}`,
     };
   }
 
   const startYear = (parseDate(c.contract_period.start) ?? today).getUTCFullYear();
   const min = minWageFor(startYear);
-  const reduced = (wage * percent) / 100;
+  const reduced = (wage * rate) / 10_000;
+  // 판정은 reduced(소수 포함)로 하고, 화면에는 원 미만을 버려서 보여준다.
+  // 반올림하면 9,287.6원이 "9,288원"으로 보여 "9,288원보다 낮아요"와 어긋난다.
+  const shown = Math.floor(reduced);
   if (reduced >= min) {
     return {
       ...base,
       status: "ok",
-      summary: `수습 중 시급 ${formatWon(reduced)}도 최저시급 이상이에요.`,
-      detail: `수습 기간에 시급을 ${percent}%로 줄여도 ${startYear}년 최저시급 ${formatWon(min)} 이상이에요.`,
+      summary: `수습 중 시급 ${formatWon(shown)}도 최저시급 이상이에요.`,
+      detail: `수습 기간에 시급을 ${percent}로 줄여도 ${startYear}년 최저시급 ${formatWon(min)} 이상이에요.`,
     };
   }
 
@@ -72,7 +78,7 @@ export function checkProbation(c: ContractExtraction, today: Date): RuleResult {
   if (tooLong) reasons.push(`감액 기간이 ${p.months}개월로 3개월을 넘어요.`);
   if (reduced < floor) {
     reasons.push(
-      `수습 중 시급 ${formatWon(reduced)}이 최저시급의 90%(${formatWon(floor)})보다 낮아요.`,
+      `수습 중 시급 ${formatWon(shown)}이 최저시급의 90%(${formatWon(floor)})보다 낮아요.`,
     );
   }
 
@@ -80,13 +86,13 @@ export function checkProbation(c: ContractExtraction, today: Date): RuleResult {
     // 감액 자체가 안 되는 경우는 최저시급 전액과, 그 외에는 90% 기준과 비교한다.
     const amount =
       oneYear === false || tooLong
-        ? { label: "수습 중 최저시급보다 시간당 적은 금액", value: min - reduced }
-        : { label: "수습 중 최저시급 90%보다 시간당 적은 금액", value: floor - reduced };
+        ? { label: "수습 중 최저시급보다 시간당 적은 금액", value: min - shown }
+        : { label: "수습 중 최저시급 90%보다 시간당 적은 금액", value: floor - shown };
     return {
       ...base,
       status: "problem",
       summary: reasons[0],
-      detail: `수습 중 시급을 ${percent}%(${formatWon(reduced)})로 줄이는 계약이에요. ${reasons.join(" ")} 수습 감액은 1년 이상 계약에서 처음 3개월까지, 최저시급의 90%까지만 가능해요. ${WAGE_CLAIM_NOTE}`,
+      detail: `수습 중 시급을 ${percent}(${formatWon(shown)})로 줄이는 계약이에요. ${reasons.join(" ")} 수습 감액은 1년 이상 계약에서 처음 3개월까지, 최저시급의 90%까지만 가능해요. ${WAGE_CLAIM_NOTE}`,
       amount,
     };
   }
@@ -97,9 +103,9 @@ export function checkProbation(c: ContractExtraction, today: Date): RuleResult {
   return {
     ...base,
     status: "check",
-    summary: `수습 중 시급을 ${percent}%로 줄여요. 업무에 따라 감액할 수 없을 수 있어요.`,
+    summary: `수습 중 시급을 ${percent}로 줄여요. 업무에 따라 감액할 수 없을 수 있어요.`,
     detail: [
-      `수습 기간에 시급을 ${percent}%(${formatWon(reduced)})로 줄이는 계약이에요.`,
+      `수습 기간에 시급을 ${percent}(${formatWon(shown)})로 줄이는 계약이에요.`,
       ...notes,
       SIMPLE_LABOR_NOTE,
     ].join(" "),

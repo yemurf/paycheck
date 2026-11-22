@@ -13,10 +13,8 @@ const REQUIRED_ITEMS: { name: string; present: (c: ContractExtraction) => boolea
   },
   { name: "임금", present: (c) => c.wage.amount != null },
   { name: "임금 구성항목", present: (c) => c.wage_components != null },
-  {
-    name: "임금 지급방법",
-    present: (c) => c.pay_method.payday != null || c.pay_method.method != null,
-  },
+  { name: "임금 지급일", present: (c) => c.pay_method.payday != null },
+  { name: "임금 지급방법", present: (c) => c.pay_method.method != null },
   {
     name: "근로일과 근로시간",
     present: (c) => c.schedule.some((e) => spanMinutes(e) != null),

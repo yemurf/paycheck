@@ -8,6 +8,17 @@ const formatDate = (d: Date) => `${d.getUTCFullYear()}년 ${d.getUTCMonth() + 1}
 
 const rule = { id: "R1", title: "최저임금", basis: BASIS.R1 } as const;
 
+// 급여가 시급인지 월급인지 모를 때. 금액을 시급으로 넘겨짚으면 월급 200만 원이 "최저시급 이상"이 된다.
+export function wageTypeUnknown(): RuleResult {
+  return {
+    ...rule,
+    status: "check",
+    summary: "급여 형태를 몰라 금액은 점검하지 못했어요.",
+    detail:
+      "급여가 시급인지 월급인지 확인되지 않았어요. 확인 화면에서 급여 형태를 고르면 최저임금, 수습 감액, 주휴수당을 다시 점검할 수 있어요.",
+  };
+}
+
 export function checkMinWage(c: ContractExtraction, today: Date): RuleResult {
   const wage = c.wage.amount;
   if (wage == null) {

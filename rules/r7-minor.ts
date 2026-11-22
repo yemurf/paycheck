@@ -1,5 +1,5 @@
 import type { ContractExtraction } from "../lib/contract-schema";
-import { formatDuration, netWorkMinutes, parseTime, spanMinutes } from "./helpers";
+import { formatDuration, netWorkMinutes, parseTime, spanMinutes, splitSchedule, unknownDayNotes } from "./helpers";
 import {
   BASIS,
   MINOR_DAILY_EXTENSION_MINUTES,
@@ -40,7 +40,8 @@ export function worksAtNight(entry: ScheduleEntry): boolean {
 
 // weeklyMinutes: 요일별 근무시간 합계, 스케줄 근무면 사용자가 입력한 평소 주 근로시간
 export function checkMinor(c: ContractExtraction, weeklyMinutes: number | null): RuleResult {
-  const days = c.schedule.filter((e) => spanMinutes(e) != null);
+  // 하루 한도와 밤 근무는 근로시간을 아는 날만 볼 수 있다. 모르는 날은 "확인하지 못했다"고 따로 말한다.
+  const { known: days, unread, impossible } = splitSchedule(c.schedule);
   const problems: string[] = [];
   const checks: string[] = [];
 
@@ -68,6 +69,33 @@ export function checkMinor(c: ContractExtraction, weeklyMinutes: number | null):
     );
   }
 
+  // 확인하지 못한 범위
+  const nothingKnown = days.length === 0 && weeklyMinutes == null;
+  const unverified: string[] = nothingKnown
+    ? ["근무 시간을 몰라 하루 7시간, 일주일 35시간을 넘는지, 밤 10시~오전 6시에 일하는지 확인하지 못했어요."]
+    : unknownDayNotes(unread, impossible, "하루 7시간을 넘는지, 밤 10시~오전 6시에 일하는지");
+  if (!nothingKnown) {
+    if (c.schedule.length === 0) {
+      unverified.push("요일별 근무 시간은 몰라서 하루 7시간을 넘는지, 밤 10시~오전 6시에 일하는지는 확인하지 못했어요.");
+    }
+    if (weeklyMinutes == null) unverified.push("일주일 근무시간 합계도 확인하지 못했어요.");
+  }
+
+  // 확인한 범위에서 걸리는 게 없을 때, 무엇을 확인했는지
+  const found = problems.length + checks.length > 0;
+  const verified: string[] = [];
+  if (!found && !nothingKnown) {
+    if (unverified.length === 0) {
+      verified.push("하루 7시간, 일주일 35시간 안에서 일하고, 밤 10시~오전 6시 근무도 없어요.");
+    } else {
+      if (days.length > 0) {
+        const names = [...new Set(days.map((e) => e.day))].join("·");
+        verified.push(`${names}요일은 하루 7시간 안에서 일하고, 밤 10시~오전 6시 근무도 없어요.`);
+      }
+      if (weeklyMinutes != null) verified.push("일주일 35시간 안에서 일해요.");
+    }
+  }
+
   const status: Status = problems.length > 0 ? "problem" : "check";
   const summary =
     problems.length > 0
@@ -76,21 +104,25 @@ export function checkMinor(c: ContractExtraction, weeklyMinutes: number | null):
         ? "18세 미만은 밤 10시 이후에 일하기 어려워요."
         : checks.length > 0
           ? "18세 미만 근로시간 기준을 넘는 부분이 있어요. 합의했는지 확인해 보세요."
-          : days.length === 0 && weeklyMinutes == null
+          : nothingKnown
             ? "근무 시간을 몰라 18세 미만 기준은 확인하지 못했어요. 필요한 서류를 챙겨 주세요."
-            : "근무시간은 18세 미만 기준에 맞아요. 필요한 서류를 챙겨 주세요.";
-
-  const hours =
-    problems.length + checks.length > 0
-      ? [...problems, ...checks].join(" ")
-      : days.length === 0 && weeklyMinutes == null
-        ? "근무 시간이 적혀 있지 않아 하루 7시간, 일주일 35시간을 넘는지 확인하지 못했어요."
-        : "하루 7시간, 일주일 35시간 안에서 일하고, 밤 10시~오전 6시 근무도 없어요.";
+            : unverified.length > 0
+              ? "확인한 근무시간은 18세 미만 기준에 맞아요. 확인하지 못한 부분도 있어요."
+              : "근무시간은 18세 미만 기준에 맞아요. 필요한 서류를 챙겨 주세요.";
 
   return {
     ...base,
     status,
     summary,
-    detail: [hours, "휴일에 일하는 것도 원칙적으로 안 돼요.", PAPERS, UNDER_15, HELP].join(" "),
+    detail: [
+      ...problems,
+      ...checks,
+      ...verified,
+      ...unverified,
+      "휴일에 일하는 것도 원칙적으로 안 돼요.",
+      PAPERS,
+      UNDER_15,
+      HELP,
+    ].join(" "),
   };
 }

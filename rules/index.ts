@@ -1,6 +1,6 @@
 import type { ContractExtraction } from "../lib/contract-schema";
 import { weeklyWorkMinutes } from "./helpers";
-import { checkMinWage } from "./r1-min-wage";
+import { checkMinWage, wageTypeUnknown } from "./r1-min-wage";
 import { correctionRequest } from "./correction-requests";
 import { checkProbation } from "./r2-probation";
 import { checkWeeklyHoliday } from "./r3-weekly-holiday";
@@ -25,16 +25,18 @@ export function checkContract({ contract, weeklyHours, minor = false, today = ne
     scheduled ?? (weeklyHours != null ? Math.round(weeklyHours * 60) : null);
 
   // 1단계는 시급 계약만 금액을 점검한다. 그 외에는 임금과 무관한 R4, R5만 (PRD 7장).
-  const hourly = contract.wage.type === "hourly" || contract.wage.type == null;
-  const results: RuleResult[] = hourly
-    ? [
-        checkMinWage(contract, today),
-        checkProbation(contract, today),
-        checkWeeklyHoliday(contract, weeklyMinutes, today),
-        checkBreak(contract),
-        checkRequiredItems(contract),
-      ]
-    : [checkBreak(contract), checkRequiredItems(contract)];
+  // 급여 형태를 모르면 시급으로 넘겨짚지 않고, 금액 점검을 보류했다는 카드를 하나 보여준다.
+  const wageType = contract.wage.type;
+  const results: RuleResult[] =
+    wageType === "hourly"
+      ? [
+          checkMinWage(contract, today),
+          checkProbation(contract, today),
+          checkWeeklyHoliday(contract, weeklyMinutes, today),
+          checkBreak(contract),
+          checkRequiredItems(contract),
+        ]
+      : [...(wageType == null ? [wageTypeUnknown()] : []), checkBreak(contract), checkRequiredItems(contract)];
   // 18세 미만 기준은 임금 형태와 상관없이 본다
   if (minor) results.push(checkMinor(contract, weeklyMinutes));
 
@@ -45,9 +47,12 @@ export function checkContract({ contract, weeklyHours, minor = false, today = ne
       const request = correctionRequest(r);
       return request ? { ...r, request } : r;
     }),
-    notice: hourly
-      ? undefined
-      : "지금은 시급 계약서만 금액을 점검할 수 있어요. 휴게시간과 필수 기재사항은 확인했어요.",
+    notice:
+      wageType === "hourly"
+        ? undefined
+        : wageType == null
+          ? "급여 형태(시급·월급)를 몰라 금액은 점검하지 못했어요. 휴게시간과 필수 기재사항은 확인했어요."
+          : "지금은 시급 계약서만 금액을 점검할 수 있어요. 휴게시간과 필수 기재사항은 확인했어요.",
     ruleset: rulesetFor(results.map((r) => r.id)),
   };
 }

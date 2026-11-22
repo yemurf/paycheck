@@ -2,12 +2,14 @@ import type { ContractExtraction } from "../lib/contract-schema";
 
 type ScheduleEntry = ContractExtraction["schedule"][number];
 
-// "HH:MM" → 0시부터의 분
+// "HH:MM" → 0시부터의 분. 00:00~23:59와 자정에 끝나는 24:00만 받는다.
 export function parseTime(value: string | null): number | null {
   const m = value?.match(/^(\d{1,2}):(\d{2})$/);
   if (!m) return null;
-  const minutes = Number(m[1]) * 60 + Number(m[2]);
-  return minutes <= 24 * 60 ? minutes : null;
+  const hour = Number(m[1]);
+  const minute = Number(m[2]);
+  if (minute > 59 || hour > 24 || (hour === 24 && minute > 0)) return null;
+  return hour * 60 + minute;
 }
 
 // 시작~종료 사이 분. 종료가 시작보다 이르면 자정을 넘긴 근무로 본다.
@@ -18,11 +20,43 @@ export function spanMinutes(entry: ScheduleEntry): number | null {
   return end > start ? end - start : end + 24 * 60 - start;
 }
 
+// 휴게가 머무는 시간 이상이거나 음수면 잘못 적히거나 잘못 읽힌 값이다.
+export function hasImpossibleBreak(entry: ScheduleEntry): boolean {
+  const span = spanMinutes(entry);
+  const rest = entry.break_minutes;
+  return span != null && rest != null && (rest < 0 || rest >= span);
+}
+
 // 1일 근로시간 = 종료 − 시작 − 휴게. 휴게 기재가 없으면 휴게 없이 계산한다 (PRD 7장).
+// 시간을 모르거나 휴게가 말이 안 되면 null. 0분으로 계산하면 "일을 안 하니 문제 없음"으로 이어진다.
 export function netWorkMinutes(entry: ScheduleEntry): number | null {
   const span = spanMinutes(entry);
-  if (span == null) return null;
-  return Math.max(0, span - (entry.break_minutes ?? 0));
+  if (span == null || hasImpossibleBreak(entry)) return null;
+  return span - (entry.break_minutes ?? 0);
+}
+
+// 근무일을 근로시간을 아는 날과 모르는 날로 나눈다. 모르는 날을 빼고 "문제 없음"이라고 하지 않으려고 쓴다.
+export function splitSchedule(schedule: ScheduleEntry[]) {
+  const known: ScheduleEntry[] = [];
+  const unread: ScheduleEntry[] = []; // 시작·종료 시각을 모름
+  const impossible: ScheduleEntry[] = []; // 휴게가 머무는 시간 이상
+  for (const entry of schedule) {
+    if (spanMinutes(entry) == null) unread.push(entry);
+    else if (hasImpossibleBreak(entry)) impossible.push(entry);
+    else known.push(entry);
+  }
+  return { known, unread, impossible };
+}
+
+// 확인하지 못한 날을 알리는 문장. 없으면 빈 배열.
+export function unknownDayNotes(unread: ScheduleEntry[], impossible: ScheduleEntry[], what: string): string[] {
+  const names = (list: ScheduleEntry[]) => [...new Set(list.map((e) => e.day))].join("·");
+  const notes: string[] = [];
+  if (unread.length > 0) notes.push(`${names(unread)}요일은 근무 시간을 몰라 ${what} 확인하지 못했어요.`);
+  if (impossible.length > 0) {
+    notes.push(`${names(impossible)}요일은 휴게시간이 근무시간보다 길게 적혀 있어 ${what} 확인하지 못했어요.`);
+  }
+  return notes;
 }
 
 // 주 소정근로시간. 시간을 모르는 요일이 하나라도 있으면 null.
@@ -42,7 +76,8 @@ export function parseDate(value: string | null): Date | null {
   const m = value?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!m) return null;
   const date = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
-  return date.getUTCDate() === Number(m[3]) ? date : null;
+  // 13월이나 2월 30일처럼 없는 날짜는 Date가 다음 달로 넘겨 버리니, 월과 일이 그대로인지 본다
+  return date.getUTCMonth() === Number(m[2]) - 1 && date.getUTCDate() === Number(m[3]) ? date : null;
 }
 
 // 계약기간이 1년 이상인지. 11/1 시작이면 다음 해 10/31 종료부터 1년으로 본다.
@@ -56,6 +91,11 @@ export function isAtLeastOneYear(period: ContractExtraction["contract_period"]):
     Date.UTC(start.getUTCFullYear() + 1, start.getUTCMonth(), start.getUTCDate() - 1),
   );
   return end >= oneYearLastDay;
+}
+
+// 0.895 → "89.5%". 계산은 원래 비율로 하고, 보여줄 때만 소수 둘째 자리까지 남긴다.
+export function formatPercent(rate: number): string {
+  return `${Math.round(rate * 10_000) / 100}%`;
 }
 
 export function formatWon(value: number): string {

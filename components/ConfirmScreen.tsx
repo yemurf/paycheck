@@ -18,7 +18,7 @@ import { useState, type ReactNode } from "react";
 import { ApiError, checkContract } from "@/lib/api-client";
 import type { ContractExtraction } from "@/lib/contract-schema";
 import type { CheckResult } from "@/rules";
-import { formatWon } from "@/rules/helpers";
+import { formatPercent, formatWon } from "@/rules/helpers";
 import type { SaveInput } from "./saved-results-api";
 import { ErrorBox, PrimaryButton, ScreenHeader, WorkingScreen } from "./ui";
 
@@ -128,7 +128,9 @@ export function ConfirmScreen({ state, onChange, onChecked, onBack }: Props) {
     wage:
       c.wage.amount == null
         ? "금액을 못 찾았어요. 계약서를 보고 입력해 주세요."
-        : isLow("wage.amount") || isLow("wage.type")
+        : c.wage.type == null
+          ? "시급인지 월급인지 못 찾았어요. 급여 형태를 골라야 금액을 점검할 수 있어요."
+          : isLow("wage.amount") || isLow("wage.type")
           ? BLURRY
           : null,
     schedule: fixed
@@ -165,7 +167,7 @@ export function ConfirmScreen({ state, onChange, onChecked, onBack }: Props) {
       new Set(
         CARD_KEYS.filter(
           (k) =>
-            (k === "wage" && c.wage.amount == null) ||
+            (k === "wage" && (c.wage.amount == null || c.wage.type == null)) ||
             (k === "schedule" && (!fixed || c.schedule.length === 0)) ||
             (k === "period" && attention.period != null && c.contract_period.start == null) ||
             (k === "probation" && attention.probation != null && !isLow("probation")),
@@ -483,7 +485,7 @@ export function ConfirmScreen({ state, onChange, onChecked, onBack }: Props) {
             ? "수습 없음"
             : [
                 c.probation.months != null ? `${c.probation.months}개월` : "기간 모름",
-                c.probation.wage_rate != null ? `급여 ${Math.round(c.probation.wage_rate * 100)}%` : "급여 비율 모름",
+                c.probation.wage_rate != null ? `급여 ${formatPercent(c.probation.wage_rate)}` : "급여 비율 모름",
               ].join(" · ")
         }
         editor={
@@ -518,7 +520,8 @@ export function ConfirmScreen({ state, onChange, onChecked, onBack }: Props) {
                     className={inputClass}
                     inputMode="numeric"
                     placeholder="예: 90"
-                    value={c.probation.wage_rate == null ? "" : Math.round(c.probation.wage_rate * 100)}
+                    // 89.5%를 90으로 보여주면 사용자가 확인한 값과 판정에 쓰는 값이 달라진다
+                    value={c.probation.wage_rate == null ? "" : Math.round(c.probation.wage_rate * 10_000) / 100}
                     onChange={(e) => {
                       const pct = toNumber(e.target.value);
                       set({ probation: { ...c.probation, wage_rate: pct == null ? null : pct / 100 } });
