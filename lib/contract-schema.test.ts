@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+import { CheckableContractSchema, firstIssueMessage, fromModelExtraction, type ContractExtraction } from "./contract-schema";
+
+function contract(overrides: Partial<ContractExtraction> = {}): ContractExtraction {
+  return {
+    is_contract: true,
+    contract_period: { start: "2026-03-01", end: "2026-12-31", indefinite: false },
+    workplace: "○○카페 △△점",
+    job_description: "음료 제조 및 매장 관리",
+    wage: { type: "hourly", amount: 10_320, weekly_holiday_pay: "separate" },
+    wage_components: "기본급, 주휴수당",
+    probation: { exists: false, months: null, wage_rate: null },
+    schedule: [{ day: "월", start: "09:00", end: "18:00", break_minutes: 60 }],
+    schedule_fixed: true,
+    weekly_holiday: { mentioned: true, day: "일" },
+    annual_leave_mentioned: true,
+    pay_method: { payday: "매월 10일", method: "계좌이체" },
+    deduction_notes: [],
+    evidence: [],
+    low_confidence_fields: [],
+    ...overrides,
+  };
+}
+
+const check = (overrides: Partial<ContractExtraction>) => CheckableContractSchema.safeParse(contract(overrides));
+const messageOf = (overrides: Partial<ContractExtraction>) => {
+  const parsed = check(overrides);
+  return parsed.success ? null : firstIssueMessage(parsed.error);
+};
+const schedule = (entry: Partial<ContractExtraction["schedule"][number]>) => ({
+  schedule: [{ day: "월" as const, start: "09:00", end: "18:00", break_minutes: 60, ...entry }],
+});
+
+describe("점검·저장에 받는 계약 내용 검증", () => {
+  it("정상 계약과 못 읽어서 비어 있는 값은 받는다", () => {
+    expect(check({}).success).toBe(true);
+    expect(
+      check({
+        contract_period: { start: null, end: null, indefinite: null },
+        wage: { type: null, amount: null, weekly_holiday_pay: null },
+        schedule: [{ day: "월", start: null, end: null, break_minutes: null }],
+      }).success,
+    ).toBe(true);
+    expect(check(schedule({ start: "22:00", end: "02:00", break_minutes: 30 })).success).toBe(true); // 자정을 넘기는 근무
+    expect(check(schedule({ start: "18:00", end: "24:00", break_minutes: 30 })).success).toBe(true);
+  });
+
+  it("휴게시간이 머무는 시간 이상이면 받지 않는다", () => {
+    expect(messageOf(schedule({ break_minutes: 1000 }))).toContain("월요일 휴게시간");
+    expect(check(schedule({ break_minutes: 540 })).success).toBe(false);
+    expect(check(schedule({ break_minutes: -10 })).success).toBe(false);
+    // 근무 시간을 몰라도 하루(1,440분)를 넘는 휴게는 없다
+    expect(check(schedule({ start: null, end: null, break_minutes: 2000 })).success).toBe(false);
+  });
+
+  it("없는 날짜와 시각은 받지 않는다", () => {
+    expect(messageOf({ contract_period: { start: "2026-13-01", end: null, indefinite: false } })).toContain("계약 시작일");
+    expect(check({ contract_period: { start: "2026-02-30", end: null, indefinite: false } }).success).toBe(false);
+    expect(check({ contract_period: { start: "2026-03-01", end: "내년", indefinite: false } }).success).toBe(false);
+    expect(messageOf(schedule({ start: "09:75" }))).toContain("월요일 근무 시간");
+    expect(check(schedule({ end: "25:00" })).success).toBe(false);
+  });
+
+  it("계약 종료일이 시작일보다 앞서면 받지 않는다", () => {
+    expect(messageOf({ contract_period: { start: "2026-03-01", end: "2026-02-28", indefinite: false } })).toContain("종료일");
+  });
+
+  it("범위를 벗어난 숫자는 받지 않는다", () => {
+    expect(messageOf({ wage: { type: "hourly", amount: -1, weekly_holiday_pay: null } })).toContain("급여");
+    expect(check({ wage: { type: "hourly", amount: 10_000_000_000, weekly_holiday_pay: null } }).success).toBe(false);
+    // 90%를 0.9가 아니라 90으로 보내면 "감액 없음"으로 읽히니 막는다
+    expect(messageOf({ probation: { exists: true, months: 3, wage_rate: 90 } })).toContain("수습");
+    expect(check({ probation: { exists: true, months: 3, wage_rate: -0.1 } }).success).toBe(false);
+    expect(check({ probation: { exists: true, months: -1, wage_rate: 0.9 } }).success).toBe(false);
+    expect(check({ probation: { exists: true, months: 3, wage_rate: 0.895 } }).success).toBe(true);
+  });
+});
+
+describe("AI가 읽은 값 정리", () => {
+  it("형식이 틀린 날짜·시각은 못 읽은 것으로 돌린다", () => {
+    const m = {
+      ...contract(),
+      contract_period: { start: "2026-13-01", end: "", indefinite: false },
+      workplace: "",
+      job_description: "",
+      wage_components: "",
+      schedule: [{ day: "월" as const, start: "09:75", end: "18:00", break_minutes: 60 }],
+      pay_method: { payday: "", method: "" },
+    };
+    const c = fromModelExtraction(m);
+    expect(c.contract_period.start).toBeNull();
+    expect(c.schedule[0].start).toBeNull();
+    expect(c.schedule[0].end).toBe("18:00");
+  });
+});

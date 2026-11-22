@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { ContractExtractionSchema } from "@/lib/contract-schema";
+import { CheckableContractSchema, firstIssueMessage } from "@/lib/contract-schema";
 import { addExplanations } from "@/lib/explain";
 import { clientIp, isRateLimited } from "@/lib/rate-limit";
 import { checkContract } from "@/rules";
 
 const CheckRequestSchema = z.object({
-  contract: ContractExtractionSchema,
+  contract: CheckableContractSchema,
   weeklyHours: z.number().min(0).max(168).nullable().optional(),
   minor: z.boolean().optional(),
 });
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   const parsed = CheckRequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return Response.json(
-      { error: { code: "BAD_REQUEST", message: "입력한 내용을 다시 확인해 주세요." } },
+      { error: { code: "BAD_REQUEST", message: firstIssueMessage(parsed.error) ?? "입력한 내용을 다시 확인해 주세요." } },
       { status: 400 },
     );
   }
