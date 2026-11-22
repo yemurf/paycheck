@@ -37,7 +37,7 @@ export const deleteResult = (id: string) =>
   call<{ deleted: true }>(`/api/results/${encodeURIComponent(id)}`, { method: "DELETE" });
 
 // 로그인하러 카카오에 다녀오면 페이지가 새로 열려 결과가 사라진다.
-// 그래서 떠나기 전에 저장할 값을 이 탭에만 잠깐 맡겨 두고, /my에서 꺼내 저장한 뒤 바로 지운다.
+// 그래서 떠나기 전에 저장할 값을 이 탭에만 잠깐 맡겨 두고, /my에서 꺼내 서버에 저장한 뒤 지운다.
 // sessionStorage는 탭을 닫으면 사라진다. 사생활 보호 모드 등에서는 쓰기가 막힐 수 있어 실패해도 넘어간다.
 const PENDING_KEY = "pc_pending_save";
 
@@ -47,11 +47,9 @@ export function keepPendingSave(input: SaveInput) {
   } catch {}
 }
 
-// 꺼내면서 지운다 (같은 결과가 두 번 저장되지 않게)
-export function takePendingSave(): SaveInput | null {
+export function readPendingSave(): SaveInput | null {
   try {
     const raw = sessionStorage.getItem(PENDING_KEY);
-    sessionStorage.removeItem(PENDING_KEY);
     return raw ? (JSON.parse(raw) as SaveInput) : null;
   } catch {
     return null;
@@ -62,4 +60,16 @@ export function clearPendingSave() {
   try {
     sessionStorage.removeItem(PENDING_KEY);
   } catch {}
+}
+
+// 맡겨 둔 값을 서버에 저장한다. 맡겨 둔 값이 없으면 null.
+// 서버 저장이 끝난 뒤에만 지운다. 먼저 지우면 인터넷이나 DB 문제로 실패했을 때 다시 저장할 원본이 없어서
+// 사용자가 계약서를 처음부터 다시 분석해야 한다. 실패하면 남겨 두고, 다시 부르면 다시 시도한다.
+// 400은 내용이 잘못된 것이라 다시 보내도 똑같이 실패하니 지운다.
+export async function savePending(): Promise<ApiResult<{ item: SavedSummary }> | null> {
+  const pending = readPendingSave();
+  if (!pending) return null;
+  const res = await saveResult(pending);
+  if (res.ok || res.status === 400) clearPendingSave();
+  return res;
 }

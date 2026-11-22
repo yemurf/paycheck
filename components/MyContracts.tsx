@@ -9,23 +9,44 @@ import {
   clearPendingSave,
   deleteResult,
   listResults,
-  saveResult,
-  takePendingSave,
+  readPendingSave,
+  savePending,
   type SavedSummary,
 } from "./saved-results-api";
-import { ScreenHeader } from "./ui";
+import { ScreenHeader, SecondaryButton } from "./ui";
 
 type ListState =
   | { status: "loading" }
   | { status: "ok"; items: SavedSummary[] }
   | { status: "error"; message: string; preparing: boolean };
 
+type SaveNote = { ok: boolean; text: string; retry?: boolean };
+
+// 맡겨 둔 결과를 저장하고 띄울 안내를 돌려준다. 맡겨 둔 값이 없으면 null.
+// 실패했는데 맡겨 둔 값이 남아 있으면 다시 저장할 수 있다(retry).
+async function savePendingNote(): Promise<SaveNote | null> {
+  const res = await savePending();
+  if (!res) return null;
+  return res.ok
+    ? { ok: true, text: "방금 점검한 결과를 저장했어요." }
+    : { ok: false, text: `방금 점검한 결과를 저장하지 못했어요. ${res.message}`, retry: readPendingSave() != null };
+}
+
+async function fetchList(): Promise<ListState> {
+  const res = await listResults();
+  return res.ok
+    ? { status: "ok", items: res.data.items }
+    : { status: "error", message: res.message, preparing: res.status === 503 };
+}
+
 // /my: 로그인한 사용자가 저장한 계약서 목록.
-// 결과 화면에서 로그인 전에 저장을 누르면, 맡겨 둔 값(pc_pending_save)을 여기서 저장하고 바로 지운다.
+// 결과 화면에서 로그인 전에 저장을 누르면, 맡겨 둔 값(pc_pending_save)을 여기서 저장한다.
+// 저장에 실패하면 맡겨 둔 값을 남겨 두고 "다시 저장하기"를 보여준다 (다시 분석하지 않아도 되게).
 export function MyContracts() {
   const auth = useAuth();
   const [list, setList] = useState<ListState>({ status: "loading" });
-  const [saveNote, setSaveNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [saveNote, setSaveNote] = useState<SaveNote | null>(null);
+  const [retrying, setRetrying] = useState(false);
   const started = useRef(false); // 개발 모드에서 effect가 두 번 돌아도 한 번만 저장·조회한다
 
   const userId = auth.status === "ready" ? auth.user?.id : undefined;
@@ -33,23 +54,19 @@ export function MyContracts() {
     if (!userId || started.current) return;
     started.current = true;
     (async () => {
-      const pending = takePendingSave();
-      if (pending) {
-        const res = await saveResult(pending);
-        setSaveNote(
-          res.ok
-            ? { ok: true, text: "방금 점검한 결과를 저장했어요." }
-            : { ok: false, text: `방금 점검한 결과를 저장하지 못했어요. ${res.message}` },
-        );
-      }
-      const res = await listResults();
-      setList(
-        res.ok
-          ? { status: "ok", items: res.data.items }
-          : { status: "error", message: res.message, preparing: res.status === 503 },
-      );
+      const note = await savePendingNote();
+      if (note) setSaveNote(note);
+      setList(await fetchList());
     })();
   }, [userId]);
+
+  async function retrySave() {
+    setRetrying(true);
+    const note = await savePendingNote();
+    if (note) setSaveNote(note);
+    setList(await fetchList());
+    setRetrying(false);
+  }
 
   async function remove(id: string) {
     const res = await deleteResult(id);
@@ -78,19 +95,26 @@ export function MyContracts() {
         ) : (
           <>
             {saveNote && (
-              <p
+              <div
                 role="status"
-                className={`mb-4 flex gap-2 squircle-2xl px-4 py-3 text-body ${
+                className={`mb-4 squircle-2xl px-4 py-3 text-body ${
                   saveNote.ok ? "bg-blue-50 text-blue-800" : "bg-red-50 text-red-700"
                 }`}
               >
-                {saveNote.ok && (
-                  <span className="flex h-[1lh] shrink-0 items-center">
-                    <Check aria-hidden className="size-5 animate-pop" />
-                  </span>
+                <p className="flex gap-2">
+                  {saveNote.ok && (
+                    <span className="flex h-[1lh] shrink-0 items-center">
+                      <Check aria-hidden className="size-5 animate-pop" />
+                    </span>
+                  )}
+                  {saveNote.text}
+                </p>
+                {saveNote.retry && (
+                  <SecondaryButton size="sm" className="mt-3" disabled={retrying} onClick={retrySave}>
+                    {retrying ? "저장하고 있어요" : "다시 저장하기"}
+                  </SecondaryButton>
                 )}
-                {saveNote.text}
-              </p>
+              </div>
             )}
             {list.status === "loading" ? (
               <Loading />
