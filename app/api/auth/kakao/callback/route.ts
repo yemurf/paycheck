@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { decodeState, fetchKakaoUser, STATE_COOKIE, stateCookieOptions } from "@/lib/kakao";
+import { decodeState, fetchKakaoUser, safeNextPath, STATE_COOKIE, stateCookieOptions } from "@/lib/kakao";
 import { createSessionToken, SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
 
 // GET /api/auth/kakao/callback?code=...&state=...
@@ -9,7 +9,8 @@ export async function GET(request: NextRequest) {
   const origin = request.nextUrl.origin;
   const params = request.nextUrl.searchParams;
   const saved = decodeState(request.cookies.get(STATE_COOKIE)?.value);
-  const next = saved?.next ?? "/";
+  // decodeState가 이미 검사하지만, 이동 직전에 한 번 더 거친다 (여기가 실제로 이동시키는 곳이라서)
+  const next = safeNextPath(saved?.next);
 
   const done = (result?: "failed" | "cancelled") => {
     const url = new URL(next, origin);

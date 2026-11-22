@@ -71,9 +71,25 @@ export async function fetchKakaoUser(origin: string, code: string): Promise<Sess
 
 // 로그인 뒤 돌아갈 곳. 다른 사이트로 보내는 데 악용되지 않게 우리 사이트 안의 경로만 받는다.
 // 없거나 이상하면 랜딩으로 (로그인 실패 안내가 있는 곳)
+//
+// 글자만 보고 "//로 시작하지 않는다"를 검사하면 뚫린다. URL을 해석할 때 탭·줄바꿈은 지워지고 \는 /로 읽혀서
+// "/<탭>/evil.com"이 "//evil.com"(다른 사이트)이 되기 때문이다. 그래서 실제로 해석해 본 결과로 판단한다.
+const NEXT_BASE = "https://next.invalid"; // 해석용 가짜 주소. 결과가 이 주소를 벗어나면 다른 사이트다.
+
 export function safeNextPath(value: string | null | undefined): string {
-  if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return "/";
-  return value;
+  if (typeof value !== "string" || !value.startsWith("/")) return "/";
+  const path = resolveInside(value);
+  // "/.//evil.com"은 해석하면 경로가 "//evil.com"이 된다. 정리한 경로를 한 번 더 해석해도 그대로인지 본다.
+  return path != null && resolveInside(path) === path ? path : "/";
+}
+
+function resolveInside(value: string): string | null {
+  try {
+    const url = new URL(value, NEXT_BASE);
+    return url.origin === NEXT_BASE ? `${url.pathname}${url.search}${url.hash}` : null;
+  } catch {
+    return null;
+  }
 }
 
 // 로그인을 시작한 브라우저가 돌아온 브라우저와 같은지 확인하는 값(state)과 돌아갈 경로를 잠깐 담아 두는 쿠키
