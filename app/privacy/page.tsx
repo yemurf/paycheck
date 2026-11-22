@@ -16,7 +16,7 @@ export default function PrivacyPage() {
         페이체크로 돌아가기
       </Link>
       <h1 className="mt-2 text-title2 text-zinc-900">개인정보 처리 안내</h1>
-      <p className="mt-2 text-body-sm text-zinc-500">페이체크는 회원가입 없이 쓸 수 있고, 로그인하지 않으면 아무것도 저장하지 않아요.</p>
+      <p className="mt-2 text-body-sm text-zinc-500">페이체크는 회원가입 없이 쓸 수 있고, 로그인하지 않으면 서버에 아무것도 저장하지 않아요.</p>
 
       <Section title="무엇을 받나요">
         <ul className="list-disc space-y-1 pl-5">
@@ -48,7 +48,11 @@ export default function PrivacyPage() {
 
       <Section title="얼마나 보관하나요">
         <ul className="list-disc space-y-1 pl-5">
-          <li>로그인하지 않으면 사진, 입력값, 결과를 저장하지 않아요. 화면을 닫거나 새로고침하면 사라져요.</li>
+          <li>로그인하지 않으면 사진, 입력값, 결과를 서버에 저장하지 않아요.</li>
+          <li>
+            새로고침해도 이어서 볼 수 있게, 읽은 계약 내용과 점검 결과(글자만)를 지금 쓰는 브라우저 탭에 잠깐 둬요.
+            사진은 두지 않고, 탭을 닫으면 사라져요. 다른 사람과 같이 쓰는 기기라면 다 본 뒤 탭을 닫아 주세요.
+          </li>
           <li>
             로그인하고 저장한 경우, 확인한 계약 내용(시급, 근무 요일과 시간, 계약기간 등)과 점검 결과를 보관해요. 사진과
             계약서 원문 문장은 저장하지 않아요. 저장한 결과는 언제든 직접 지울 수 있어요.

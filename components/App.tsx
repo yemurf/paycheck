@@ -1,13 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ContractExtraction } from "@/lib/contract-schema";
 import { loadSamplePhotos, type Photo } from "@/lib/image";
 import type { SampleId } from "@/lib/samples";
 import type { CheckResult } from "@/rules";
+import { RULES_VERSION } from "@/rules/version";
 import { ConfirmScreen, type ConfirmState } from "./ConfirmScreen";
 import { NoContractScreen } from "./NoContractScreen";
+import { clearProgress, loadProgress, saveProgress } from "./progress-store";
 import { ResultScreen } from "./ResultScreen";
 import type { SaveInput } from "./saved-results-api";
 import { StartScreen } from "./StartScreen";
@@ -15,22 +17,51 @@ import { UploadScreen } from "./UploadScreen";
 
 type Step = "start" | "no-contract" | "upload" | "confirm" | "result";
 
-// 모든 상태는 이 컴포넌트 메모리에만 둔다. 저장하지 않고, 에러가 나도 입력값과 사진은 남는다 (PRD 7장).
+const noSubscribe = () => () => {};
+
+// 새로고침해도 확인 화면·결과 화면을 이어 볼 수 있게, 글자(읽은 내용·결과)만 이 탭에 맡겨 둔다 (progress-store).
+// 맡겨 둔 값은 브라우저에만 있어서, 서버가 그린 첫 화면과 어긋나지 않게 두 번에 나눠 그린다:
+// 서버와 같은 첫 화면을 먼저 그리고(inBrowser=false), 곧바로 맡겨 둔 값을 읽어 다시 그린다(key가 바뀌어 Flow를 새로 만든다).
 export function App({ startWithSample = false }: { startWithSample?: boolean }) {
+  const inBrowser = useSyncExternalStore(
+    noSubscribe,
+    () => true,
+    () => false,
+  );
+  return <Flow key={inBrowser ? "browser" : "server"} startWithSample={startWithSample} canResume={inBrowser} />;
+}
+
+// 상태는 이 컴포넌트 메모리에 둔다. 에러가 나도 입력값과 사진은 남는다 (PRD 7장).
+// canResume: 맡겨 둔 진행 상태를 읽고 써도 되는지. 서버와 같은 첫 화면을 그리는 동안에는 false.
+function Flow({ startWithSample, canResume }: { startWithSample: boolean; canResume: boolean }) {
+  // 새로고침으로 돌아왔으면 맡겨 둔 확인 화면·결과 화면부터 이어 간다. 사진은 맡기지 않아서 비어 있다.
+  const [saved] = useState(() => (canResume ? loadProgress(startWithSample, RULES_VERSION) : null));
   // 샘플 체험 주소(/check/sample)로 들어오면 바로 샘플 고르기(업로드 화면)부터. 아무것도 고르지 않은 채로 시작한다
-  const [step, setStep] = useState<Step>(startWithSample ? "upload" : "start");
+  const [step, setStep] = useState<Step>(saved?.step ?? (startWithSample ? "upload" : "start"));
   const router = useRouter();
   const [photos, setPhotos] = useState<Photo[]>([]);
-  const [confirm, setConfirm] = useState<ConfirmState | null>(null);
-  const [result, setResult] = useState<CheckResult | null>(null);
-  const [checkedInput, setCheckedInput] = useState<SaveInput | null>(null); // 이 결과를 낸 입력값 (저장용)
-  const [isSample, setIsSample] = useState(startWithSample);
+  const [confirm, setConfirm] = useState<ConfirmState | null>(saved?.confirm ?? null);
+  const [result, setResult] = useState<CheckResult | null>(saved?.result ?? null);
+  const [checkedInput, setCheckedInput] = useState<SaveInput | null>(saved?.checkedInput ?? null); // 이 결과를 낸 입력값 (저장용)
+  const [isSample, setIsSample] = useState(saved?.sample ?? startWithSample);
   const [sampleId, setSampleId] = useState<SampleId | null>(null); // 샘플 체험 중에 고른 샘플. 아직 안 골랐으면 null
 
   function go(next: Step) {
     setStep(next);
     window.scrollTo(0, 0);
   }
+
+  // 확인 화면부터는 바뀔 때마다 맡겨 두고, 새 계약서로 다시 시작하면(confirm이 비면) 지운다.
+  // 사진을 더 넣으러 업로드 화면에 가 있는 동안에는 보던 결과 화면으로 이어 간다.
+  useEffect(() => {
+    if (!canResume) return; // 서버와 같은 첫 화면을 그리는 동안에는 맡겨 둔 값을 건드리지 않는다
+    const resume = step === "confirm" || step === "result" ? step : result ? "result" : null;
+    if (confirm && resume) {
+      saveProgress({ step: resume, sample: isSample, confirm, result, checkedInput }, startWithSample);
+    } else {
+      clearProgress();
+    }
+  }, [canResume, step, confirm, result, checkedInput, isSample, startWithSample]);
 
   // 각 화면의 ‹ 버튼이 가는 곳. 폰의 뒤로가기도 똑같이 움직인다. null이면 앱을 떠난다.
   const backTarget: Record<Step, Step | null> = {
@@ -158,7 +189,8 @@ export function App({ startWithSample = false }: { startWithSample?: boolean }) 
           <ResultScreen
             result={result}
             saveInput={isSample ? null : checkedInput /* 샘플 계약서는 저장할 이유가 없으니 저장 카드(카카오 로그인 안내)를 띄우지 않는다 */}
-            canAddPhoto={!isSample && photos.length < 2}
+            // 새로고침으로 이어 온 경우에는 사진이 없다(photos가 비어 있다). 그때 한 장만 더 넣으면 그 장만 분석되니 버튼을 숨긴다
+            canAddPhoto={!isSample && photos.length === 1}
             onAddPhoto={() => go("upload")}
             onEdit={() => go("confirm")}
             onRestart={restart}

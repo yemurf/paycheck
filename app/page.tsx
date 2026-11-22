@@ -178,7 +178,7 @@ export default function LandingPage() {
             <div>
               <h3 className="text-title3">사진은 남기지 않아요</h3>
               <p className="mt-2 text-body-sm text-zinc-300">
-                로그인 없이 쓸 수 있고, 사진은 저장하지 않아요. 결과는 로그인하고 직접 저장할 때만 남고, 언제든 지울 수
+                로그인 없이 쓸 수 있고, 사진은 저장하지 않아요. 결과는 로그인하고 직접 저장할 때만 서버에 남고, 언제든 지울 수
                 있어요. 주민등록번호와 계좌번호는 올리기 전에 직접 가려요.{" "}
                 <Link href="/privacy" className="underline underline-offset-2">
                   개인정보 처리 안내
