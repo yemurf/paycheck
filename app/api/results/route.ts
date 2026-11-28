@@ -3,6 +3,7 @@ import { CheckableContractSchema, firstIssueMessage } from "@/lib/contract-schem
 import { clientIp, isRateLimited } from "@/lib/rate-limit";
 import { dbFailure, listResults, saveResult } from "@/lib/saved-results";
 import { getSessionUser } from "@/lib/session";
+import { logUsage, requestInfo } from "@/lib/usage";
 
 // 로그인한 사용자의 점검 결과.
 // GET  /api/results → { data: { items: SavedSummary[] } } 최근 50개
@@ -40,7 +41,9 @@ export async function POST(request: Request) {
   }
 
   try {
-    return Response.json({ data: { item: await saveResult(user.id, parsed.data) } }, { status: 201 });
+    const item = await saveResult(user.id, parsed.data);
+    logUsage({ kind: "save", source: requestInfo(request).source, outcome: "ok" }); // 누가 저장했는지는 남기지 않는다
+    return Response.json({ data: { item } }, { status: 201 });
   } catch (e) {
     return dbFailure(e);
   }

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { extractContract } from "@/lib/api-client";
 import type { ContractExtraction } from "@/lib/contract-schema";
 import { loadSamplePhotos, type Photo } from "@/lib/image";
 import type { SampleId } from "@/lib/samples";
@@ -165,6 +166,7 @@ function Flow({ startWithSample, canResume }: { startWithSample: boolean; canRes
             sampleId={sampleId}
             onPickSample={pickSample}
             onPhotosChange={setPhotos}
+            extract={(list) => extractContract(list, isSample)}
             onExtracted={onExtracted}
             onBack={() => {
               const target = backTarget.upload;
@@ -177,6 +179,7 @@ function Flow({ startWithSample, canResume }: { startWithSample: boolean; canRes
           <ConfirmScreen
             state={confirm}
             onChange={setConfirm}
+            isSample={isSample}
             onChecked={(r, input) => {
               setResult(r);
               setCheckedInput(input);

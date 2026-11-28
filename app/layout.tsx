@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
 import { PressGlow } from "@/components/PressGlow";
+import { VisitBeacon } from "@/components/VisitBeacon";
 
 const description = "알바 근로계약서를 사진으로 올리면 확인이 필요한 조항을 알려드려요.";
 
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full bg-white text-zinc-900">
         {children}
         <PressGlow />
+        <VisitBeacon />
       </body>
     </html>
   );

@@ -3,7 +3,7 @@
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import type { RuleResult } from "@/rules";
-import { anthropic, MODEL } from "./claude";
+import { anthropic, MODEL, usageOf, type TokenUsage } from "./claude";
 
 const STATUS_LABEL = { problem: "기준과 달라요", check: "확인이 필요해요", ok: "문제 없어요" } as const;
 
@@ -41,7 +41,10 @@ export function usesOnlyKnownNumbers(explanation: string, source: RuleResult): b
   return numbersIn(explanation).every((n) => known.has(n));
 }
 
-export async function addExplanations(results: RuleResult[]): Promise<RuleResult[]> {
+export async function addExplanations(
+  results: RuleResult[],
+  onUsage?: (usage: TokenUsage) => void,
+): Promise<RuleResult[]> {
   const input = results.map((r) => ({
     id: r.id,
     title: r.title,
@@ -66,6 +69,7 @@ export async function addExplanations(results: RuleResult[]): Promise<RuleResult
     { timeout: 20_000, maxRetries: 0 },
   );
 
+  onUsage?.(usageOf(response));
   const byId = new Map(response.parsed_output?.items.map((i) => [i.id, i.explanation.trim()]) ?? []);
   return results.map((r) => attachExplanation(r, byId.get(r.id)));
 }

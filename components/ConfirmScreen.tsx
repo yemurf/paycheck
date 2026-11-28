@@ -39,6 +39,7 @@ export type ConfirmState = {
 type Props = {
   state: ConfirmState;
   onChange: (state: ConfirmState) => void;
+  isSample: boolean; // 샘플 계약서 체험인지 (이용 통계에서 실제 점검과 나눠 센다)
   // input: 이 결과를 낸 입력값. 결과를 저장할 때 그대로 보낸다 (확인 화면 값이 나중에 바뀌어도 결과와 어긋나지 않게)
   onChecked: (result: CheckResult, input: SaveInput) => void;
   onBack: () => void;
@@ -106,7 +107,7 @@ function scheduleGroups(schedule: Schedule) {
   return [...groups.values()];
 }
 
-export function ConfirmScreen({ state, onChange, onChecked, onBack }: Props) {
+export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [othersOpen, setOthersOpen] = useState(false);
@@ -187,7 +188,7 @@ export function ConfirmScreen({ state, onChange, onChecked, onBack }: Props) {
     setError(null);
     try {
       const input = checkInputOf(state);
-      onChecked(await checkContract(input.contract, input.weeklyHours, input.minor), input);
+      onChecked(await checkContract(input.contract, input.weeklyHours, input.minor, isSample), input);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "잠시 후 다시 시도해 주세요.");
     } finally {

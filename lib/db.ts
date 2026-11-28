@@ -43,7 +43,9 @@ export async function db<T>(path: string, init: { method?: string; body?: unknow
   if (!res.ok) {
     throw new DbError("REQUEST_FAILED", `Supabase ${res.status}: ${(await res.text().catch(() => "")).slice(0, 200)}`);
   }
-  return (res.status === 204 ? null : await res.json()) as T;
+  // Prefer: return=minimal이면 201에도 본문이 없다
+  const text = await res.text();
+  return (text ? JSON.parse(text) : null) as T;
 }
 
 // PostgREST 필터 값. 사용자 id에 들어 있는 ":" 같은 글자를 안전하게 넣는다.

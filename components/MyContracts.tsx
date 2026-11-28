@@ -285,18 +285,15 @@ function SavedItem({
           </div>
         </div>
       ) : (
-        // 급여명세서 대조는 2단계 기능이라 자리만 보여 준다
-        <button
-          type="button"
-          disabled
-          className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-300 px-3 text-body-sm font-semibold text-zinc-500"
+        // 이 계약서를 기준으로 급여명세서를 대조한다 (/my/:id/payslip). 카드 안 버튼이라 44px, 연한 파랑
+        <Link
+          data-press
+          href={`/my/${item.id}/payslip`}
+          className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-50 [--press-color:rgb(36_87_197/0.16)] px-3 text-body-sm font-semibold text-blue-700 transition active:scale-[0.98] active:bg-blue-100"
         >
           <FileSearch aria-hidden className="size-4" />
           급여명세서 대조하기
-          <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-caption font-semibold text-zinc-500">
-            2단계에서 열려요
-          </span>
-        </button>
+        </Link>
       )}
       {error && (
         <p role="alert" className="mt-2 text-body-sm text-red-700">

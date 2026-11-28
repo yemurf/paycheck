@@ -2,6 +2,8 @@
 // 서버: POST·GET /api/results, DELETE /api/results/:id (app/api/results). 판정은 서버가 다시 하니 결과는 보내지 않는다.
 import type { ContractExtraction } from "@/lib/contract-schema";
 import type { SavedSummary } from "@/lib/saved-results";
+// 테스트(vitest)가 "@/" 경로의 실제 코드를 못 찾아서 상대 경로로 가져온다
+import { usageHeaders } from "../lib/visit-source";
 
 export type { SavedSummary };
 
@@ -27,11 +29,14 @@ async function call<T>(url: string, init?: RequestInit): Promise<ApiResult<T>> {
 export const saveResult = (input: SaveInput) =>
   call<{ item: SavedSummary }>("/api/results", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...usageHeaders(false) },
     body: JSON.stringify(input),
   });
 
 export const listResults = () => call<{ items: SavedSummary[] }>("/api/results");
+
+// 저장한 계약서 하나 (급여명세서 대조 화면이 어떤 계약서인지 보여 줄 때 쓴다)
+export const getResult = (id: string) => call<{ item: SavedSummary }>(`/api/results/${encodeURIComponent(id)}`);
 
 export const deleteResult = (id: string) =>
   call<{ deleted: true }>(`/api/results/${encodeURIComponent(id)}`, { method: "DELETE" });

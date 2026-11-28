@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import type { CheckResult, RuleResult, Status } from "@/rules";
 import { formatWon } from "@/rules/helpers";
@@ -10,7 +10,7 @@ import { SaveCard } from "./SaveCard";
 import type { SaveInput } from "./saved-results-api";
 import { CopyMessage, Disclaimer, ScreenHeader, SecondaryButton } from "./ui";
 
-const STATUS_STYLE: Record<Status, { label: string; badge: string; card: string; count: string }> = {
+export const STATUS_STYLE: Record<Status, { label: string; badge: string; card: string; count: string }> = {
   problem: {
     label: "기준과 달라요",
     badge: "bg-red-100 text-red-700",
@@ -97,7 +97,7 @@ export function ResultScreen({
       <ul className="space-y-4">
         {result.results.map((r, i) => (
           <li key={r.id} className="animate-screen-in" style={{ animationDelay: `${i * 60}ms`, animationFillMode: "both" }}>
-            <ResultCard result={r} canAddPhoto={canAddPhoto} onAddPhoto={onAddPhoto} />
+            <ResultCard result={r} icon={RULE_ICON[r.id]} legalHref={`/legal#${r.id}`} canAddPhoto={canAddPhoto} onAddPhoto={onAddPhoto} />
           </li>
         ))}
       </ul>
@@ -131,18 +131,23 @@ export function ResultScreen({
   );
 }
 
-function ResultCard({
+// 점검 항목 하나의 카드. 계약서 점검과 급여명세서 대조(PayslipResult)가 같이 쓴다.
+// legalHref: 조문 원문 페이지의 위치. 없으면 근거 문장만 보여준다.
+export function ResultCard({
   result: r,
-  canAddPhoto,
+  icon: Icon,
+  legalHref,
+  canAddPhoto = false,
   onAddPhoto,
 }: {
-  result: RuleResult;
-  canAddPhoto: boolean;
-  onAddPhoto: () => void;
+  result: Omit<RuleResult, "id">;
+  icon: LucideIcon;
+  legalHref?: string;
+  canAddPhoto?: boolean;
+  onAddPhoto?: () => void;
 }) {
   const [open, setOpen] = useState(r.status !== "ok");
   const style = STATUS_STYLE[r.status];
-  const Icon = RULE_ICON[r.id];
 
   return (
     <div className={`overflow-hidden squircle-2xl border bg-white shadow-sm ${style.card}`}>
@@ -170,10 +175,15 @@ function ResultCard({
         <div className="animate-screen-in border-t border-zinc-100 p-4">
           <p className="text-body text-zinc-700">{r.explanation ?? r.detail}</p>
           <p className="mt-3 text-caption text-zinc-500">
-            근거: {r.basis}{" "}
-            <a href={`/legal#${r.id}`} target="_blank" className="whitespace-nowrap text-blue-700 underline underline-offset-2">
-              조문 원문 보기
-            </a>
+            근거: {r.basis}
+            {legalHref && (
+              <>
+                {" "}
+                <a href={legalHref} target="_blank" className="whitespace-nowrap text-blue-700 underline underline-offset-2">
+                  조문 원문 보기
+                </a>
+              </>
+            )}
           </p>
           {r.request && (
             <div className="mt-4">
@@ -181,7 +191,7 @@ function ResultCard({
               <CopyMessage message={r.request} compact />
             </div>
           )}
-          {r.missing && r.missing.length > 0 && canAddPhoto && (
+          {r.missing && r.missing.length > 0 && canAddPhoto && onAddPhoto && (
             <SecondaryButton size="sm" className="mt-3" onClick={onAddPhoto}>
               다른 장에 있나요? 사진 추가
             </SecondaryButton>

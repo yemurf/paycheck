@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { anthropic, MODEL } from "./claude";
+import { anthropic, MODEL, usageOf, type TokenUsage } from "./claude";
 import {
   ModelExtractionSchema,
   fromModelExtraction,
@@ -50,8 +50,10 @@ function toContentBlock(file: ContractFile): Anthropic.Beta.BetaContentBlockPara
   };
 }
 
+// onUsage: AI 사용량을 받아 갈 곳. 거절·끊김으로 실패해도 쓴 만큼은 알려 준다.
 export async function extractContract(
   files: ContractFile[],
+  onUsage?: (usage: TokenUsage) => void,
 ): Promise<ContractExtraction> {
   const response = await anthropic.beta.messages.parse({
     model: MODEL,
@@ -81,6 +83,7 @@ export async function extractContract(
     ],
   });
 
+  onUsage?.(usageOf(response));
   if (response.stop_reason === "refusal") {
     throw new ExtractionError("REFUSED", "모델이 요청을 거절했습니다.");
   }

@@ -2,8 +2,7 @@
 
 import { Check, ChevronLeft, ChevronRight, PenLine, Plus, X, ZoomIn } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { ApiError, extractContract } from "@/lib/api-client";
-import type { ContractExtraction } from "@/lib/contract-schema";
+import { ApiError } from "@/lib/api-client";
 import { loadPhoto, type Photo } from "@/lib/image";
 import { loadPdfPages, PdfError } from "@/lib/pdf";
 import { SAMPLES, type SampleId } from "@/lib/samples";
@@ -19,17 +18,48 @@ const EXTRACT_STEPS = [
   { at: 22, text: "거의 다 됐어요" },
 ];
 
-type Props = {
-  photos: Photo[];
-  isSample: boolean;
-  sampleId: SampleId | null; // 샘플 체험 중에 고른 샘플. 아직 안 골랐으면 null
-  onPickSample: (id: SampleId | null) => void; // null이면 고른 것을 취소
-  onPhotosChange: (photos: Photo[]) => void;
-  onExtracted: (data: ContractExtraction) => void;
-  onBack: () => void;
+// 올리는 문서에 따라 달라지는 문구. 기본은 계약서이고, 급여명세서 대조(PayslipFlow)가 명세서용을 넘긴다.
+export type UploadDoc = {
+  name: string; // "계약서", "급여명세서"
+  workingTitle: string;
+  steps: { at: number; text: string }[];
+  tips: string[]; // 가리기 안내 아래의 도움말
 };
 
-export function UploadScreen({ photos, isSample, sampleId, onPickSample, onPhotosChange, onExtracted, onBack }: Props) {
+const CONTRACT_DOC: UploadDoc = {
+  name: "계약서",
+  workingTitle: "계약서를 읽고 있어요",
+  steps: EXTRACT_STEPS,
+  tips: [
+    "계약서 전체가 나오게, 밝은 곳에서 찍은 사진이 좋아요",
+    "계약서가 두 장이면 두 장 모두 올려 주세요",
+    "PDF는 주민등록번호와 계좌번호가 가려진 것만 올려 주세요. 가려져 있지 않다면 화면을 캡처해 사진 앱에서 가린 뒤 사진으로 올려 주세요",
+  ],
+};
+
+type Props<T> = {
+  photos: Photo[];
+  isSample?: boolean;
+  sampleId?: SampleId | null; // 샘플 체험 중에 고른 샘플. 아직 안 골랐으면 null
+  onPickSample?: (id: SampleId | null) => void; // null이면 고른 것을 취소
+  onPhotosChange: (photos: Photo[]) => void;
+  extract: (photos: Photo[]) => Promise<T>; // 사진을 서버로 보내 읽은 값을 받는다
+  onExtracted: (data: T) => void;
+  onBack: () => void;
+  doc?: UploadDoc;
+};
+
+export function UploadScreen<T>({
+  photos,
+  isSample = false,
+  sampleId = null,
+  onPickSample = () => {},
+  onPhotosChange,
+  extract,
+  onExtracted,
+  onBack,
+  doc = CONTRACT_DOC,
+}: Props<T>) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // 크게 볼 사진들과 처음 보여줄 장. 여러 장이면 넘겨 볼 수 있다
@@ -55,7 +85,7 @@ export function UploadScreen({ photos, isSample, sampleId, onPickSample, onPhoto
           const { photos: pages, totalPages } = await loadPdfPages(file, room);
           added.push(...pages);
           if (totalPages > pages.length) {
-            setNotice(`PDF가 ${totalPages}쪽이라 앞 ${pages.length}쪽만 올렸어요. 계약서는 ${MAX_PHOTOS}장까지 볼 수 있어요.`);
+            setNotice(`PDF가 ${totalPages}쪽이라 앞 ${pages.length}쪽만 올렸어요. ${doc.name}는 ${MAX_PHOTOS}장까지 볼 수 있어요.`);
           }
         } else {
           added.push(await loadPhoto(file));
@@ -66,7 +96,9 @@ export function UploadScreen({ photos, isSample, sampleId, onPickSample, onPhoto
         e instanceof PdfError
           ? e.code === "PASSWORD"
             ? "암호가 걸린 PDF는 열 수 없어요. 암호를 푼 PDF나 사진으로 올려 주세요."
-            : "PDF를 열 수 없어요. 다른 파일이나 사진으로 다시 올려 주세요."
+            : e.code === "BLANK"
+              ? "PDF의 글자를 그리지 못했어요. PDF를 연 화면을 캡처해서 사진으로 올려 주세요."
+              : "PDF를 열 수 없어요. 다른 파일이나 사진으로 다시 올려 주세요."
           : "사진을 열 수 없어요. 다른 사진으로 다시 올려주세요.",
       );
     } finally {
@@ -85,7 +117,7 @@ export function UploadScreen({ photos, isSample, sampleId, onPickSample, onPhoto
     setLoading(true);
     setError(null);
     try {
-      onExtracted(await extractContract(photos));
+      onExtracted(await extract(photos));
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "분석이 늦어지고 있어요. 잠시 후 다시 눌러주세요.");
     } finally {
@@ -95,9 +127,9 @@ export function UploadScreen({ photos, isSample, sampleId, onPickSample, onPhoto
 
   return (
     <div className="flex flex-1 flex-col">
-      {viewing && <PhotoViewer srcs={viewing.srcs} start={viewing.start} onClose={() => setViewing(null)} />}
-      {loading && <WorkingScreen title="계약서를 읽고 있어요" steps={EXTRACT_STEPS} expectedSeconds={18} />}
-      <ScreenHeader title="계약서 사진 올리기" onBack={loading ? undefined : onBack} />
+      {viewing && <PhotoViewer name={doc.name} srcs={viewing.srcs} start={viewing.start} onClose={() => setViewing(null)} />}
+      {loading && <WorkingScreen title={doc.workingTitle} steps={doc.steps} expectedSeconds={18} />}
+      <ScreenHeader title={`${doc.name} 사진 올리기`} onBack={loading ? undefined : onBack} />
 
       <input
         ref={input}
@@ -117,7 +149,7 @@ export function UploadScreen({ photos, isSample, sampleId, onPickSample, onPhoto
             체험할 샘플 계약서를 골라 주세요. 아래 <strong>분석하기</strong>를 누르면 실제로 점검되는 과정을 볼 수 있어요.
           </p>
         ) : (
-          <MaskGuide />
+          <MaskGuide tips={doc.tips} />
         )}
 
         {isSample && (
@@ -180,13 +212,13 @@ export function UploadScreen({ photos, isSample, sampleId, onPickSample, onPhoto
               <li key={p.id} className="relative animate-screen-in">
                 <button
                   onClick={() => setViewing({ srcs: photos.map((x) => x.src), start: i })}
-                  aria-label={`계약서 ${i + 1}장 크게 보기`}
+                  aria-label={`${doc.name} ${i + 1}장 크게 보기`}
                   className="relative block w-full overflow-hidden squircle-xl border border-zinc-200 transition active:scale-[0.98]"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- 로컬 object URL */}
                   <img
                     src={p.src}
-                    alt={`계약서 ${i + 1}장`}
+                    alt={`${doc.name} ${i + 1}장`}
                     className="aspect-[3/4] w-full object-cover object-top"
                   />
                   <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-gradient-to-t from-black/60 to-transparent pt-6 pb-2 text-caption font-semibold text-white">
@@ -253,7 +285,7 @@ export function UploadScreen({ photos, isSample, sampleId, onPickSample, onPhoto
             </PrimaryButton>
             {!isSample && photos.length < MAX_PHOTOS && (
               <SecondaryButton disabled={converting} onClick={() => input.current?.click()}>
-                {converting ? "PDF를 여는 중이에요…" : "계약서 다음 장 추가"}
+                {converting ? "PDF를 여는 중이에요…" : `${doc.name} 다음 장 추가`}
               </SecondaryButton>
             )}
           </>
@@ -264,7 +296,7 @@ export function UploadScreen({ photos, isSample, sampleId, onPickSample, onPhoto
 }
 
 // 사진을 전체 화면으로 본다. 확대하면 가로로 넓어지고, 손가락으로 밀어서 구석까지 볼 수 있다.
-function PhotoViewer({ srcs, start, onClose }: { srcs: string[]; start: number; onClose: () => void }) {
+function PhotoViewer({ name, srcs, start, onClose }: { name: string; srcs: string[]; start: number; onClose: () => void }) {
   const [zoomed, setZoomed] = useState(false);
   const [page, setPage] = useState(start);
   const src = srcs[page];
@@ -284,7 +316,7 @@ function PhotoViewer({ srcs, start, onClose }: { srcs: string[]; start: number; 
   }, [onClose]);
 
   return (
-    <div role="dialog" aria-modal aria-label="계약서 크게 보기" className="fixed inset-0 z-50 flex animate-screen-in flex-col bg-zinc-950">
+    <div role="dialog" aria-modal aria-label={`${name} 크게 보기`} className="fixed inset-0 z-50 flex animate-screen-in flex-col bg-zinc-950">
       <div className="flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
         <button
           onClick={() => setZoomed(!zoomed)}
@@ -311,7 +343,7 @@ function PhotoViewer({ srcs, start, onClose }: { srcs: string[]; start: number; 
         {/* eslint-disable-next-line @next/next/no-img-element -- 로컬 object URL */}
         <img
           src={src}
-          alt="계약서 크게 보기"
+          alt={`${name} 크게 보기`}
           className={zoomed ? "w-[220%] max-w-none" : "mx-auto h-full w-full object-contain"}
         />
       </div>
@@ -350,7 +382,7 @@ function PhotoViewer({ srcs, start, onClose }: { srcs: string[]; start: number; 
 
 // 사진 앱에서 직접 가리는 방법 안내.
 // 노란색은 '직접 확인해야 하는 것'(확인 필요, AI가 잘 못 읽은 값, PDF 경고)에만 쓰고, 하는 방법 안내는 파란색으로 둔다.
-function MaskGuide() {
+function MaskGuide({ tips }: { tips: string[] }) {
   return (
     <div className="space-y-4">
       <div className="squircle-2xl bg-blue-50 p-4">
@@ -375,11 +407,7 @@ function MaskGuide() {
       </div>
       {/* 줄이 바뀌어도 글머리 기호 뒤로 들여 쓰이게 기호와 글을 나눈다 */}
       <ul className="space-y-1 px-1 text-body-sm text-zinc-600">
-        {[
-          "계약서 전체가 나오게, 밝은 곳에서 찍은 사진이 좋아요",
-          "계약서가 두 장이면 두 장 모두 올려 주세요",
-          "PDF는 주민등록번호와 계좌번호가 가려진 것만 올려 주세요. 가려져 있지 않다면 화면을 캡처해 사진 앱에서 가린 뒤 사진으로 올려 주세요",
-        ].map((tip) => (
+        {tips.map((tip) => (
           <li key={tip} className="flex gap-2">
             <span aria-hidden>·</span>
             <span>{tip}</span>

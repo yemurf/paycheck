@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { CheckableContractSchema, firstIssueMessage } from "@/lib/contract-schema";
 import { addExplanations } from "@/lib/explain";
+import type { TokenUsage } from "@/lib/claude";
 import { clientIp, isRateLimited } from "@/lib/rate-limit";
+import { logUsage, requestInfo } from "@/lib/usage";
 import { checkContract } from "@/rules";
 
 const CheckRequestSchema = z.object({
@@ -32,13 +34,19 @@ export async function POST(request: Request) {
     );
   }
 
+  const started = Date.now();
   const data = checkContract(parsed.data);
+  let usage: TokenUsage | null = null;
+  let outcome = "ok";
   if (process.env.MOCK_AI !== "1") {
     try {
-      data.results = await addExplanations(data.results);
+      data.results = await addExplanations(data.results, (u) => (usage = u));
     } catch (e) {
       console.error("explain failed", e);
+      outcome = "EXPLAIN_FAILED"; // 결과는 기본 문구로 그대로 보인다
     }
   }
+  // 이용 기록에는 규칙별 판정(문제/확인/정상)만 남긴다. 계약 내용은 남기지 않는다.
+  logUsage({ kind: "check", ...requestInfo(request), outcome, ms: Date.now() - started, usage, results: data.results });
   return Response.json({ data });
 }
