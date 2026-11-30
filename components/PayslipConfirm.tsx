@@ -48,6 +48,9 @@ const DEDUCTION_LABEL: Record<DeductionKind, string> = {
 const inputClass =
   "min-h-11 w-full min-w-0 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-body outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
 const MISSING = "못 읽었어요. 명세서를 보고 입력해 주세요.";
+// 항목마다 칸이 둘인 이유. 이름은 명세서마다 달라서(급여, 기본급, 시급분 등) 계산은 종류로 한다.
+const ITEM_HINT = "이름은 명세서에 적힌 그대로예요. 계산은 오른쪽 종류로 하니, 종류가 맞지 않으면 바꿔 주세요.";
+const itemLabelClass = "min-w-0 text-body-sm text-zinc-600";
 
 function toNumber(value: string): number | null {
   if (value.trim() === "") return null;
@@ -132,30 +135,35 @@ export function PayslipConfirm({ payslip: p, contractLine, onChange, check, onCh
 
         <Card title="지급 항목">
           {p.earnings.length === 0 && <p className="text-body-sm text-amber-800">읽은 항목이 없어요. 명세서의 항목을 추가해 주세요.</p>}
+          {p.earnings.length > 0 && <p className="text-caption text-zinc-500">{ITEM_HINT}</p>}
           <ul className="space-y-3">
             {p.earnings.map((e, i) => (
               // 카드(16px, 안쪽 16px) 안의 상자라 8px
               <li key={i} className="rounded-lg bg-zinc-50 p-3">
                 <div className="grid grid-cols-2 gap-2">
-                  <input
-                    aria-label="항목 이름"
-                    className={inputClass}
-                    placeholder="항목 이름"
-                    value={e.name}
-                    onChange={(ev) => setEarning(i, { name: ev.target.value })}
-                  />
-                  <select
-                    aria-label="항목 종류"
-                    className={inputClass}
-                    value={e.kind}
-                    onChange={(ev) => setEarning(i, { kind: ev.target.value as EarningKind })}
-                  >
-                    {EARNING_KINDS.map((k) => (
-                      <option key={k} value={k}>
-                        {EARNING_LABEL[k]}
-                      </option>
-                    ))}
-                  </select>
+                  <label className={itemLabelClass}>
+                    명세서 이름
+                    <input
+                      className={`${inputClass} mt-1`}
+                      placeholder="예: 식대"
+                      value={e.name}
+                      onChange={(ev) => setEarning(i, { name: ev.target.value })}
+                    />
+                  </label>
+                  <label className={itemLabelClass}>
+                    종류
+                    <select
+                      className={`${inputClass} mt-1`}
+                      value={e.kind}
+                      onChange={(ev) => setEarning(i, { kind: ev.target.value as EarningKind })}
+                    >
+                      {EARNING_KINDS.map((k) => (
+                        <option key={k} value={k}>
+                          {EARNING_LABEL[k]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 </div>
                 <div className="mt-2 flex items-end gap-2">
                   <label className="min-w-0 flex-1 text-body-sm text-zinc-600">
@@ -179,29 +187,34 @@ export function PayslipConfirm({ payslip: p, contractLine, onChange, check, onCh
 
         <Card title="공제 항목">
           {p.deductions.length === 0 && <p className="text-body-sm text-zinc-600">읽은 공제 항목이 없어요. 명세서에 있다면 추가해 주세요.</p>}
+          {p.deductions.length > 0 && <p className="text-caption text-zinc-500">{ITEM_HINT}</p>}
           <ul className="space-y-3">
             {p.deductions.map((d, i) => (
               <li key={i} className="rounded-lg bg-zinc-50 p-3">
                 <div className="grid grid-cols-2 gap-2">
-                  <input
-                    aria-label="항목 이름"
-                    className={inputClass}
-                    placeholder="항목 이름"
-                    value={d.name}
-                    onChange={(ev) => setDeduction(i, { name: ev.target.value })}
-                  />
-                  <select
-                    aria-label="항목 종류"
-                    className={inputClass}
-                    value={d.kind}
-                    onChange={(ev) => setDeduction(i, { kind: ev.target.value as DeductionKind })}
-                  >
-                    {DEDUCTION_KINDS.map((k) => (
-                      <option key={k} value={k}>
-                        {DEDUCTION_LABEL[k]}
-                      </option>
-                    ))}
-                  </select>
+                  <label className={itemLabelClass}>
+                    명세서 이름
+                    <input
+                      className={`${inputClass} mt-1`}
+                      placeholder="예: 소득세"
+                      value={d.name}
+                      onChange={(ev) => setDeduction(i, { name: ev.target.value })}
+                    />
+                  </label>
+                  <label className={itemLabelClass}>
+                    종류
+                    <select
+                      className={`${inputClass} mt-1`}
+                      value={d.kind}
+                      onChange={(ev) => setDeduction(i, { kind: ev.target.value as DeductionKind })}
+                    >
+                      {DEDUCTION_KINDS.map((k) => (
+                        <option key={k} value={k}>
+                          {DEDUCTION_LABEL[k]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 </div>
                 <div className="mt-2 flex items-end gap-2">
                   <label className="min-w-0 flex-1 text-body-sm text-zinc-600">
