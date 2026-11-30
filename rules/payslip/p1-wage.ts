@@ -1,15 +1,40 @@
 import { formatWon } from "../helpers";
 import { minWageFor, PROBATION_MIN_PERCENT } from "../standards";
-import { formatHours, basePayOf, wageOf } from "./helpers";
+import { formatHours, basePayOf, contractWageOf, estimatedHoursOf, wageOf } from "./helpers";
 import { PAYSLIP_BASIS } from "./standards";
 import type { PayslipCheckInput, PayslipRuleResult } from "./types";
 
 const base = { id: "P1", title: "시급", basis: PAYSLIP_BASIS.P1 } as const;
 
+// 명세서에 시급이 없고 기본급 ÷ 시간으로도 구할 수 없을 때. 금액만 적어 주는 명세서가 흔하다.
+// 계약서 시급을 알려 주고, 기본급이 있으면 그 시급으로 몇 시간치인지 어림해 준다. 실제 시급은 모르니 "확인 필요"다.
+function withoutPayslipWage({ contract, payslip }: PayslipCheckInput, contractWage: number): PayslipRuleResult {
+  const estimate = estimatedHoursOf(payslip, contract);
+  const year = payslip.work_month.year;
+  const min = year != null ? minWageFor(year) : null;
+  const parts = [
+    estimate
+      ? `기본급 ${formatWon(estimate.basePay)}을 계약서 시급으로 나누면 약 ${formatHours(estimate.hours)}치예요. 실제로 일한 시간이 이보다 많다면 덜 받았을 수 있어요.`
+      : "명세서에 기본급과 근무시간이 같이 적혀 있지 않아, 실제로 시급을 얼마로 계산했는지는 확인하지 못했어요.",
+    min != null && contractWage < min
+      ? `계약서 시급이 ${year}년 최저시급 ${formatWon(min)}보다 낮아요. ${year}년에 일한 시간은 최저시급 이상으로 받아야 하니 같이 확인해 보세요.`
+      : null,
+    "확인 화면에서 시급이나 근무시간을 직접 입력하면 다시 확인할 수 있어요.",
+  ];
+  return {
+    ...base,
+    status: "check",
+    summary: `명세서에 시급이 적혀 있지 않아요. 계약서 시급은 ${formatWon(contractWage)}이에요.`,
+    detail: parts.filter(Boolean).join(" "),
+  };
+}
+
 // 명세서의 시급이 (1) 일한 해의 최저시급 (2) 계약서 시급 이상인지 본다.
 export function checkPayslipWage({ contract, payslip }: PayslipCheckInput): PayslipRuleResult {
   const found = wageOf(payslip);
   if (!found) {
+    const fromContract = contractWageOf(contract);
+    if (fromContract != null) return withoutPayslipWage({ contract, payslip }, fromContract);
     return {
       ...base,
       status: "check",

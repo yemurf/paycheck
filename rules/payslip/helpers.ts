@@ -23,6 +23,20 @@ export function wageOf(p: PayslipExtraction): { wage: number; derived: boolean }
   return null;
 }
 
+// 계약서 시급. 시급 계약이 아니거나 금액을 모르면 null.
+export function contractWageOf(c: ContractForPayslip): number | null {
+  return c.wage.type === "hourly" && c.wage.amount != null && c.wage.amount > 0 ? c.wage.amount : null;
+}
+
+// 명세서에 시급도 근무시간도 없고 기본급만 있을 때, 기본급 ÷ 계약서 시급으로 어림한 근무시간.
+// 금액만 적어 주는 명세서가 흔해서, 이때도 계약서와 견줄 수 있게 한다. 어림값이라 이 값으로는 "확인 필요"까지만 말한다.
+export function estimatedHoursOf(p: PayslipExtraction, c: ContractForPayslip): { hours: number; basePay: number; wage: number } | null {
+  const wage = contractWageOf(c);
+  const base = basePayOf(p);
+  if (wage == null || wageOf(p) != null || base.hours != null || base.amount == null || base.amount <= 0) return null;
+  return { hours: base.amount / wage, basePay: base.amount, wage };
+}
+
 // 계약서 기준 주 소정근로시간(분). 요일·시간이 정해져 있으면 일정에서, 스케줄 근무면 직접 입력한 값에서.
 export function contractWeeklyMinutes(c: ContractForPayslip, weeklyHours?: number | null): number | null {
   const scheduled = c.schedule_fixed === false ? null : weeklyWorkMinutes(c.schedule);

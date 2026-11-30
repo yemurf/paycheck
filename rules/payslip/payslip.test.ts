@@ -90,6 +90,72 @@ describe("P1 시급", () => {
   });
 });
 
+// 금액만 적힌 명세서: 시급도 근무시간도 없고 기본급만 있다 (실제로 받은 명세서 가운데 이런 것이 있었다)
+const amountsOnly: Partial<PayslipExtraction> = {
+  hourly_wage: null,
+  work_hours: null,
+  work_days: null,
+  pay_date: null,
+  earnings: [{ name: "기본급", kind: "base", amount: 165_000, hours: null }],
+  deductions: [{ name: "고용보험", kind: "employment_insurance", amount: 1_470 }],
+  gross_total: 165_000,
+  deduction_total: 1_470,
+  net_pay: 163_530,
+};
+
+describe("금액만 적힌 명세서는 계약서 시급으로 어림한다", () => {
+  it("P1: 시급을 못 찾았다고만 하지 않고, 계약서 시급과 그 시급으로 몇 시간치인지 알려 준다", () => {
+    const r = pick(run(amountsOnly), "P1");
+    expect(r.status).toBe("check");
+    expect(r.summary).toContain("계약서 시급은 9,620원");
+    expect(r.detail).toContain("약 17.2시간"); // 165,000 ÷ 9,620
+    expect(r.shortfall).toBeUndefined();
+  });
+  it("P1: 계약서 시급이 일한 해의 최저시급보다 낮으면 같이 알린다", () => {
+    const r = pick(run({ ...amountsOnly, work_month: { year: 2024, month: 7 } }), "P1");
+    expect(r.status).toBe("check");
+    expect(r.detail).toContain("2024년 최저시급 9,860원보다 낮아요");
+  });
+  it("P1: 기본급 항목도 없으면 어림하지 않고 계약서 시급만 알려 준다", () => {
+    const r = pick(run({ ...amountsOnly, earnings: [{ name: "수당", kind: "other", amount: 165_000, hours: null }] }), "P1");
+    expect(r.summary).toContain("계약서 시급은 9,620원");
+    expect(r.detail).not.toContain("시간치");
+  });
+  it("P1: 계약서 시급도 모르면 예전처럼 찾지 못했다고 알린다", () => {
+    const r = pick(run(amountsOnly, { wage: { ...contract.wage, amount: null } }), "P1");
+    expect(r.summary).toBe("명세서에서 시급을 찾지 못했어요.");
+  });
+  it("P3: 계약서 시급으로 1주 주휴수당을 알려 주되, 덜 받았다고 단정하지 않는다", () => {
+    const r = pick(run(amountsOnly), "P3");
+    expect(r.status).toBe("check");
+    expect(r.amount?.value).toBe(30_784); // 주 16시간, 시급 9,620원
+    expect(r.detail.startsWith(r.premise as string)).toBe(true);
+    expect(r.shortfall).toBeUndefined();
+  });
+  it("P3: 주 15시간 미만 계약이면 시급이 없어도 대상이 아니라고 알려 준다", () => {
+    expect(pick(run(amountsOnly, { schedule: [day("월")] }), "P3").status).toBe("ok");
+  });
+  it("P4: 기본급 ÷ 계약서 시급으로 어림한 시간을 계약서 일정과 견준다", () => {
+    const r = pick(run(amountsOnly), "P4"); // 계약서 일정 76시간, 어림 17.2시간
+    expect(r.status).toBe("check");
+    expect(r.summary).toContain("어림한 근무시간이 계약서 일정보다");
+    expect(r.amount?.value).toBe(76 * 9620 - 165_000);
+    expect(r.detail.startsWith(r.premise as string)).toBe(true);
+  });
+  it("P4: 어림한 시간이 계약서 일정과 비슷해도 문제 없음이 아니라 확인 필요", () => {
+    const r = pick(run({ ...amountsOnly, earnings: [{ name: "기본급", kind: "base", amount: 731_120, hours: null }] }), "P4");
+    expect(r.status).toBe("check");
+    expect(r.summary).toContain("크게 다르지 않아요");
+  });
+  it("P4: 기본급 항목이 없으면 어림하지 않는다", () => {
+    const r = pick(run({ ...amountsOnly, earnings: [] }), "P4");
+    expect(r.summary).toBe("명세서에 근무시간이 안 보여요.");
+  });
+  it("덜 받은 금액 합계에는 어림한 값을 더하지 않는다", () => {
+    expect(run(amountsOnly).shortfall).toBe(0);
+  });
+});
+
 describe("P2 기본급 계산", () => {
   it("시급 × 시간과 같으면 문제 없음", () => {
     expect(pick(run(), "P2").status).toBe("ok");
