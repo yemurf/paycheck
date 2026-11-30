@@ -8,8 +8,10 @@ import type { Photo } from "@/lib/image";
 import type { PayslipExtraction } from "@/lib/payslip-schema";
 import { formatWon } from "@/rules/helpers";
 import type { PayslipCheckResult } from "@/rules/payslip";
+import { PAYSLIP_RULES_VERSION } from "@/rules/payslip/standards";
 import { KakaoLoginButton, useAuth } from "./AuthArea";
 import { PayslipConfirm } from "./PayslipConfirm";
+import { clearPayslipProgress, loadPayslipProgress, savePayslipProgress } from "./payslip-progress";
 import { PayslipResult } from "./PayslipResult";
 import { getResult, type SavedSummary } from "./saved-results-api";
 import { ScreenHeader } from "./ui";
@@ -38,14 +40,10 @@ const WAGE_TYPE: Record<string, string> = { hourly: "시급", daily: "일급", m
 
 // /my/:id/payslip: 저장한 계약서를 기준으로 급여명세서를 대조한다.
 // 계약서 점검과 같은 순서다: 사진 올리기 → 읽은 값 확인 → 결과. 명세서 값과 결과는 서버에 저장하지 않는다.
+// 새로고침해도 이어 볼 수 있게 읽은 값과 결과(글자만)를 이 탭에 맡겨 둔다. 사진을 다시 올려 AI가 또 읽는 일을 줄인다.
 export function PayslipFlow({ contractId }: { contractId: string }) {
   const auth = useAuth();
-  const router = useRouter();
   const [contract, setContract] = useState<Contract>({ status: "loading" });
-  const [step, setStep] = useState<Step>("upload");
-  const [photos, setPhotos] = useState<Photo[]>([]);
-  const [payslip, setPayslip] = useState<PayslipExtraction | null>(null);
-  const [result, setResult] = useState<PayslipCheckResult | null>(null);
 
   const userId = auth.status === "ready" ? auth.user?.id : undefined;
   useEffect(() => {
@@ -59,11 +57,6 @@ export function PayslipFlow({ contractId }: { contractId: string }) {
       alive = false;
     };
   }, [userId, contractId]);
-
-  function go(next: Step) {
-    setStep(next);
-    window.scrollTo(0, 0);
-  }
 
   if (auth.status === "loading" || (userId && contract.status === "loading")) {
     return (
@@ -109,7 +102,36 @@ export function PayslipFlow({ contractId }: { contractId: string }) {
     );
   }
 
-  const { item } = contract;
+  return <Steps contractId={contractId} item={contract.item} />;
+}
+
+// 사진 올리기 → 읽은 값 확인 → 결과. 계약서를 불러온 뒤에만 그려서, 처음부터 브라우저에서만 만들어진다.
+// 그래서 맡겨 둔 진행 상태(payslip-progress)를 바로 읽어도 서버가 그린 첫 화면과 어긋나지 않는다.
+function Steps({ contractId, item }: { contractId: string; item: SavedSummary }) {
+  const router = useRouter();
+  // 새로고침으로 돌아왔으면 맡겨 둔 확인 화면·결과 화면부터 이어 간다. 사진은 맡기지 않아서 비어 있다.
+  const [saved] = useState(() => loadPayslipProgress(contractId, PAYSLIP_RULES_VERSION));
+  const [step, setStep] = useState<Step>(saved?.step ?? "upload");
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [payslip, setPayslip] = useState<PayslipExtraction | null>(saved?.payslip ?? null);
+  const [result, setResult] = useState<PayslipCheckResult | null>(saved?.result ?? null);
+
+  function go(next: Step) {
+    setStep(next);
+    window.scrollTo(0, 0);
+  }
+
+  // 확인 화면부터는 바뀔 때마다 맡겨 두고, 새 명세서로 다시 시작하면(payslip이 비면) 지운다.
+  // 사진을 다시 넣으러 업로드 화면에 가 있는 동안에는 보던 결과 화면으로 이어 간다.
+  useEffect(() => {
+    const resume = step !== "upload" ? step : result ? "result" : null;
+    if (payslip && resume) {
+      savePayslipProgress({ step: resume, payslip, result }, contractId);
+    } else {
+      clearPayslipProgress();
+    }
+  }, [step, payslip, result, contractId]);
+
   const wage =
     item.wage.amount != null ? `${WAGE_TYPE[item.wage.type ?? "other"] ?? "급여"} ${formatWon(item.wage.amount)}` : "금액 모름";
   // 어떤 계약서와 견주는지 화면마다 위에 보여준다
