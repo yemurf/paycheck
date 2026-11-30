@@ -10,23 +10,22 @@ import { minWageNotice } from "@/lib/min-wage-notice";
 // 숫자와 법 기준은 rules/standards.ts와 같아야 한다 (지어낸 통계는 쓰지 않는다).
 
 const CHECKS = [
-  { icon: RULE_ICON.R1, title: "최저임금", body: "시급이 계약 연도의 최저시급 이상인지, 계약이 내년까지 이어지면 인상분까지", law: "최저임금법 제6조" },
-  { icon: RULE_ICON.R2, title: "수습 감액", body: "1년 이상 계약, 3개월 이내, 최저시급 90%까지라는 조건을 지켰는지", law: "최저임금법 제5조" },
-  { icon: RULE_ICON.R3, title: "주휴수당", body: "주 15시간 이상 일하는데 주휴수당이 빠지거나 없다고 적혀 있지 않은지", law: "근로기준법 제55조" },
-  { icon: RULE_ICON.R4, title: "휴게시간", body: "4시간 일하면 30분, 8시간 일하면 1시간 이상 쉬는 시간이 있는지", law: "근로기준법 제54조" },
-  { icon: RULE_ICON.R5, title: "필수 기재사항", body: "임금, 근로시간, 휴일, 휴가 등 꼭 적어야 하는 항목이 빠지지 않았는지", law: "근로기준법 제17조" },
+  { title: "최저임금", body: "시급이 계약 연도의 최저시급 이상인지,\n계약이 내년까지 이어지면 인상분까지", law: "최저임금법 제6조" },
+  { title: "수습 감액", body: "1년 이상 계약, 3개월 이내,\n최저시급 90%까지라는 조건을 지켰는지", law: "최저임금법 제5조" },
+  { title: "주휴수당", body: "주 15시간 이상 일하는데\n주휴수당이 빠지거나 없다고 적혀 있는지", law: "근로기준법 제55조" },
+  { title: "휴게시간", body: "4시간 일하면 30분,\n8시간 일하면 1시간 이상 쉬는지", law: "근로기준법 제54조" },
+  { title: "필수 기재사항", body: "임금, 근로시간, 휴일, 휴가 등\n꼭 적어야 하는 항목이 빠지지 않았는지", law: "근로기준법 제17조" },
   {
-    icon: RULE_ICON.R7,
     title: "18세 미만이라면",
-    body: "하루 7시간·주 35시간을 넘지 않는지, 밤 10시 이후 근무가 없는지, 가족관계증명서와 친권자 동의서까지",
-    law: "근로기준법 제69조·제70조",
+    body: "하루 7시간·주 35시간을 넘지 않는지,\n밤 10시 이후 근무와 친권자 동의서까지",
+    law: "근로기준법 제66조·제69조·제70조",
   },
 ];
 
 const PAINS = [
-  { quote: "수습, 주휴수당… 이게 원래 이런 건지 모르겠어요", who: "계약서를 받았지만 뜻을 모를 때" },
-  { quote: "급여 앱이 계산은 해주는데, 왜 이 금액인지는 몰라요", who: "앱 계산을 그냥 믿게 될 때" },
-  { quote: "사장님한테 뭐라고 말해야 할지 모르겠어요", who: "이상한 걸 알아도 말 꺼내기 어려울 때" },
+  { quote: "수습, 주휴수당…\n이게 원래 이런 건지 모르겠어요", who: "계약서를 받았지만 뜻을 모를 때" },
+  { quote: "급여 앱이 계산은 해주는데,\n왜 이 금액인지는 몰라요", who: "앱 계산을 그냥 믿게 될 때" },
+  { quote: "사장님한테 뭐라고\n말해야 할지 모르겠어요", who: "이상한 걸 알아도 말 꺼내기 어려울 때" },
 ];
 
 const STEPS = [
@@ -34,6 +33,13 @@ const STEPS = [
   { title: "읽은 내용 확인", body: "AI가 읽은 시급, 근무시간, 계약기간을 확인하고 다른 곳만 고쳐요." },
   { title: "결과와 요청 문장", body: "기준과 다른 조항, 근거 조문, 쉬운 설명과 사장님께 보낼 문장까지 받아요." },
 ];
+
+// 히어로 설명의 줄바꿈 자리. 글 폭이 385px 이상이면 세 줄, 그보다 좁으면 네 줄로 끊는다.
+// 세 줄: 큰 폰~작은 태블릿(430~767px, 한 단)과 PC(1024px 이상, 두 단).
+// 네 줄: 보통 폰(360~429px)과 태블릿 세로(768~1023px, 두 단이라 글 폭이 좁다).
+// 360px보다 좁은 폰에서는 네 줄로도 안 들어가서 끊지 않고 자연스럽게 흐르게 둔다.
+const HERO_BR_WIDE = "hidden min-[430px]:max-md:block lg:block";
+const HERO_BR_NARROW = "hidden min-[360px]:max-[429px]:block md:max-lg:block";
 
 // 오늘이 속한 해의 최저시급 안내. 하루 단위로 다시 만들어서, 해가 바뀌면 다시 배포하지 않아도 새해 금액이 나온다.
 async function MinWageNotice() {
@@ -46,7 +52,7 @@ export default function LandingPage() {
   return (
     <div className="overflow-x-hidden bg-white text-zinc-900">
       <LoginNotice />
-      {/* 헤더 오른쪽은 로그인 영역(선택). 점검 시작은 히어로의 '내 계약서 확인하기'가 맡는다 */}
+      {/* 헤더 오른쪽은 로그인 영역(선택). 점검 시작은 히어로의 '내 계약서' 버튼이 맡는다 */}
       <header className="relative z-10 mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 py-4">
         <Link href="/" className="flex shrink-0 items-center gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element -- 정적 아이콘 */}
@@ -61,23 +67,36 @@ export default function LandingPage() {
       {/* 첫 화면 */}
       <section className="relative">
         <div className="pointer-events-none absolute -top-24 right-[-20%] size-[480px] rounded-full bg-blue-100/70 blur-3xl" />
-        <div className="relative mx-auto grid max-w-5xl items-center gap-12 px-5 pt-8 pb-16 md:grid-cols-[1.1fr_1fr] md:pt-16 md:pb-24">
-          <div className="animate-screen-in">
+        <div className="relative mx-auto grid max-w-5xl items-start gap-12 px-5 pt-8 pb-16 md:grid-cols-[1.1fr_1fr] md:pt-16 md:pb-24">
+          {/* PC에서는 글을 휴대폰 목업 가운데가 아니라 위쪽(목업 화면 제목 높이)에 맞춘다. 가운데에 두면 제목 위가 휑하다 */}
+          <div className="animate-screen-in md:pt-20">
             <h1 className="text-display md:text-display-lg">
-              알바 근로계약서,
-              <br />
               사인하기 전에
               <br />
               <span className="text-blue-600">30초만 확인하세요</span>
             </h1>
+            {/*
+              문장 끝과 쉼표에서 줄이 바뀌게 한다.
+              최저시급 안내는 해마다 글자가 달라서 직접 끊지 않고 두 줄 길이를 비슷하게 맞춘다(text-balance).
+              서비스 설명은 글 폭에 따라 세 줄(HERO_BR_WIDE) 또는 네 줄(HERO_BR_NARROW)로 끊는다.
+            */}
             <p className="mt-4 text-lead text-zinc-600">
-              <MinWageNotice /> 계약서 사진
-              한 장이면 최저임금, 수습 감액, 주휴수당, 휴게시간, 필수 항목이 법 기준에 맞는지 알려드리고, 다른 곳이
-              있으면 사장님께 보낼 문장도 써 드려요.
+              <span className="block text-balance">
+                <MinWageNotice />
+              </span>
+              <span className="block">
+                계약서 사진 한 장이면 최저임금, 수습 감액, <br className={HERO_BR_NARROW} />
+                주휴수당, <br className={HERO_BR_WIDE} />
+                휴게시간, 필수 항목이 법 기준에 <br className={HERO_BR_NARROW} />
+                맞는지 알려드리고, <br className={HERO_BR_WIDE} />
+                다른 곳이 있으면 <br className={HERO_BR_NARROW} />
+                사장님께 보낼 문장도 써 드려요.
+              </span>
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <CtaPrimary href="/check">내 계약서 확인하기</CtaPrimary>
-              <CtaSecondary href="/check/sample">회원가입 없이 샘플로 체험하기</CtaSecondary>
+            {/* 두 버튼은 같은 폭으로 둔다 (맨 아래 CTA와 같은 방식) */}
+            <div className="mt-8 flex flex-col gap-3 sm:max-w-sm sm:flex-row">
+              <CtaPrimary href="/check">내 계약서</CtaPrimary>
+              <CtaSecondary href="/check/sample">샘플 계약서</CtaSecondary>
             </div>
           </div>
 
@@ -92,7 +111,7 @@ export default function LandingPage() {
           <ul className="mt-8 grid gap-4 md:grid-cols-3">
             {PAINS.map((p) => (
               <li key={p.quote} className="squircle-3xl bg-white p-6 shadow-sm ring-1 ring-zinc-200">
-                <p className="text-title3 font-semibold">“{p.quote}”</p>
+                <p className="text-title3 font-semibold whitespace-pre-line">“{p.quote}”</p>
                 <p className="mt-3 text-body-sm text-zinc-500">{p.who}</p>
               </li>
             ))}
@@ -111,25 +130,28 @@ export default function LandingPage() {
           <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {CHECKS.map((c) => (
               <li key={c.title} className="squircle-3xl p-6 ring-1 ring-zinc-200 transition hover:shadow-md">
-                <c.icon aria-hidden className="size-7 text-blue-600" strokeWidth={1.75} />
-                <h3 className="mt-3 text-title3">{c.title}</h3>
-                <p className="mt-2 text-body-sm text-zinc-600">{c.body}</p>
-                <p className="mt-3 text-caption font-semibold text-blue-700">{c.law}</p>
+                <h3 className="text-title3">{c.title}</h3>
+                <p className="mt-2 text-body-sm leading-[1.4] whitespace-pre-line text-zinc-600">{c.body}</p>
+                <p className="mt-3 text-caption font-semibold text-zinc-500">{c.law}</p>
               </li>
             ))}
             {/* 점검 항목이 6개라 마지막 줄 전체를 쓴다 */}
             <li className="sm:col-span-2 lg:col-span-3">
+              {/* 화살표는 제목 뒤가 아니라 카드 오른쪽 끝에 크게 둔다. 마우스를 올리면 앞으로 나간다 */}
               <Link
                 href="/no-contract"
-                className="flex h-full flex-col justify-center squircle-3xl bg-blue-600 p-6 text-white transition hover:bg-blue-700 active:scale-[0.98]"
+                className="group flex h-full items-center justify-between gap-4 squircle-3xl bg-blue-600 p-6 text-white transition hover:bg-blue-700 active:scale-[0.98]"
               >
-                <h3 className="flex items-center gap-1 text-title3">
-                  계약서를 아직 못 받았나요?
-                  <ArrowRight aria-hidden className="size-5" />
-                </h3>
-                <p className="mt-2 text-body-sm text-blue-100">
-                  근로계약서는 서면으로 받아야 해요. 사장님께 보낼 요청 문장도 준비해 뒀어요.
-                </p>
+                <div>
+                  <h3 className="text-title3">계약서를 아직 못 받았나요?</h3>
+                  <p className="mt-2 text-body-sm text-blue-100">
+                    근로계약서는 서면으로 받아야 해요. 사장님께 보낼 요청 문장도 준비해 뒀어요.
+                  </p>
+                </div>
+                <ArrowRight
+                  aria-hidden
+                  className="size-6 shrink-0 transition-transform duration-200 ease-out group-hover:translate-x-1 group-focus-visible:translate-x-1"
+                />
               </Link>
             </li>
           </ul>
@@ -179,7 +201,9 @@ export default function LandingPage() {
               <h3 className="text-title3">사진은 남기지 않아요</h3>
               <p className="mt-2 text-body-sm text-zinc-300">
                 로그인 없이 쓸 수 있고, 사진은 저장하지 않아요. 결과는 로그인하고 직접 저장할 때만 서버에 남고, 언제든 지울 수
-                있어요. 주민등록번호와 계좌번호는 올리기 전에 직접 가려요.{" "}
+                있어요. {/* 넓은 화면(1024px 이상)에서만 문장 끝에서 줄을 바꾼다. 그보다 좁으면 앞 문장이 한 줄에 안 들어가 '있어요.'만 따로 떨어진다 */}
+                <br className="hidden lg:block" />
+                주민등록번호와 계좌번호는 올리기 전에 직접 가려요.{" "}
                 <Link href="/privacy" className="underline underline-offset-2">
                   개인정보 처리 안내
                 </Link>
@@ -204,7 +228,7 @@ export default function LandingPage() {
               data-press
               className="group flex flex-1 items-center justify-center gap-1 squircle-2xl bg-white [--press-color:rgb(36_87_197/0.16)] px-5 py-4 text-headline text-blue-700 transition duration-200 ease-out hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-900/30 focus-visible:-translate-y-1 active:translate-y-0 active:scale-[0.98]"
             >
-              내 계약서 확인하기
+              내 계약서
               <ArrowRight
                 aria-hidden
                 className="size-5 transition-transform duration-200 ease-out group-hover:translate-x-1 group-focus-visible:translate-x-1"
@@ -216,7 +240,7 @@ export default function LandingPage() {
               className="flex flex-1 items-center justify-center squircle-2xl bg-blue-500 px-5 py-4 text-headline text-white ring-1 ring-white/30 transition duration-200 ease-out hover:-translate-y-1 hover:bg-blue-400 hover:ring-white/70 hover:shadow-xl hover:shadow-blue-900/30 focus-visible:-translate-y-1 active:translate-y-0 active:scale-[0.98]"
             >
               {/* 샘플 체험은 다음 단계가 아니라 화살표를 붙이지 않는다 */}
-              회원가입 없이 샘플로 체험하기
+              샘플 계약서
             </Link>
           </div>
         </div>
@@ -254,7 +278,7 @@ function CtaPrimary({ href, children }: { href: string; children: ReactNode }) {
     <Link
       data-press
       href={href}
-      className="group flex items-center justify-center gap-1 squircle-2xl bg-blue-600 px-6 py-4 text-center text-headline text-white shadow-lg shadow-blue-600/25 transition duration-200 ease-out hover:-translate-y-1 hover:bg-blue-700 hover:shadow-xl hover:shadow-blue-600/30 focus-visible:-translate-y-1 active:translate-y-0 active:scale-[0.98] active:bg-blue-700"
+      className="group flex items-center justify-center gap-1 squircle-2xl bg-blue-600 px-6 py-4 sm:flex-1 text-center text-headline text-white shadow-lg shadow-blue-600/25 transition duration-200 ease-out hover:-translate-y-1 hover:bg-blue-700 hover:shadow-xl hover:shadow-blue-600/30 focus-visible:-translate-y-1 active:translate-y-0 active:scale-[0.98] active:bg-blue-700"
     >
       {children}
       <ArrowRight
@@ -270,7 +294,7 @@ function CtaSecondary({ href, children }: { href: string; children: ReactNode })
     <Link
       data-press
       href={href}
-      className="squircle-2xl bg-white [--press-color:rgb(36_87_197/0.16)] px-6 py-4 text-center text-headline text-zinc-800 ring-1 ring-zinc-200 transition duration-200 ease-out hover:-translate-y-1 hover:shadow-lg hover:shadow-zinc-900/10 hover:ring-zinc-300 focus-visible:-translate-y-1 active:translate-y-0 active:scale-[0.98] active:bg-zinc-50"
+      className="squircle-2xl bg-white [--press-color:rgb(36_87_197/0.16)] px-6 py-4 sm:flex-1 text-center text-headline text-zinc-800 ring-1 ring-zinc-200 transition duration-200 ease-out hover:-translate-y-1 hover:shadow-lg hover:shadow-zinc-900/10 hover:ring-zinc-300 focus-visible:-translate-y-1 active:translate-y-0 active:scale-[0.98] active:bg-zinc-50"
     >
       {children}
     </Link>
