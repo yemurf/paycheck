@@ -3,6 +3,7 @@
 import { Plus, Trash2, TriangleAlert } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/api-client";
+import { formatMoneyText, moneyCaret } from "@/lib/money-input";
 import {
   DEDUCTION_KINDS,
   EARNING_KINDS,
@@ -117,7 +118,7 @@ export function PayslipConfirm({ payslip: p, contractLine, onChange, check, onCh
           <p className="text-caption text-zinc-500">급여를 받은 달이 아니라 일한 달이에요. 12월에 받은 11월분이면 11을 넣어요.</p>
           <div className="grid grid-cols-2 gap-3">
             <Field label="시급 (원)" note={p.hourly_wage == null ? "명세서에 없으면 비워 두세요." : undefined}>
-              <NumberInput placeholder="예: 10320" value={p.hourly_wage} onChange={(hourly_wage) => set({ hourly_wage })} />
+              <NumberInput money placeholder="예: 10,320" value={p.hourly_wage} onChange={(hourly_wage) => set({ hourly_wage })} />
             </Field>
             <Field label="총 근무시간" note={p.work_hours == null ? MISSING : undefined}>
               <NumberInput decimal placeholder="예: 76" value={p.work_hours} onChange={(work_hours) => set({ work_hours })} />
@@ -168,7 +169,7 @@ export function PayslipConfirm({ payslip: p, contractLine, onChange, check, onCh
                 <div className="mt-2 flex items-end gap-2">
                   <label className="min-w-0 flex-1 text-body-sm text-zinc-600">
                     금액 (원)
-                    <NumberInput className="mt-1" value={e.amount} onChange={(amount) => setEarning(i, { amount: amount ?? 0 })} />
+                    <NumberInput money className="mt-1" value={e.amount} onChange={(amount) => setEarning(i, { amount: amount ?? 0 })} />
                   </label>
                   <label className="w-20 shrink-0 text-body-sm text-zinc-600">
                     시간
@@ -219,7 +220,7 @@ export function PayslipConfirm({ payslip: p, contractLine, onChange, check, onCh
                 <div className="mt-2 flex items-end gap-2">
                   <label className="min-w-0 flex-1 text-body-sm text-zinc-600">
                     금액 (원)
-                    <NumberInput className="mt-1" value={d.amount} onChange={(amount) => setDeduction(i, { amount: amount ?? 0 })} />
+                    <NumberInput money className="mt-1" value={d.amount} onChange={(amount) => setDeduction(i, { amount: amount ?? 0 })} />
                   </label>
                   <RemoveButton label={`${d.name || "공제 항목"} 빼기`} onClick={() => set({ deductions: p.deductions.filter((_, j) => j !== i) })} />
                 </div>
@@ -231,13 +232,13 @@ export function PayslipConfirm({ payslip: p, contractLine, onChange, check, onCh
 
         <Card title="합계">
           <Field label="지급 합계 (원)" note={p.gross_total == null ? MISSING : undefined}>
-            <NumberInput value={p.gross_total} onChange={(gross_total) => set({ gross_total })} />
+            <NumberInput money value={p.gross_total} onChange={(gross_total) => set({ gross_total })} />
           </Field>
           <Field label="공제 합계 (원)">
-            <NumberInput value={p.deduction_total} onChange={(deduction_total) => set({ deduction_total })} />
+            <NumberInput money value={p.deduction_total} onChange={(deduction_total) => set({ deduction_total })} />
           </Field>
           <Field label="실지급액 (원)" note={p.net_pay == null ? MISSING : undefined}>
-            <NumberInput value={p.net_pay} onChange={(net_pay) => set({ net_pay })} />
+            <NumberInput money value={p.net_pay} onChange={(net_pay) => set({ net_pay })} />
           </Field>
         </Card>
       </div>
@@ -274,20 +275,27 @@ function Field({ label, note, children }: { label: string; note?: string; childr
 }
 
 // 숫자 입력 칸. 입력 중인 글자("76.")를 그대로 두려고 글자를 따로 기억하고, 바깥에는 숫자(또는 null)만 알린다.
+// money: 금액 칸. 치는 동안 세 자리마다 쉼표를 넣는다(165,000). 연도·달·시간 칸에는 쓰지 않는다.
 function NumberInput({
   value,
   onChange,
   decimal = false,
+  money = false,
   placeholder,
   className = "",
 }: {
   value: number | null;
   onChange: (value: number | null) => void;
   decimal?: boolean;
+  money?: boolean;
   placeholder?: string;
   className?: string;
 }) {
-  const [text, setText] = useState(value == null ? "" : String(value));
+  const [text, setText] = useState(() => {
+    if (value == null) return "";
+    // 음수나 소수로 읽힌 값은 고치지 않고 그대로 보여 준다. 쉼표를 넣으면서 부호·소수점이 사라지면 화면과 실제 값이 달라진다.
+    return money && Number.isInteger(value) && value >= 0 ? formatMoneyText(String(value)) : String(value);
+  });
   return (
     <input
       className={`${inputClass} tabular-nums ${className}`}
@@ -295,8 +303,17 @@ function NumberInput({
       placeholder={placeholder}
       value={text}
       onChange={(e) => {
-        setText(e.target.value);
-        onChange(toNumber(e.target.value));
+        const input = e.target;
+        let next = input.value;
+        if (money) {
+          const caret = moneyCaret(next, input.selectionStart ?? next.length);
+          next = formatMoneyText(next);
+          // 칸의 글자와 커서를 여기서 바로 맞춘다. React가 다시 그릴 때 글자가 이미 같으면 커서를 건드리지 않는다.
+          input.value = next;
+          input.setSelectionRange(caret, caret);
+        }
+        setText(next);
+        onChange(toNumber(next));
       }}
     />
   );
