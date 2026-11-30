@@ -1,4 +1,5 @@
 import type { TokenUsage } from "@/lib/claude";
+import { DAILY_LIMIT_FAILURE, overDailyLimit } from "@/lib/daily-limit";
 import { MOCK_PAYSLIP } from "@/lib/mock-payslip";
 import { extractPayslip } from "@/lib/payslip-extract";
 import { clientIp, isRateLimited } from "@/lib/rate-limit";
@@ -34,6 +35,9 @@ export async function POST(request: Request) {
     await new Promise((resolve) => setTimeout(resolve, 1500));
     return done(Response.json({ data: MOCK_PAYSLIP }), "ok");
   }
+
+  // 하루 전체 한도. 계약서 읽기와 합쳐서 센다 (lib/daily-limit.ts)
+  if (await overDailyLimit("read")) return done(failure(DAILY_LIMIT_FAILURE), DAILY_LIMIT_FAILURE.code);
 
   try {
     const data = await extractPayslip(upload.files, (u) => (usage = u));

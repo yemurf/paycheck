@@ -1,4 +1,5 @@
 import type { TokenUsage } from "@/lib/claude";
+import { DAILY_LIMIT_FAILURE, overDailyLimit } from "@/lib/daily-limit";
 import { extractContract } from "@/lib/extract";
 import { MOCK_EXTRACTION } from "@/lib/mock-extraction";
 import { clientIp, isRateLimited } from "@/lib/rate-limit";
@@ -32,6 +33,9 @@ export async function POST(request: Request) {
     await new Promise((resolve) => setTimeout(resolve, 1500));
     return done(Response.json({ data: MOCK_EXTRACTION }), "ok");
   }
+
+  // 하루 전체 한도. AI를 부르기 직전에 본다 (lib/daily-limit.ts)
+  if (await overDailyLimit("read")) return done(failure(DAILY_LIMIT_FAILURE), DAILY_LIMIT_FAILURE.code);
 
   try {
     const data = await extractContract(upload.files, (u) => (usage = u));

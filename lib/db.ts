@@ -28,7 +28,11 @@ export function dbHeaders(key: string): Record<string, string> {
 }
 
 // path 예: "check_results?user_id=eq.kakao%3A1&select=*"
-export async function db<T>(path: string, init: { method?: string; body?: unknown; prefer?: string } = {}): Promise<T> {
+// timeoutMs: 기다릴 시간. 기본 10초. 응답이 늦으면 건너뛰어도 되는 확인(하루 한도)은 짧게 준다.
+export async function db<T>(
+  path: string,
+  init: { method?: string; body?: unknown; prefer?: string; timeoutMs?: number } = {},
+): Promise<T> {
   const url = dbUrl();
   const key = dbKey();
   if (!url || !key) throw new DbError("UNCONFIGURED", "SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY가 없어요.");
@@ -38,7 +42,7 @@ export async function db<T>(path: string, init: { method?: string; body?: unknow
     headers: { ...dbHeaders(key), ...(init.prefer && { Prefer: init.prefer }) },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
     cache: "no-store",
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(init.timeoutMs ?? 10_000),
   });
   if (!res.ok) {
     throw new DbError("REQUEST_FAILED", `Supabase ${res.status}: ${(await res.text().catch(() => "")).slice(0, 200)}`);

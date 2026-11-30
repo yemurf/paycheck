@@ -2,6 +2,7 @@ import { z } from "zod";
 import { CheckableContractSchema, firstIssueMessage } from "@/lib/contract-schema";
 import { addExplanations } from "@/lib/explain";
 import type { TokenUsage } from "@/lib/claude";
+import { overDailyLimit } from "@/lib/daily-limit";
 import { clientIp, isRateLimited } from "@/lib/rate-limit";
 import { logUsage, requestInfo } from "@/lib/usage";
 import { checkContract } from "@/rules";
@@ -39,11 +40,16 @@ export async function POST(request: Request) {
   let usage: TokenUsage | null = null;
   let outcome = "ok";
   if (process.env.MOCK_AI !== "1") {
-    try {
-      data.results = await addExplanations(data.results, (u) => (usage = u));
-    } catch (e) {
-      console.error("explain failed", e);
-      outcome = "EXPLAIN_FAILED"; // 결과는 기본 문구로 그대로 보인다
+    if (await overDailyLimit("explain")) {
+      // 하루 한도를 넘으면 AI 설명만 건너뛴다. 판정은 규칙 코드가 한 것이라 결과는 기본 문구로 그대로 보인다.
+      outcome = "EXPLAIN_SKIPPED";
+    } else {
+      try {
+        data.results = await addExplanations(data.results, (u) => (usage = u));
+      } catch (e) {
+        console.error("explain failed", e);
+        outcome = "EXPLAIN_FAILED"; // 결과는 기본 문구로 그대로 보인다
+      }
     }
   }
   // 이용 기록에는 규칙별 판정(문제/확인/정상)만 남긴다. 계약 내용은 남기지 않는다.
