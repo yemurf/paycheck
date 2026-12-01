@@ -4,12 +4,13 @@ import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
 import { PressGlow } from "@/components/PressGlow";
 import { VisitBeacon } from "@/components/VisitBeacon";
+import { SITE_URL } from "@/lib/site";
 
 const description = "알바 근로계약서를 사진으로 올리면 확인이 필요한 조항을 알려드려요.";
 
 export const metadata: Metadata = {
   // 링크 미리보기(카톡 등)의 이미지 주소를 절대 경로로 만들 때 쓴다
-  metadataBase: new URL("https://paycheck-pi.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   title: "페이체크",
   description,
   appleWebApp: { title: "페이체크", statusBarStyle: "default" },
