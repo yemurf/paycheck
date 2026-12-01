@@ -3,6 +3,7 @@ import { cacheLife } from "next/cache";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AuthArea, LoginNotice } from "@/components/AuthArea";
+import { NewCheckLink } from "@/components/NewCheckLink";
 import { RULE_ICON } from "@/components/rule-icons";
 import { minWageNotice } from "@/lib/min-wage-notice";
 
@@ -95,7 +96,7 @@ export default function LandingPage() {
             </p>
             {/* 두 버튼은 같은 폭으로 둔다 (맨 아래 CTA와 같은 방식) */}
             <div className="mt-8 flex flex-col gap-3 sm:max-w-sm sm:flex-row">
-              <CtaPrimary href="/check">내 계약서</CtaPrimary>
+              <CtaPrimary>내 계약서</CtaPrimary>
               <CtaSecondary href="/check/sample">샘플 계약서</CtaSecondary>
             </div>
           </div>
@@ -223,8 +224,7 @@ export default function LandingPage() {
           <p className="mt-3 text-body text-blue-100">계약서가 없어도 샘플로 바로 체험할 수 있어요.</p>
           <div className="mx-auto mt-8 flex max-w-md flex-col gap-3 sm:flex-row">
             {/* 마우스를 올리거나 키보드로 고르면 살짝 떠오르고 화살표가 앞으로 나간다 */}
-            <Link
-              href="/check"
+            <NewCheckLink
               data-press
               className="group flex flex-1 items-center justify-center gap-1 squircle-2xl bg-white [--press-color:rgb(36_87_197/0.16)] px-5 py-4 text-headline text-blue-700 transition duration-200 ease-out hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-900/30 focus-visible:-translate-y-1 active:translate-y-0 active:scale-[0.98]"
             >
@@ -233,7 +233,7 @@ export default function LandingPage() {
                 aria-hidden
                 className="size-5 transition-transform duration-200 ease-out group-hover:translate-x-1 group-focus-visible:translate-x-1"
               />
-            </Link>
+            </NewCheckLink>
             <Link
               href="/check/sample"
               data-press
@@ -273,11 +273,11 @@ export default function LandingPage() {
 
 // 히어로 버튼. 마우스를 올리거나 키보드로 고르면 아래 CTA처럼 살짝 떠오른다(터치 기기에서는 hover가 없다).
 // 화살표는 다음 단계로 넘어가는 주 버튼에만 붙인다 (DESIGN.md 5장).
-function CtaPrimary({ href, children }: { href: string; children: ReactNode }) {
+// 새 점검을 시작하는 버튼이라 이전 점검을 이어 보여 주지 않는다 (NewCheckLink).
+function CtaPrimary({ children }: { children: ReactNode }) {
   return (
-    <Link
+    <NewCheckLink
       data-press
-      href={href}
       className="group flex items-center justify-center gap-1 squircle-2xl bg-blue-600 px-6 py-4 sm:flex-1 text-center text-headline text-white shadow-lg shadow-blue-600/25 transition duration-200 ease-out hover:-translate-y-1 hover:bg-blue-700 hover:shadow-xl hover:shadow-blue-600/30 focus-visible:-translate-y-1 active:translate-y-0 active:scale-[0.98] active:bg-blue-700"
     >
       {children}
@@ -285,7 +285,7 @@ function CtaPrimary({ href, children }: { href: string; children: ReactNode }) {
         aria-hidden
         className="size-5 transition-transform duration-200 ease-out group-hover:translate-x-1 group-focus-visible:translate-x-1"
       />
-    </Link>
+    </NewCheckLink>
   );
 }
 
