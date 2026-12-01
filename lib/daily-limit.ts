@@ -17,6 +17,12 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type AiCall = keyof typeof KINDS;
 
+// 이 기록이 하루 한도에 들어가는지. 아래 overDailyLimit이 DB에 묻는 조건과 같다 (운영 현황 화면이 오늘 쓴 횟수를 셀 때 쓴다).
+// outcome이 비어 있는 기록은 DB 조건(neq)에서도 빠진다.
+export function countsTowardLimit(what: AiCall, kind: string, outcome: string | null): boolean {
+  return (KINDS[what] as readonly string[]).includes(kind) && outcome != null && outcome !== SKIPPED[what];
+}
+
 export const DAILY_LIMIT_FAILURE = {
   status: 429,
   code: "DAILY_LIMIT",
