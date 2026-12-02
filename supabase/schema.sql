@@ -18,7 +18,7 @@ create index if not exists check_results_user_created
 -- 브라우저에서 바로 읽고 쓰지 못하게 막는다. 정책을 만들지 않으면 서버의 비밀 키로만 접근할 수 있다.
 alter table public.check_results enable row level security;
 
--- 이용 기록. 운영 대시보드(방문·점검 횟수, 유입 경로, AI 사용량, 자주 걸리는 조항)에 쓴다.
+-- 이용 기록. 운영자 대시보드(방문·점검 횟수, 유입 경로, AI 사용량, 자주 걸리는 조항)에 쓴다.
 -- 누가 했는지는 남기지 않는다: IP, 로그인 정보, 계약 내용, 사진 없음.
 create table if not exists public.usage_events (
   id bigint generated always as identity primary key,

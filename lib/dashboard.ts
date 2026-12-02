@@ -1,4 +1,4 @@
-// 운영 현황 (/admin). 이용 기록(usage_events)을 읽어 화면에 보여 줄 숫자로 센다.
+// 운영자 대시보드 (/admin). 이용 기록(usage_events)을 읽어 화면에 보여 줄 숫자로 센다.
 // 새 표나 DB 함수를 만들지 않는다: 기간 안의 기록을 가져와 서버에서 센다 (summarize는 DB 없이 테스트한다).
 // 이용 기록에는 누가 했는지가 없어서, 모든 숫자는 사람 수가 아니라 횟수다.
 import { costUsd, modelKey } from "./ai-cost";

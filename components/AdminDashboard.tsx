@@ -10,7 +10,7 @@ import { KakaoLoginButton, LoginNotice } from "./AuthArea";
 import { STATUS_STYLE } from "./ResultScreen";
 import { ErrorBox } from "./ui";
 
-// /admin: 운영 현황. 운영자만 본다 (확인은 서버 /api/admin/stats가 한다. 이 화면에는 숫자가 들어 있지 않다).
+// /admin: 운영자 대시보드. 운영자만 본다 (확인은 서버 /api/admin/stats가 한다. 이 화면에는 숫자가 들어 있지 않다).
 // 숫자는 모두 사람 수가 아니라 횟수다. 이용 기록에 누가 했는지를 남기지 않기 때문이다.
 
 const PERIOD_OPTIONS: { value: Period; label: string }[] = [
@@ -158,7 +158,7 @@ export function AdminDashboard() {
     <div>
       <header className="mb-6">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-title2">운영 현황</h1>
+          <h1 className="text-title2">운영자 대시보드</h1>
           <button
             type="button"
             onClick={() => setRefresh((n) => n + 1)}

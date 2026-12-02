@@ -1,4 +1,4 @@
-// 이용 기록 (supabase/schema.sql의 usage_events). 운영 대시보드가 이 표를 읽는다.
+// 이용 기록 (supabase/schema.sql의 usage_events). 운영자 대시보드가 이 표를 읽는다.
 // 누가 했는지 알 수 있는 값(IP, 로그인 정보, 계약 내용)은 받지도 남기지도 않는다.
 // 기록은 응답을 보낸 뒤에 하고, 실패해도 사용자 화면에는 영향을 주지 않는다.
 import { after } from "next/server";

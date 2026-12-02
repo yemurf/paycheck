@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { AdminDashboard } from "@/components/AdminDashboard";
 
 export const metadata: Metadata = {
-  title: "운영 현황 | 페이체크",
+  title: "운영자 대시보드 | 페이체크",
   robots: { index: false, follow: false }, // 운영자만 보는 화면이라 검색에 노출하지 않는다
 };
 
-// /admin — 운영 현황. 이 페이지에는 숫자가 들어 있지 않고, 화면이 /api/admin/stats를 불러 채운다.
+// /admin — 운영자 대시보드. 이 페이지에는 숫자가 들어 있지 않고, 화면이 /api/admin/stats를 불러 채운다.
 // 운영자인지는 그 API가 확인한다 (lib/admin.ts). 표와 그래프를 나란히 보려고 다른 화면(448px)보다 넓게 쓴다.
 export default function AdminPage() {
   return (

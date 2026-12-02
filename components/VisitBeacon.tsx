@@ -7,7 +7,7 @@ import { claimSource } from "@/lib/visit-source";
 // 새로고침하거나 다른 페이지로 옮겨도 다시 보내지 않는다.
 export function VisitBeacon() {
   useEffect(() => {
-    // 운영자가 운영 현황을 여는 것은 방문으로 세지 않는다
+    // 운영자가 운영자 대시보드를 여는 것은 방문으로 세지 않는다
     if (window.location.pathname.startsWith("/admin")) return;
     const source = claimSource();
     if (!source) return;

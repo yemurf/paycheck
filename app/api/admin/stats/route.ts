@@ -5,7 +5,7 @@ import { DATA_ENVS, PERIODS, loadRows, periodStart, summarize, type DataEnv, typ
 import { DbError } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
-// 운영 현황 (/admin 화면이 부른다). 운영자(ADMIN_USER_IDS, lib/admin.ts)만 볼 수 있다.
+// 운영자 대시보드 (/admin 화면이 부른다). 운영자(ADMIN_USER_IDS, lib/admin.ts)만 볼 수 있다.
 // GET /api/admin/stats?period=today|7d|30d&env=production|preview|development
 //   → { data: Summary + { period, env, since, generatedAt, truncated } }
 // 로그인 안 했으면 401, 운영자가 아니면 404(이런 주소가 없는 것처럼), DB 설정이 없으면 503.

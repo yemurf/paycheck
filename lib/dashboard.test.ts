@@ -32,7 +32,7 @@ function row(kind: string, at: string, extra: Partial<UsageRow> = {}): UsageRow 
 
 const sum = (rows: UsageRow[], period: Period = "7d") => summarize(rows, { period, now: NOW, limits: LIMITS });
 
-describe("운영 현황: 기간", () => {
+describe("운영자 대시보드: 기간", () => {
   it("오늘을 포함해 한국 시간 자정부터 센다", () => {
     expect(periodStart("today", NOW).toISOString()).toBe("2026-11-30T15:00:00.000Z"); // 12/1 0시
     expect(periodStart("7d", NOW).toISOString()).toBe("2026-11-24T15:00:00.000Z"); // 11/25 0시
@@ -45,7 +45,7 @@ describe("운영 현황: 기간", () => {
   });
 });
 
-describe("운영 현황: 횟수", () => {
+describe("운영자 대시보드: 횟수", () => {
   it("읽기는 성공한 것만, 점검·저장은 모두 센다", () => {
     const at = "2026-12-01T01:00:00Z";
     const s = sum([
@@ -76,7 +76,7 @@ describe("운영 현황: 횟수", () => {
   });
 });
 
-describe("운영 현황: 추이", () => {
+describe("운영자 대시보드: 추이", () => {
   it("7일은 한국 날짜별 7칸이고 오늘이 마지막 칸이다", () => {
     const s = sum([
       row("visit", "2026-11-24T15:00:00Z"), // 한국 11/25 00:00
@@ -105,7 +105,7 @@ describe("운영 현황: 추이", () => {
   });
 });
 
-describe("운영 현황: 유입 경로", () => {
+describe("운영자 대시보드: 유입 경로", () => {
   it("방문이 많은 순으로 세우고 점검 횟수를 같이 센다", () => {
     const at = "2026-12-01T01:00:00Z";
     const s = sum([
@@ -153,7 +153,7 @@ describe("운영 현황: 유입 경로", () => {
   });
 });
 
-describe("운영 현황: AI 사용량", () => {
+describe("운영자 대시보드: AI 사용량", () => {
   it("모델별·종류별 토큰과 예상 비용을 더한다", () => {
     const at = "2026-12-01T01:00:00Z";
     const sonnet = { model: "anthropic/claude-sonnet-5.5" };
@@ -207,7 +207,7 @@ describe("운영 현황: AI 사용량", () => {
   });
 });
 
-describe("운영 현황: 오류와 속도", () => {
+describe("운영자 대시보드: 오류와 속도", () => {
   it("종류별 시도·성공과 응답 시간(가운데 값, 느린 5%)을 낸다", () => {
     const at = "2026-12-01T01:00:00Z";
     const s = sum([
@@ -227,7 +227,7 @@ describe("운영 현황: 오류와 속도", () => {
   });
 });
 
-describe("운영 현황: 자주 걸리는 조항", () => {
+describe("운영자 대시보드: 자주 걸리는 조항", () => {
   it("규칙별 판정을 세고, 샘플 체험은 뺀다", () => {
     const at = "2026-12-01T01:00:00Z";
     const s = sum([
@@ -248,7 +248,7 @@ describe("운영 현황: 자주 걸리는 조항", () => {
   });
 });
 
-describe("운영 현황: 기록 가져오기", () => {
+describe("운영자 대시보드: 기록 가져오기", () => {
   // Supabase가 묶음(batches)을 차례로 돌려준다고 치고, 어떤 주소로 물었는지 urls에 모은다
   function stubDb(batches: number[], urls: string[] = []) {
     vi.stubEnv("SUPABASE_URL", "https://db.example");
