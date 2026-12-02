@@ -158,7 +158,7 @@ export function AdminDashboard() {
     <div>
       <header className="mb-6">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-title2">운영자 대시보드</h1>
+          <h1 className="text-title2">페이체크 운영자 대시보드</h1>
           <button
             type="button"
             onClick={() => setRefresh((n) => n + 1)}
@@ -307,9 +307,8 @@ function Segmented<T extends string>({
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
           // 바깥 12px − 안쪽 여백 4px = 8px
-          className={`min-h-11 rounded-lg px-3 text-body-sm font-semibold transition ${
-            option.value === value ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-600 active:bg-zinc-200"
-          }`}
+          className={`min-h-11 rounded-lg px-3 text-body-sm font-semibold transition ${option.value === value ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-600 active:bg-zinc-200"
+            }`}
         >
           {option.label}
         </button>
