@@ -113,10 +113,12 @@ export function WorkingScreen({
   title,
   steps,
   expectedSeconds,
+  note,
 }: {
   title: string;
   steps: { at: number; text: string }[]; // at: 이 문구가 나오는 시각(초)
   expectedSeconds: number;
+  note?: string; // 진행 막대 아래 고정 안내 (예: 최대 걸리는 시간)
 }) {
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
@@ -147,6 +149,7 @@ export function WorkingScreen({
       <div className="mt-8 h-1.5 w-full max-w-60 overflow-hidden rounded-full bg-zinc-100">
         <div className="h-full rounded-full bg-blue-600 transition-[width] duration-200" style={{ width: `${progress}%` }} />
       </div>
+      {note && <p className="mt-4 text-center text-body-sm text-zinc-500">{note}</p>}
     </div>
   );
 }

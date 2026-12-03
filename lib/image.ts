@@ -49,6 +49,36 @@ export async function loadPhoto(file: Blob): Promise<Photo> {
   return photoFromCanvas(canvas);
 }
 
+// 장이 많아 합계가 budget을 넘으면, 보내기 직전에 모든 장을 같은 단계로 더 줄인다.
+// 화질을 먼저 낮추고, 그래도 넘으면 크기를 줄인다. 미리보기(src)는 그대로 두고 보낼 blob만 바꾼다.
+const SHRINK_STEPS = [
+  { side: MAX_SIDE, quality: 0.75 },
+  { side: MAX_SIDE, quality: 0.6 },
+  { side: 1300, quality: 0.6 },
+  { side: 1100, quality: 0.55 },
+];
+
+export async function fitPhotosToBudget(photos: Photo[], budget: number): Promise<Blob[]> {
+  const total = (blobs: Blob[]) => blobs.reduce((sum, b) => sum + b.size, 0);
+  let blobs = photos.map((p) => p.blob);
+  if (total(blobs) <= budget) return blobs;
+  for (const step of SHRINK_STEPS) {
+    blobs = await Promise.all(
+      photos.map(async (p) => {
+        const bitmap = await createImageBitmap(p.blob);
+        const scale = Math.min(1, step.side / Math.max(bitmap.width, bitmap.height));
+        const { canvas, ctx } = whiteCanvas(Math.round(bitmap.width * scale), Math.round(bitmap.height * scale));
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        bitmap.close();
+        return canvasToJpeg(canvas, step.quality);
+      }),
+    );
+    if (total(blobs) <= budget) break;
+  }
+  // 마지막 단계로도 넘으면 그대로 보낸다. 서버가 거절하면 화면에 안내가 나온다.
+  return blobs;
+}
+
 // 체험용 샘플 계약서 (lib/samples.ts). 장마다 사진과 같은 방식으로 줄여서 돌려준다
 export async function loadSamplePhotos(id: SampleId): Promise<Photo[]> {
   const sample = SAMPLES.find((s) => s.id === id) ?? SAMPLES[0];

@@ -6,9 +6,8 @@ import { ApiError } from "@/lib/api-client";
 import { loadPhoto, type Photo } from "@/lib/image";
 import { loadPdfPages, PdfError } from "@/lib/pdf";
 import { SAMPLES, type SampleId } from "@/lib/samples";
+import { MAX_PAGES } from "@/lib/upload-limits";
 import { ErrorBox, PrimaryButton, ScreenHeader, SecondaryButton, WorkingScreen } from "./ui";
-
-const MAX_PHOTOS = 2;
 
 const EXTRACT_STEPS = [
   { at: 0, text: "사진을 보내고 있어요" },
@@ -35,7 +34,7 @@ const CONTRACT_DOC: UploadDoc = {
   steps: EXTRACT_STEPS,
   tips: [
     "계약서 전체가 나오게, 밝은 곳에서 찍은 사진이 좋아요",
-    "계약서가 두 장이면 두 장 모두 올려 주세요",
+    "계약서가 여러 장이면 모두 올려 주세요",
     "PDF는 가릴 정보가 모두 가려진 것만 올려 주세요. 가려져 있지 않다면 화면을 캡처해 사진 앱에서 가린 뒤 사진으로 올려 주세요",
   ],
   maskItems: "주민등록번호, 계좌번호, 주소, 연락처, 서명, 사업주 정보",
@@ -75,6 +74,8 @@ export function UploadScreen<T>({
   const input = useRef<HTMLInputElement>(null);
 
   const hasPdf = photos.some((p) => p.fromPdf);
+  // 장이 많으면(긴 PDF) 3열로 작게 보여 준다
+  const compact = photos.length > 4;
 
   // 사진은 바로 줄이고, PDF는 앞에서부터 남은 장 수만큼 이미지로 바꾼다
   async function addFiles(list: FileList | null) {
@@ -85,13 +86,13 @@ export function UploadScreen<T>({
     const added: Photo[] = [];
     try {
       for (const file of Array.from(list)) {
-        const room = MAX_PHOTOS - photos.length - added.length;
+        const room = MAX_PAGES - photos.length - added.length;
         if (room <= 0) break;
         if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
           const { photos: pages, totalPages } = await loadPdfPages(file, room);
           added.push(...pages);
-          if (totalPages > pages.length) {
-            setNotice(`PDF가 ${totalPages}쪽이라 앞 ${pages.length}쪽만 올렸어요. ${doc.name}는 ${MAX_PHOTOS}장까지 볼 수 있어요.`);
+          if (totalPages > room) {
+            setNotice(`PDF가 ${totalPages}쪽이라 앞 ${room}쪽만 올렸어요. ${doc.name}는 ${MAX_PAGES}장까지 볼 수 있어요.`);
           }
         } else {
           added.push(await loadPhoto(file));
@@ -134,7 +135,15 @@ export function UploadScreen<T>({
   return (
     <div className="flex flex-1 flex-col">
       {viewing && <PhotoViewer name={doc.name} srcs={viewing.srcs} start={viewing.start} onClose={() => setViewing(null)} />}
-      {loading && <WorkingScreen title={doc.workingTitle} steps={doc.steps} expectedSeconds={18} />}
+      {loading && (
+        // AI를 기다리는 최대 시간이 1분 가까이 된다 (1~2장은 30초에 재시도 1번, 3장 이상은 55초. lib/upload-limits.ts)
+        <WorkingScreen
+          title={doc.workingTitle}
+          steps={doc.steps}
+          expectedSeconds={18}
+          note="최대 1분까지 걸릴 수 있어요. 화면을 닫지 말고 기다려 주세요."
+        />
+      )}
       <ScreenHeader title={`${doc.name} 사진 올리기`} onBack={loading ? undefined : onBack} />
 
       <input
@@ -213,7 +222,7 @@ export function UploadScreen<T>({
         )}
 
         {!isSample && photos.length > 0 && (
-          <ul className="mt-6 grid grid-cols-2 gap-3">
+          <ul className={`mt-6 grid gap-3 ${compact ? "grid-cols-3" : "grid-cols-2"}`}>
             {photos.map((p, i) => (
               <li key={p.id} className="relative animate-screen-in">
                 <button
@@ -227,13 +236,15 @@ export function UploadScreen<T>({
                     alt={`${doc.name} ${i + 1}장`}
                     className="aspect-[3/4] w-full object-cover object-top"
                   />
-                  <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-gradient-to-t from-black/60 to-transparent pt-6 pb-2 text-caption font-semibold text-white">
-                    <ZoomIn aria-hidden className="size-3.5" />
-                    눌러서 크게 보기
-                  </span>
+                  {!compact && (
+                    <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-gradient-to-t from-black/60 to-transparent pt-6 pb-2 text-caption font-semibold text-white">
+                      <ZoomIn aria-hidden className="size-3.5" />
+                      눌러서 크게 보기
+                    </span>
+                  )}
                 </button>
                 <span className="absolute top-2 left-2 rounded-full bg-black/60 px-2 py-0.5 text-caption font-semibold text-white">
-                  {p.fromPdf ? `${i + 1}장 · PDF` : `${i + 1}장`}
+                  {p.fromPdf && !compact ? `${i + 1}장 · PDF` : `${i + 1}장`}
                 </span>
                 {!isSample && (
                   <button
@@ -249,7 +260,7 @@ export function UploadScreen<T>({
                 )}
               </li>
             ))}
-            {photos.length < MAX_PHOTOS && !isSample && (
+            {photos.length < MAX_PAGES && !isSample && (
               <li>
                 <button
                   onClick={() => input.current?.click()}
@@ -289,7 +300,7 @@ export function UploadScreen<T>({
             <PrimaryButton arrow disabled={loading || converting || photos.length === 0} onClick={submit}>
               분석하기
             </PrimaryButton>
-            {!isSample && photos.length < MAX_PHOTOS && (
+            {!isSample && photos.length < MAX_PAGES && (
               <SecondaryButton disabled={converting} onClick={() => input.current?.click()}>
                 {converting ? "PDF를 여는 중이에요…" : `${doc.name} 다음 장 추가`}
               </SecondaryButton>

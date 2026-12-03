@@ -7,11 +7,11 @@ import { getSessionUser } from "@/lib/session";
 import { extractFailure, failure, readImages } from "@/lib/upload-request";
 import { logUsage, requestInfo } from "@/lib/usage";
 
-// 재시도 1회까지 30초 × 2
+// 재시도 1회까지 30초 × 2. 3장 이상은 재시도 없이 55초 (lib/upload-limits.ts)
 export const maxDuration = 60;
 
 // 급여명세서 사진을 읽는다. 저장한 계약서와 대조하는 기능이라 로그인한 사용자만 쓸 수 있다.
-// 요청: multipart/form-data, "images" 필드에 가린 사진 1~2장
+// 요청: multipart/form-data, "images" 필드에 가린 사진 1~30장
 // 응답: { data: PayslipExtraction } 또는 { error: { code, message } }
 // 이미지는 메모리에서만 쓰고 저장·로그하지 않는다.
 export async function POST(request: Request) {

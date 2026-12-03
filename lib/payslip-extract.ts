@@ -2,6 +2,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { anthropic, MODEL, usageOf, type TokenUsage } from "./claude";
+import { aiRequestOptions } from "./upload-limits";
 import { ExtractionError, type ContractFile } from "./extract";
 import { PayslipExtractionSchema, type PayslipExtraction } from "./payslip-schema";
 import { parseDate } from "../rules/helpers";
@@ -40,7 +41,7 @@ export async function extractPayslip(files: ContractFile[], onUsage?: (usage: To
     ...(process.env.ANTHROPIC_BASE_URL ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),
     system: SYSTEM_PROMPT,
     messages: [{ role: "user", content: [...files.map(toContentBlock), { type: "text", text: "이 급여명세서의 내용을 정리해 줘." }] }],
-  });
+  }, aiRequestOptions(files.length));
 
   onUsage?.(usageOf(response));
   if (response.stop_reason === "refusal") throw new ExtractionError("REFUSED", "모델이 요청을 거절했습니다.");

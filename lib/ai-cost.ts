@@ -2,7 +2,7 @@
 // 실제 청구액이 아니라 어림값이다: 환율이 바뀌고, 단가도 바뀔 수 있다. 청구액은 OpenRouter 결제 화면에서 본다.
 
 // 단가: 100만 토큰당 달러. OpenRouter 공개 가격표(https://openrouter.ai/api/v1/models)에서 2026-12-01에 확인.
-// Haiku 5.5는 입력이 10만 토큰을 넘으면 단가가 5배인데, 사진 1~2장은 1만 토큰 안팎이라 해당하지 않는다.
+// Haiku 5.5는 입력이 10만 토큰을 넘으면 단가가 5배인데, 사진 1장이 약 2,400토큰이라 최대 30장(lib/upload-limits.ts)도 7만여 토큰으로 해당하지 않는다.
 export const PRICE_CHECKED_ON = "2026-12-01";
 const PRICES: Record<string, { input: number; output: number }> = {
   "claude-haiku-5-5": { input: 0.1, output: 0.5 },

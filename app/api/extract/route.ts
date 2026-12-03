@@ -6,10 +6,10 @@ import { clientIp, isRateLimited } from "@/lib/rate-limit";
 import { extractFailure, failure, readImages } from "@/lib/upload-request";
 import { logUsage, requestInfo } from "@/lib/usage";
 
-// 재시도 1회까지 30초 × 2
+// 재시도 1회까지 30초 × 2. 3장 이상은 재시도 없이 55초 (lib/upload-limits.ts)
 export const maxDuration = 60;
 
-// 요청: multipart/form-data, "images" 필드에 가린 사진 1~2장 (브라우저에서 JPEG로 변환·축소한 것)
+// 요청: multipart/form-data, "images" 필드에 가린 사진 1~30장 (브라우저에서 JPEG로 변환·축소한 것)
 // 응답: { data: ContractExtraction } 또는 { error: { code, message } }
 // 이미지는 메모리에서만 쓰고 저장·로그하지 않는다. 이용 기록에는 성공 여부, 걸린 시간, AI 사용량만 남긴다.
 export async function POST(request: Request) {

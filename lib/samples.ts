@@ -6,7 +6,7 @@ export type SampleId = "pharmacy" | "academy" | "tutoring" | "restaurant" | "har
 export type Sample = {
   id: SampleId;
   name: string; // 썸네일 아래 이름. 업종만 쓰고 가게 이름이나 점검 결과는 미리 말하지 않는다
-  pages: string[]; // 계약서 장 순서대로. 최대 2장 (업로드 한도와 같다)
+  pages: string[]; // 계약서 장 순서대로. 업로드 한도(lib/upload-limits.ts) 안에서
 };
 
 // 앞의 넷은 팀원이 실제로 받은 계약서다 (주민등록번호·주소·연락처는 가렸고, 사진의 위치 정보는 지웠다).
