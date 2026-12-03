@@ -5,7 +5,7 @@ import { useState } from "react";
 import { PrimaryButton } from "./ui";
 
 const STEPS = [
-  { title: "가린 사진 올리기", body: "주민등록번호·계좌번호를 가린 계약서 사진을 골라요" },
+  { title: "가린 사진 올리기", body: "주민등록번호, 계좌번호, 주소, 연락처, 서명, 사업주 정보를 가린 계약서 사진을 골라요" },
   { title: "읽은 내용 확인", body: "AI가 읽은 시급과 근무시간을 확인하고 고쳐요" },
   { title: "점검 결과 보기", body: "확인이 필요한 조항과 사장님께 보낼 문장까지 알려드려요" },
 ];
@@ -66,7 +66,7 @@ export function StartScreen({ onStart, onNoContract }: Props) {
           </span>
           <span>
             사진은 분석을 위해 해외 AI 서비스(OpenRouter를 거쳐 Claude AI)로 전송돼요. 페이체크는 사진을 저장하지
-            않아요. 주민등록번호와 계좌번호는 <strong className="rounded bg-red-200 box-decoration-clone px-1 text-zinc-900">올리기 전에 직접 가려</strong>{" "}
+            않아요. 주민등록번호, 계좌번호, 주소, 연락처, 서명, 사업주 정보는 <strong className="rounded bg-red-200 box-decoration-clone px-1 text-zinc-900">올리기 전에 직접 가려</strong>{" "}
             주세요.{" "}
             <Link href="/privacy" className="underline underline-offset-2">
               자세히 보기

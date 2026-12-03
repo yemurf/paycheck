@@ -160,7 +160,7 @@ export function Disclaimer({ note }: { note?: ReactNode }) {
         참고용 점검이며 법률 판단이 아니에요. 정확한 확인은 고용노동부 고객상담센터(국번 없이 1350)에
         문의해 주세요.{" "}
         <a href="/privacy" target="_blank" className="underline underline-offset-2">
-          개인정보 처리 안내
+          개인정보처리방침
         </a>
       </p>
     </div>

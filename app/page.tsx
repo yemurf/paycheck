@@ -30,7 +30,7 @@ const PAINS = [
 ];
 
 const STEPS = [
-  { title: "가린 사진 올리기", body: "주민등록번호와 계좌번호를 사진 앱에서 가린 뒤 계약서 사진을 골라요. 두 장까지 돼요." },
+  { title: "가린 사진 올리기", body: "주민등록번호, 계좌번호, 주소, 연락처, 서명, 사업주 정보를 사진 앱에서 가린 뒤 계약서 사진을 골라요. 두 장까지 돼요." },
   { title: "읽은 내용 확인", body: "AI가 읽은 시급, 근무시간, 계약기간을 확인하고 다른 곳만 고쳐요." },
   { title: "결과와 요청 문장", body: "기준과 다른 조항, 근거 조문, 쉬운 설명과 사장님께 보낼 문장까지 받아요." },
 ];
@@ -204,9 +204,9 @@ export default function LandingPage() {
                 로그인 없이 쓸 수 있고, 사진은 저장하지 않아요. 결과는 로그인하고 직접 저장할 때만 서버에 남고, 언제든 지울 수
                 있어요. {/* 넓은 화면(1024px 이상)에서만 문장 끝에서 줄을 바꾼다. 그보다 좁으면 앞 문장이 한 줄에 안 들어가 '있어요.'만 따로 떨어진다 */}
                 <br className="hidden lg:block" />
-                주민등록번호와 계좌번호는 올리기 전에 직접 가려요.{" "}
+                주민등록번호, 계좌번호, 주소, 연락처, 서명, 사업주 정보는 올리기 전에 직접 가려요.{" "}
                 <Link href="/privacy" className="underline underline-offset-2">
-                  개인정보 처리 안내
+                  개인정보처리방침
                 </Link>
               </p>
             </div>
@@ -252,7 +252,7 @@ export default function LandingPage() {
             <span className="font-semibold text-zinc-700">페이체크 · 내돈내놔 팀</span>
             <span>AI:ON 2026 출품작</span>
             <Link href="/privacy" className="underline underline-offset-2">
-              개인정보 처리 안내
+              개인정보처리방침
             </Link>
             <Link href="/legal" className="underline underline-offset-2">
               법적 근거

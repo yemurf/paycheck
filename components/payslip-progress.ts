@@ -2,7 +2,7 @@
 // 맡겨 두지 않으면 새로고침할 때마다 사진을 다시 올려야 하고, 그때마다 AI가 명세서를 또 읽어서 시간과 비용이 든다.
 // 맡기는 것은 글자뿐이다: AI가 읽은 명세서 값, 사용자가 고친 값, 대조 결과. 사진은 맡기지 않는다.
 // sessionStorage라서 탭을 닫으면 사라지고, 다른 탭이나 서버로는 가지 않는다.
-// 처리 방식을 바꾸면 개인정보 처리 안내(app/privacy)도 같이 고친다.
+// 처리 방식을 바꾸면 개인정보처리방침(app/privacy)도 같이 고친다.
 import { PayslipExtractionSchema, type PayslipExtraction } from "../lib/payslip-schema";
 import type { PayslipCheckResult } from "../rules/payslip/types";
 

@@ -24,6 +24,9 @@ export type UploadDoc = {
   workingTitle: string;
   steps: { at: number; text: string }[];
   tips: string[]; // 가리기 안내 아래의 도움말
+  // 가려야 할 정보. 문구에 "{maskItems}를", "{maskItems}가"로 붙으니 받침 없는 말로 끝낸다
+  maskItems: string;
+  maskNote?: string; // 가리기 안내에 덧붙이는 설명
 };
 
 const CONTRACT_DOC: UploadDoc = {
@@ -33,8 +36,11 @@ const CONTRACT_DOC: UploadDoc = {
   tips: [
     "계약서 전체가 나오게, 밝은 곳에서 찍은 사진이 좋아요",
     "계약서가 두 장이면 두 장 모두 올려 주세요",
-    "PDF는 주민등록번호와 계좌번호가 가려진 것만 올려 주세요. 가려져 있지 않다면 화면을 캡처해 사진 앱에서 가린 뒤 사진으로 올려 주세요",
+    "PDF는 가릴 정보가 모두 가려진 것만 올려 주세요. 가려져 있지 않다면 화면을 캡처해 사진 앱에서 가린 뒤 사진으로 올려 주세요",
   ],
+  maskItems: "주민등록번호, 계좌번호, 주소, 연락처, 서명, 사업주 정보",
+  // '근무 장소'는 R5(필수 기재사항)가 보는 항목이라, 가리면 빠진 항목으로 잘못 나온다
+  maskNote: "사업주 정보는 상호, 대표자 이름, 사업장 주소와 전화번호예요. '근무 장소' 칸은 점검하는 항목이니 가리지 마세요.",
 };
 
 type Props<T> = {
@@ -149,7 +155,7 @@ export function UploadScreen<T>({
             체험할 샘플 계약서를 골라 주세요. 아래 <strong>분석하기</strong>를 누르면 실제로 점검되는 과정을 볼 수 있어요.
           </p>
         ) : (
-          <MaskGuide tips={doc.tips} />
+          <MaskGuide items={doc.maskItems} note={doc.maskNote} tips={doc.tips} />
         )}
 
         {isSample && (
@@ -272,12 +278,12 @@ export function UploadScreen<T>({
                 <p role="alert" className="squircle-xl bg-amber-50 p-4 text-body text-amber-900 ring-1 ring-amber-200">
                   <strong>PDF는 올린 그대로 보내요.</strong> 사진을 눌러{" "}
                   <strong className="rounded bg-red-200 box-decoration-clone px-1 text-zinc-900">
-                    주민등록번호나 계좌번호가 보이는지 확인해 주세요.
+                    {doc.maskItems}가 보이는지 확인해 주세요.
                   </strong>{" "}
                   보이면 ✕로 빼고, 화면을 캡처해 사진 앱에서 가린 뒤 사진으로 올려 주세요.
                 </p>
               ) : (
-                <p className="text-center text-body-sm text-zinc-500">주민등록번호와 계좌번호가 가려졌는지 한 번 더 확인해 주세요.</p>
+                <p className="text-center text-body-sm text-zinc-500">{doc.maskItems}가 가려졌는지 한 번 더 확인해 주세요.</p>
               ))}
             {/* 샘플은 하나를 골라야(체크) 분석할 수 있다 */}
             <PrimaryButton arrow disabled={loading || converting || photos.length === 0} onClick={submit}>
@@ -382,7 +388,7 @@ function PhotoViewer({ name, srcs, start, onClose }: { name: string; srcs: strin
 
 // 사진 앱에서 직접 가리는 방법 안내.
 // 노란색은 '직접 확인해야 하는 것'(확인 필요, AI가 잘 못 읽은 값, PDF 경고)에만 쓰고, 하는 방법 안내는 파란색으로 둔다.
-function MaskGuide({ tips }: { tips: string[] }) {
+function MaskGuide({ items, note, tips }: { items: string; note?: string; tips: string[] }) {
   return (
     <div className="space-y-4">
       <div className="squircle-2xl bg-blue-50 p-4">
@@ -391,9 +397,10 @@ function MaskGuide({ tips }: { tips: string[] }) {
           올리기 전에 직접 가려 주세요
         </p>
         <p className="mt-2 text-body text-zinc-700">
-          <strong className="font-semibold text-zinc-900">주민등록번호와 계좌번호</strong>를 사진 앱의 펜으로 칠한 뒤 올려
-          주세요. 가린 사진만 서버로 보내요.
+          <strong className="font-semibold text-zinc-900">{items}</strong>를 사진 앱의 펜으로 칠한 뒤 올려 주세요. 가린
+          사진만 서버로 보내요.
         </p>
+        {note && <p className="mt-2 text-body-sm text-zinc-700">{note}</p>}
         <dl className="mt-3 space-y-1 text-body-sm text-zinc-700">
           <div className="flex gap-2">
             <dt className="w-12 shrink-0 font-semibold text-blue-800">아이폰</dt>

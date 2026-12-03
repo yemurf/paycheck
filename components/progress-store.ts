@@ -1,7 +1,7 @@
 // 새로고침해도 확인 화면·결과 화면을 이어서 볼 수 있게, 진행 상태를 이 탭에만 잠깐 맡겨 둔다.
 // 맡기는 것은 글자뿐이다: AI가 읽은 계약 내용, 사용자가 고친 값, 점검 결과. 사진은 맡기지 않는다.
 // sessionStorage라서 탭을 닫으면 사라지고, 다른 탭이나 서버로는 가지 않는다.
-// 처리 방식을 바꾸면 개인정보 처리 안내(app/privacy)도 같이 고친다.
+// 처리 방식을 바꾸면 개인정보처리방침(app/privacy)도 같이 고친다.
 import type { CheckResult } from "@/rules";
 import type { ConfirmState } from "./ConfirmScreen";
 import type { SaveInput } from "./saved-results-api";
