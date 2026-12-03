@@ -3,7 +3,7 @@
 // 대조한 뒤 rules/legal-sources.ts에 원문을 넣고 이 주석을 지운다.
 
 // 대조 규칙을 바꾸면 날짜로 올린다. 저장한 대조 결과가 어떤 기준으로 나왔는지 남기는 데 쓴다.
-export const PAYSLIP_RULES_VERSION = "2026-11-28.1";
+export const PAYSLIP_RULES_VERSION = "2026-11-30.1";
 
 // 금액 비교에서 봐주는 차이(원). 명세서는 10원 단위로 끊어 적는 경우가 많다.
 export const WON_TOLERANCE = 10;

@@ -306,7 +306,7 @@ describe("P7 명세서 필수 기재사항", () => {
     expect(r.missing).toEqual(["임금 지급일"]);
   });
   it("공제했는데 내역이 없으면 빠진 항목", () => {
-    expect(pick(run({ deductions: [] }), "P7").missing).toContain("공제 내역");
+    expect(pick(run({ deductions: [] }), "P7").missing).toContain("공제 내역(무엇을 얼마나 뗐는지)");
   });
 });
 

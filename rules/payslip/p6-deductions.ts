@@ -4,7 +4,8 @@ import { sum } from "./helpers";
 import { BUSINESS_INCOME_TAX_RATE, INSURANCE_MIN_MONTH_HOURS, PAYSLIP_BASIS, WON_TOLERANCE } from "./standards";
 import type { PayslipCheckInput, PayslipRuleResult } from "./types";
 
-const base = { id: "P6", title: "공제", basis: PAYSLIP_BASIS.P6 } as const;
+// 사용자에게는 "공제" 대신 "뗀 돈"이라고 쓴다 (DESIGN.md 6장)
+const base = { id: "P6", title: "뗀 돈 (세금·보험료)", basis: PAYSLIP_BASIS.P6 } as const;
 
 const INSURANCE: DeductionKind[] = ["national_pension", "health_insurance", "long_term_care", "employment_insurance"];
 const FREELANCE_WORDS = ["3.3", "사업소득", "프리랜서"];
@@ -27,7 +28,7 @@ export function checkDeductions({ payslip }: PayslipCheckInput): PayslipRuleResu
 
   const otherNote =
     others.length > 0
-      ? ` 세금·보험이 아닌 공제(${others.map((d) => `${d.name} ${formatWon(d.amount)}`).join(", ")})도 있어요. 임금에서는 법령이나 단체협약에 정한 것만 뺄 수 있으니, 무엇을 왜 뺐는지 확인해 보세요.`
+      ? ` 세금·보험료가 아닌데 뗀 돈(${others.map((d) => `${d.name || "기타"} ${formatWon(d.amount)}`).join(", ")})도 있어요. 월급에서는 법이나 단체협약으로 정한 것만 뗄 수 있으니, 무엇을 왜 뗐는지 확인해 보세요.`
       : "";
 
   if (freelance) {
@@ -50,31 +51,31 @@ export function checkDeductions({ payslip }: PayslipCheckInput): PayslipRuleResu
     return {
       ...base,
       status: "check",
-      summary: "세금·보험이 아닌 공제가 있어요.",
+      summary: "세금·보험료가 아닌데 뗀 돈이 있어요.",
       detail: otherNote.trim(),
-      amount: { label: "세금·보험이 아닌 공제", value: sum(others.map((d) => d.amount)) },
+      amount: { label: "세금·보험료가 아닌데 뗀 돈", value: sum(others.map((d) => d.amount)) },
     };
   }
   if (insured) {
     return {
       ...base,
       status: "ok",
-      summary: "4대보험과 세금이 공제되고 있어요.",
-      detail: `공제 합계는 ${formatWon(total)}이에요. 보험료와 세금의 요율이 정확한지까지는 확인하지 않았어요.`,
+      summary: "4대보험료와 세금을 떼고 있어요.",
+      detail: `뗀 돈은 모두 ${formatWon(total)}이에요. 보험료와 세금을 정확한 비율로 뗐는지까지는 확인하지 않았어요.`,
     };
   }
   if (total === 0 && deductions.length === 0) {
     return {
       ...base,
       status: "check",
-      summary: "공제 항목이 없어요.",
-      detail: "세금이나 4대보험을 떼지 않고 지급했어요. 근무시간이 짧으면 보험 대상이 아닐 수 있지만, 소득 신고가 어떻게 됐는지는 사장님께 확인해 두는 것이 좋아요.",
+      summary: "세금이나 보험료로 뗀 돈이 없어요.",
+      detail: "세금이나 4대보험료를 떼지 않고 줬어요. 근무시간이 짧으면 보험 대상이 아닐 수 있지만, 소득 신고가 어떻게 됐는지는 사장님께 확인해 두는 것이 좋아요.",
     };
   }
   return {
     ...base,
     status: "check",
-    summary: "세금만 공제되고 4대보험은 보이지 않아요.",
-    detail: `공제 합계는 ${formatWon(total)}이에요. 근무시간이 월 ${INSURANCE_MIN_MONTH_HOURS}시간 이상이면 4대보험 가입 대상일 수 있으니 확인해 보세요.`,
+    summary: "세금만 떼고 4대보험은 보이지 않아요.",
+    detail: `뗀 돈은 모두 ${formatWon(total)}이에요. 근무시간이 월 ${INSURANCE_MIN_MONTH_HOURS}시간 이상이면 4대보험 가입 대상일 수 있으니 확인해 보세요.`,
   };
 }

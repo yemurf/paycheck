@@ -16,7 +16,7 @@ const REQUIRED_ITEMS: { name: string; present: (p: PayslipExtraction) => boolean
     present: (p) => p.hourly_wage != null && basePayOf(p).hours != null,
   },
   {
-    name: "공제 내역",
+    name: "공제 내역(무엇을 얼마나 뗐는지)",
     // 공제한 금액이 있을 때만 항목별 내역이 필요하다
     present: (p) => {
       const deducted = p.deduction_total ?? (p.gross_total != null && p.net_pay != null ? p.gross_total - p.net_pay : 0);
@@ -32,7 +32,7 @@ export function checkPayslipItems({ payslip }: PayslipCheckInput): PayslipRuleRe
       ...base,
       status: "ok",
       summary: "명세서에 꼭 들어가야 하는 항목이 모두 있어요.",
-      detail: "지급일, 임금 총액, 항목별 금액, 계산방법, 공제 내역이 모두 보여요.",
+      detail: "지급일, 임금 총액, 항목별 금액, 계산방법, 공제 내역(뗀 돈)이 모두 보여요.",
       missing,
     };
   }

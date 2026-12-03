@@ -5,7 +5,6 @@ import { useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/api-client";
 import { formatMoneyText, moneyCaret } from "@/lib/money-input";
 import {
-  DEDUCTION_KINDS,
   EARNING_KINDS,
   type DeductionKind,
   type EarningKind,
@@ -23,35 +22,70 @@ type Props = {
   onBack: () => void;
 };
 
-const EARNING_LABEL: Record<EarningKind, string> = {
+// 종류의 짧은 이름. 직접 추가한 항목은 명세서에서 읽은 이름이 없어서 이 이름을 쓴다.
+const EARNING_NAME: Record<EarningKind, string> = {
   base: "기본급",
   weekly_holiday: "주휴수당",
   overtime: "연장수당",
   night: "야간수당",
   holiday: "휴일수당",
   bonus: "상여",
-  allowance: "수당(교통비 등)",
+  allowance: "수당",
   other: "기타",
 };
 
-const DEDUCTION_LABEL: Record<DeductionKind, string> = {
-  business_income_tax: "3.3% 세금",
-  income_tax: "소득세",
-  local_income_tax: "지방소득세",
-  national_pension: "국민연금",
-  health_insurance: "건강보험",
-  long_term_care: "장기요양보험",
-  employment_insurance: "고용보험",
+// 드롭다운에 보이는 글자. 명세서에 적힌 말은 그대로 두고 뜻을 옆에 붙인다 (DESIGN.md 6장).
+const EARNING_LABEL: Record<EarningKind, string> = {
+  base: "기본급 (시급 × 일한 시간)",
+  weekly_holiday: "주휴수당",
+  overtime: "연장수당 (정해진 시간보다 더 일함)",
+  night: "야간수당 (밤 10시~새벽 6시)",
+  holiday: "휴일수당 (쉬는 날에 일함)",
+  bonus: "상여 (보너스)",
+  allowance: "수당 (교통비·식대 등)",
   other: "기타",
 };
+
+// 뗀 돈의 종류는 네 묶음으로만 고른다. 대조 규칙(rules/payslip/p6-deductions.ts)이 3.3%인지, 세금인지, 4대보험인지, 그 밖인지만 구분하고,
+// 국민연금·건강보험을 하나하나 가려 고르는 것은 사용자에게 어렵다. AI가 읽은 세부 종류(국민연금 등)는 묶음이 같으면 그대로 둔다.
+type DeductionGroup = "tax33" | "tax" | "insurance" | "other";
+const DEDUCTION_GROUPS: { id: DeductionGroup; label: string; kinds: DeductionKind[] }[] = [
+  { id: "tax33", label: "3.3% 세금", kinds: ["business_income_tax"] },
+  { id: "tax", label: "세금 (소득세·지방소득세)", kinds: ["income_tax", "local_income_tax"] },
+  {
+    id: "insurance",
+    label: "4대보험료 (국민연금·건강보험·고용보험 등)",
+    kinds: ["national_pension", "health_insurance", "long_term_care", "employment_insurance"],
+  },
+  { id: "other", label: "기타 (세금·보험료가 아닌 돈)", kinds: ["other"] },
+];
+// 묶음의 짧은 이름. 직접 추가한 항목은 명세서에서 읽은 이름이 없어서 이 이름을 쓴다.
+const DEDUCTION_NAME: Record<DeductionGroup, string> = { tax33: "3.3% 세금", tax: "세금", insurance: "4대보험료", other: "기타" };
+const groupOf = (kind: DeductionKind) => DEDUCTION_GROUPS.find((g) => g.kinds.includes(kind)) ?? DEDUCTION_GROUPS[3];
 
 // 입력 칸은 작은 요소라 일반 둥근 모서리 12px (DESIGN.md 3장). 글자는 16px이라 아이폰이 화면을 확대하지 않는다.
 const inputClass =
   "min-h-11 w-full min-w-0 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-body outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
 const MISSING = "못 읽었어요. 명세서를 보고 입력해 주세요.";
-// 항목마다 칸이 둘인 이유. 이름은 명세서마다 달라서(급여, 기본급, 시급분 등) 계산은 종류로 한다.
-const ITEM_HINT = "이름은 명세서에 적힌 그대로예요. 계산은 오른쪽 종류로 하니, 종류가 맞지 않으면 바꿔 주세요.";
-const itemLabelClass = "min-w-0 text-body-sm text-zinc-600";
+const itemLabelClass = "block min-w-0 text-body-sm text-zinc-600";
+
+// 종류를 바꿀 때 이름도 맞춘다. 명세서에서 읽은 이름은 그대로 두고, 비어 있거나 종류 이름 그대로면 새 종류 이름으로 바꾼다.
+// "기타"는 무슨 돈인지 사용자가 적어야 해서 비운다 (결과에서 "유니폼비 20,000원"처럼 이 이름을 쓴다).
+function nameForKind<K extends string>(name: string, from: K, to: K, names: Record<K, string>): string {
+  if (name !== "" && name !== names[from]) return name;
+  return to === "other" ? "" : names[to];
+}
+
+// 명세서에 적힌 이름. 고치는 칸이 아니라 어느 줄인지 알아보라고 보여 준다 ("1주차 주휴수당"처럼 같은 종류가 여러 줄일 때 필요하다).
+// 종류 이름과 같으면("기본급") 드롭다운과 겹치니 보여 주지 않는다. "기타"는 이름을 적는 칸이 따로 있어서 부르는 쪽에서 뺀다.
+function PaperName({ name, kindName }: { name: string; kindName: string }) {
+  if (name === "" || name === kindName) return null;
+  return (
+    <p className="mb-2 text-body-sm text-zinc-600">
+      명세서에 적힌 이름: <strong className="font-semibold text-zinc-900">{name}</strong>
+    </p>
+  );
+}
 
 function toNumber(value: string): number | null {
   if (value.trim() === "") return null;
@@ -134,38 +168,42 @@ export function PayslipConfirm({ payslip: p, contractLine, onChange, check, onCh
           </Field>
         </Card>
 
-        <Card title="지급 항목">
+        <Card title="받은 돈">
+          <p className="text-caption text-zinc-500">명세서의 &lsquo;지급&rsquo; 칸에 있는 돈이에요. 종류가 명세서와 다르면 바꿔 주세요.</p>
           {p.earnings.length === 0 && <p className="text-body-sm text-amber-800">읽은 항목이 없어요. 명세서의 항목을 추가해 주세요.</p>}
-          {p.earnings.length > 0 && <p className="text-caption text-zinc-500">{ITEM_HINT}</p>}
           <ul className="space-y-3">
             {p.earnings.map((e, i) => (
               // 카드(16px, 안쪽 16px) 안의 상자라 8px
               <li key={i} className="rounded-lg bg-zinc-50 p-3">
-                <div className="grid grid-cols-2 gap-2">
-                  <label className={itemLabelClass}>
-                    명세서 이름
+                {e.kind !== "other" && <PaperName name={e.name} kindName={EARNING_NAME[e.kind]} />}
+                <label className={itemLabelClass}>
+                  종류
+                  <select
+                    className={`${inputClass} mt-1`}
+                    value={e.kind}
+                    onChange={(ev) => {
+                      const kind = ev.target.value as EarningKind;
+                      setEarning(i, { kind, name: nameForKind(e.name, e.kind, kind, EARNING_NAME) });
+                    }}
+                  >
+                    {EARNING_KINDS.map((k) => (
+                      <option key={k} value={k}>
+                        {EARNING_LABEL[k]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {e.kind === "other" && (
+                  <label className={`${itemLabelClass} mt-2`}>
+                    어떤 돈인지 적어 주세요
                     <input
                       className={`${inputClass} mt-1`}
-                      placeholder="예: 식대"
+                      placeholder="예: 명절 떡값"
                       value={e.name}
                       onChange={(ev) => setEarning(i, { name: ev.target.value })}
                     />
                   </label>
-                  <label className={itemLabelClass}>
-                    종류
-                    <select
-                      className={`${inputClass} mt-1`}
-                      value={e.kind}
-                      onChange={(ev) => setEarning(i, { kind: ev.target.value as EarningKind })}
-                    >
-                      {EARNING_KINDS.map((k) => (
-                        <option key={k} value={k}>
-                          {EARNING_LABEL[k]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
+                )}
                 <div className="mt-2 flex items-end gap-2">
                   <label className="min-w-0 flex-1 text-body-sm text-zinc-600">
                     금액 (원)
@@ -175,69 +213,76 @@ export function PayslipConfirm({ payslip: p, contractLine, onChange, check, onCh
                     시간
                     <NumberInput decimal className="mt-1" placeholder="없음" value={e.hours} onChange={(hours) => setEarning(i, { hours })} />
                   </label>
-                  <RemoveButton label={`${e.name || "지급 항목"} 빼기`} onClick={() => set({ earnings: p.earnings.filter((_, j) => j !== i) })} />
+                  <RemoveButton label={`${e.name || "받은 돈 항목"} 빼기`} onClick={() => set({ earnings: p.earnings.filter((_, j) => j !== i) })} />
                 </div>
               </li>
             ))}
           </ul>
           <p className="text-caption text-zinc-500">주휴수당 옆의 시간은 그 주에 일한 시간이에요. 명세서에 없으면 비워 두세요.</p>
           <AddButton onClick={() => set({ earnings: [...p.earnings, { name: "", kind: "other", amount: 0, hours: null }] })}>
-            지급 항목 추가
+            받은 돈 추가
           </AddButton>
         </Card>
 
-        <Card title="공제 항목">
-          {p.deductions.length === 0 && <p className="text-body-sm text-zinc-600">읽은 공제 항목이 없어요. 명세서에 있다면 추가해 주세요.</p>}
-          {p.deductions.length > 0 && <p className="text-caption text-zinc-500">{ITEM_HINT}</p>}
+        <Card title="뗀 돈 (세금·보험료)">
+          <p className="text-caption text-zinc-500">명세서의 &lsquo;공제&rsquo; 칸에 있는 돈이에요. 월급에서 미리 뗀 세금과 보험료예요.</p>
+          {p.deductions.length === 0 && <p className="text-body-sm text-zinc-600">읽은 항목이 없어요. 명세서에 뗀 돈이 있다면 추가해 주세요.</p>}
           <ul className="space-y-3">
             {p.deductions.map((d, i) => (
               <li key={i} className="rounded-lg bg-zinc-50 p-3">
-                <div className="grid grid-cols-2 gap-2">
-                  <label className={itemLabelClass}>
-                    명세서 이름
+                {d.kind !== "other" && <PaperName name={d.name} kindName={DEDUCTION_NAME[groupOf(d.kind).id]} />}
+                <label className={itemLabelClass}>
+                  종류
+                  <select
+                    className={`${inputClass} mt-1`}
+                    value={groupOf(d.kind).id}
+                    onChange={(ev) => {
+                      const from = groupOf(d.kind);
+                      const to = DEDUCTION_GROUPS.find((g) => g.id === ev.target.value) ?? from;
+                      if (to.id === from.id) return;
+                      // 묶음 안에서 어느 것인지는 대조에 쓰이지 않아서, 묶음의 첫 종류로 둔다
+                      setDeduction(i, { kind: to.kinds[0], name: nameForKind(d.name, from.id, to.id, DEDUCTION_NAME) });
+                    }}
+                  >
+                    {DEDUCTION_GROUPS.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {d.kind === "other" && (
+                  <label className={`${itemLabelClass} mt-2`}>
+                    어떤 돈인지 적어 주세요
                     <input
                       className={`${inputClass} mt-1`}
-                      placeholder="예: 소득세"
+                      placeholder="예: 유니폼비"
                       value={d.name}
                       onChange={(ev) => setDeduction(i, { name: ev.target.value })}
                     />
                   </label>
-                  <label className={itemLabelClass}>
-                    종류
-                    <select
-                      className={`${inputClass} mt-1`}
-                      value={d.kind}
-                      onChange={(ev) => setDeduction(i, { kind: ev.target.value as DeductionKind })}
-                    >
-                      {DEDUCTION_KINDS.map((k) => (
-                        <option key={k} value={k}>
-                          {DEDUCTION_LABEL[k]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
+                )}
                 <div className="mt-2 flex items-end gap-2">
                   <label className="min-w-0 flex-1 text-body-sm text-zinc-600">
                     금액 (원)
                     <NumberInput money className="mt-1" value={d.amount} onChange={(amount) => setDeduction(i, { amount: amount ?? 0 })} />
                   </label>
-                  <RemoveButton label={`${d.name || "공제 항목"} 빼기`} onClick={() => set({ deductions: p.deductions.filter((_, j) => j !== i) })} />
+                  <RemoveButton label={`${d.name || "뗀 돈 항목"} 빼기`} onClick={() => set({ deductions: p.deductions.filter((_, j) => j !== i) })} />
                 </div>
               </li>
             ))}
           </ul>
-          <AddButton onClick={() => set({ deductions: [...p.deductions, { name: "", kind: "other", amount: 0 }] })}>공제 항목 추가</AddButton>
+          <AddButton onClick={() => set({ deductions: [...p.deductions, { name: "", kind: "other", amount: 0 }] })}>뗀 돈 추가</AddButton>
         </Card>
 
         <Card title="합계">
-          <Field label="지급 합계 (원)" note={p.gross_total == null ? MISSING : undefined}>
+          <Field label="세금 떼기 전 월급 (원)" hint="명세서의 지급 합계" note={p.gross_total == null ? MISSING : undefined}>
             <NumberInput money value={p.gross_total} onChange={(gross_total) => set({ gross_total })} />
           </Field>
-          <Field label="공제 합계 (원)">
+          <Field label="뗀 돈 합계 (원)" hint="명세서의 공제 합계">
             <NumberInput money value={p.deduction_total} onChange={(deduction_total) => set({ deduction_total })} />
           </Field>
-          <Field label="실지급액 (원)" note={p.net_pay == null ? MISSING : undefined}>
+          <Field label="통장에 들어온 돈 (원)" hint="명세서의 실지급액" note={p.net_pay == null ? MISSING : undefined}>
             <NumberInput money value={p.net_pay} onChange={(net_pay) => set({ net_pay })} />
           </Field>
         </Card>
@@ -262,11 +307,13 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Field({ label, note, children }: { label: string; note?: string; children: ReactNode }) {
+// hint: 명세서에는 뭐라고 적혀 있는지. 쉬운 말로 바꾼 칸에서 종이 명세서의 어느 숫자인지 찾게 해 준다.
+function Field({ label, hint, note, children }: { label: string; hint?: string; note?: string; children: ReactNode }) {
   return (
     <div>
       <label className="block text-body-sm text-zinc-600">
         {label}
+        {hint && <span className="ml-2 text-caption text-zinc-500">{hint}</span>}
         <span className="mt-1 block">{children}</span>
       </label>
       {note && <p className="mt-1 text-caption text-amber-800">{note}</p>}
