@@ -147,10 +147,14 @@ export function AuthArea({
 const LOGIN_MESSAGE: Record<string, string> = {
   failed: "카카오 로그인을 하지 못했어요. 잠시 후 다시 시도해 주세요.",
   cancelled: "로그인을 취소했어요.",
+  // 탈퇴한 뒤 첫 화면으로 올 때 (MyContracts). still-linked: 결과는 지웠지만 카카오 연결은 끊지 못했을 때
+  withdrawn: "탈퇴했어요. 저장한 결과를 모두 지웠어요.",
+  "withdrawn-still-linked":
+    "탈퇴했어요. 저장한 결과를 모두 지웠어요. 카카오 연결은 끊지 못했어요. 카카오톡 설정 → 카카오계정 → 연결된 서비스 관리에서 끊어 주세요.",
 };
 
-// 카카오에서 돌아올 때 붙는 ?login=failed|cancelled 안내. 4초 동안 보여주고 사라지며,
-// 새로고침해도 다시 뜨지 않게 주소에서 login만 지운다(다른 파라미터와 #은 그대로).
+// 카카오에서 돌아올 때 붙는 ?login=failed|cancelled 안내, 탈퇴 뒤의 ?login=withdrawn 안내. 4초 동안 보여주고 사라지며
+// (읽을 것이 많은 긴 안내는 10초), 새로고침해도 다시 뜨지 않게 주소에서 login만 지운다(다른 파라미터와 #은 그대로).
 // onFailed: 로그인이 실패·취소됐을 때 할 일 (예: 맡겨 둔 저장 내용 지우기). 주소를 지우기 전에 부른다.
 export function LoginNotice({ onFailed }: { onFailed?: () => void } = {}) {
   const [message, setMessage] = useState<string | null>(null);
@@ -160,8 +164,9 @@ export function LoginNotice({ onFailed }: { onFailed?: () => void } = {}) {
   useEffect(() => {
     const url = new URL(window.location.href);
     if (!url.searchParams.has("login")) return;
-    const text = LOGIN_MESSAGE[url.searchParams.get("login") ?? ""];
-    if (text) onFailed?.();
+    const value = url.searchParams.get("login") ?? "";
+    const text = LOGIN_MESSAGE[value];
+    if (value === "failed" || value === "cancelled") onFailed?.();
     url.searchParams.delete("login");
     history.replaceState(history.state, "", url.pathname + url.search + url.hash);
     if (text) setTimeout(() => setMessage(text), 0);
@@ -171,7 +176,7 @@ export function LoginNotice({ onFailed }: { onFailed?: () => void } = {}) {
 
   useEffect(() => {
     if (!message) return;
-    const hide = setTimeout(() => setMessage(null), 4000);
+    const hide = setTimeout(() => setMessage(null), message.length > 40 ? 10_000 : 4000);
     return () => clearTimeout(hide);
   }, [message]);
 

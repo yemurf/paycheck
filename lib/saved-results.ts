@@ -99,6 +99,17 @@ export async function deleteResult(userId: string, id: string): Promise<boolean>
   return rows.length > 0;
 }
 
+// 탈퇴할 때 이 사람의 결과를 모두 지운다. 지운 개수를 돌려준다.
+// user_id 조건이 빠지면 표 전체가 지워지므로, 빈 id는 요청 전에 막는다.
+export async function deleteAllResults(userId: string): Promise<number> {
+  if (!userId) throw new Error("deleteAllResults: userId가 비었어요.");
+  const rows = await db<{ id: string }[]>(`check_results?user_id=${eq(userId)}&select=id`, {
+    method: "DELETE",
+    prefer: "return=representation",
+  });
+  return rows.length;
+}
+
 // 저장 API의 오류 응답. DB 설정이 없으면 503(준비 중), 그 밖에는 500.
 export function dbFailure(e: unknown): Response {
   console.error("results db", e);

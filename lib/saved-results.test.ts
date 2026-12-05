@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dbHeaders } from "./db";
 import { MOCK_EXTRACTION } from "./mock-extraction";
-import { buildRow, deleteResult, getResult, listResults, saveResult, toSavedContract } from "./saved-results";
+import { buildRow, deleteAllResults, deleteResult, getResult, listResults, saveResult, toSavedContract } from "./saved-results";
 
 const USER = "kakao:12345";
 type Call = { url: string; method: string; headers: Record<string, string>; body?: unknown };
@@ -73,6 +73,18 @@ describe("Supabase 요청", () => {
     await deleteResult(USER, "5b1f6c1e-0000-4000-8000-000000000001");
     for (const c of calls) expect(c.url).toContain("user_id=eq.kakao%3A12345");
     expect(calls[2].method).toBe("DELETE");
+  });
+
+  it("탈퇴하면 내 user_id의 결과만 모두 지운다", async () => {
+    reply = [{ id: "a" }, { id: "b" }];
+    expect(await deleteAllResults(USER)).toBe(2);
+    expect(calls[0].method).toBe("DELETE");
+    expect(calls[0].url).toContain("check_results?user_id=eq.kakao%3A12345");
+  });
+
+  it("user_id가 비었으면 표 전체를 지우지 않게 요청하지 않는다", async () => {
+    await expect(deleteAllResults("")).rejects.toThrow();
+    expect(calls).toHaveLength(0);
   });
 
   it("없는 결과는 null, 지운 게 없으면 false", async () => {

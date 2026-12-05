@@ -69,6 +69,31 @@ export async function fetchKakaoUser(origin: string, code: string): Promise<Sess
   };
 }
 
+// 탈퇴할 때 카카오와 페이체크의 연결을 끊는다. 끊으면 다음 로그인 때 동의 화면이 다시 뜬다.
+// 카카오 토큰을 저장하지 않으므로 어드민 키로 회원번호를 지정해 끊는다.
+// 어드민 키는 이 앱의 모든 사용자를 다룰 수 있는 강한 키라 서버 환경변수에만 둔다.
+const UNLINK_URL = "https://kapi.kakao.com/v1/user/unlink";
+
+export async function unlinkKakaoUser(userId: string): Promise<void> {
+  const adminKey = process.env.KAKAO_ADMIN_KEY;
+  if (!adminKey) throw new KakaoError("KAKAO_ADMIN_KEY가 없어요. .env.local을 확인해 주세요.");
+  const kakaoId = /^kakao:(\d+)$/.exec(userId)?.[1];
+  if (!kakaoId) throw new KakaoError(`카카오 회원번호가 아니에요: ${userId}`);
+
+  const res = await fetch(UNLINK_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `KakaoAK ${adminKey}`,
+      "Content-Type": "application/x-www-form-urlencoded;charset=utf-8",
+    },
+    body: new URLSearchParams({ target_id_type: "user_id", target_id: kakaoId }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) {
+    throw new KakaoError(`카카오 연결 끊기 실패 (${res.status}): ${(await res.text().catch(() => "")).slice(0, 200)}`);
+  }
+}
+
 // 로그인 뒤 돌아갈 곳. 다른 사이트로 보내는 데 악용되지 않게 우리 사이트 안의 경로만 받는다.
 // 없거나 이상하면 랜딩으로 (로그인 실패 안내가 있는 곳)
 //
