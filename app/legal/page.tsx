@@ -84,6 +84,7 @@ export default function LegalPage() {
                   )}
                 </div>
                 <blockquote className="mt-2 border-l-4 border-zinc-200 pl-3 text-body-sm text-zinc-800">{a.text}</blockquote>
+                {a.note && <p className="mt-2 text-caption text-zinc-500">{a.note}</p>}
                 <p className="mt-3 text-body-sm">
                   <span className="font-semibold text-zinc-900">페이체크에서는 </span>
                   {a.use}
