@@ -338,10 +338,81 @@ describe("R3 주휴수당", () => {
 });
 
 describe("R4 휴게시간", () => {
-  it("하루 4시간 정확히, 휴게 0분 → 문제 있음", () => {
+  // 근로기준법 제54조 제1항 단서 (2026. 12. 10. 시행): 딱 4시간이면 본인이 요청할 때 휴게를 주지 않아도 된다.
+  // 본인이 요청했는지는 계약서로 알 수 없어서 "문제 있음"이 아니라 "확인 필요"로 알린다.
+  it("하루 4시간 정확히, 휴게 0분 → 확인 필요 (본인이 요청했다면 괜찮다)", () => {
     const r = checkBreak(contract({ schedule: days(["월"], "10:00", "14:00", 0) }));
+    expect(r.status).toBe("check");
+    expect(r.premise).toContain("2026년 12월 10일부터");
+    expect(r.premise).toContain("직접 요청한 경우에만");
+    expect(r.detail.startsWith(r.premise!)).toBe(true); // 전제는 설명 맨 앞에 (lib/explain.ts가 떼어 낸다)
+    expect(r.detail).toContain("월요일은 4시간 일하는데 휴게가 0분이에요.");
+    expect(r.request).toContain("쉬지 않겠다고 따로 요청한 건 아니라서");
+  });
+
+  it("딱 4시간인 날이 여러 개면 요일을 한 문장으로 묶는다", () => {
+    const r = checkBreak(
+      contract({ schedule: [...days(["월", "화", "수"], "10:00", "14:00", 0), ...days(["토"], "10:00", "14:15", 15)] }),
+    );
+    expect(r.status).toBe("check");
+    expect(r.detail).toContain("월·화·수요일은 4시간 일하는데 휴게가 0분이에요. 토요일은 4시간 일하는데 휴게가 15분이에요.");
+  });
+
+  it("하루 4시간 정확히, 휴게 15분 → 확인 필요", () => {
+    // 10:00–14:15에서 휴게 15분을 빼면 근로시간이 딱 4시간
+    const r = checkBreak(contract({ schedule: days(["월"], "10:00", "14:15", 15) }));
+    expect(r.status).toBe("check");
+    expect(r.detail).toContain("휴게가 15분이에요.");
+  });
+
+  it("하루 4시간 1분, 휴게 0분 → 문제 있음 (4시간을 넘으면 요청해도 줄일 수 없다)", () => {
+    const r = checkBreak(contract({ schedule: days(["월"], "10:00", "14:01", 0) }));
     expect(r.status).toBe("problem");
     expect(r.detail).toContain("30분 필요");
+    expect(r.premise).toBeUndefined();
+    expect(r.request).toBeUndefined(); // 문제 있음의 정정 요청 문장은 checkContract가 붙인다
+  });
+
+  it("하루 4시간 정확히, 휴게 30분 → 문제 없음", () => {
+    const r = checkBreak(contract({ schedule: days(["월"], "10:00", "14:30", 30) }));
+    expect(r.status).toBe("ok");
+    expect(r.request).toBeUndefined();
+  });
+
+  it("딱 4시간인 날과 휴게가 부족한 날이 섞이면 문제 있음, 4시간인 날은 따로 안내한다", () => {
+    const r = checkBreak(
+      contract({ schedule: [...days(["월"], "10:00", "14:00", 0), ...days(["화"], "10:00", "15:00", 0)] }),
+    );
+    expect(r.status).toBe("problem");
+    expect(r.detail).toContain("화요일은 5시간 일하는데 휴게가 0분이에요(30분 필요).");
+    expect(r.detail).not.toContain("월요일은 4시간 일하는데");
+    expect(r.detail).toContain("월요일처럼 딱 4시간 일하는 날은 2026년 12월 10일부터");
+    expect(r.premise).toBeUndefined();
+  });
+
+  it("하루 8시간 정확히, 휴게 0분 → 문제 있음 (8시간에는 예외가 없다)", () => {
+    const r = checkBreak(contract({ schedule: days(["월"], "09:00", "17:00", 0) }));
+    expect(r.status).toBe("problem");
+    expect(r.detail).toContain("60분 필요");
+  });
+
+  it("딱 4시간인데 휴게 기재 없음 → 확인 필요, 요청하면 쉬지 않아도 된다는 안내를 덧붙인다", () => {
+    const r = checkBreak(contract({ schedule: days(["월"], "10:00", "14:00", null) }));
+    expect(r.status).toBe("check");
+    expect(r.summary).toBe("휴게시간이 적혀 있지 않아요.");
+    expect(r.detail).toContain("직접 요청한 경우에만 휴게 없이 일할 수 있어요");
+    expect(r.request).toContain("몇 시부터 몇 시까지"); // 휴게 미기재 문장 (딱 4시간 전용 문장이 아니다)
+    // 4시간을 넘는 날에는 이 안내를 붙이지 않는다
+    expect(checkBreak(contract({ schedule: days(["월"], "10:00", "15:00", null) })).detail).not.toContain("직접 요청한");
+  });
+
+  it("딱 4시간인 날 휴게 0분 + 다른 날 휴게 기재 없음 → 확인 필요, 둘 다 알린다", () => {
+    const r = checkBreak(
+      contract({ schedule: [...days(["월"], "10:00", "14:00", 0), ...days(["화"], "10:00", "16:00", null)] }),
+    );
+    expect(r.status).toBe("check");
+    expect(r.detail).toContain("월요일은 4시간 일하는데 휴게가 0분이에요.");
+    expect(r.detail).toContain("화요일은 4시간 이상 일하는데 휴게시간이 적혀 있지 않아요.");
   });
 
   it("하루 3시간 59분, 휴게 0분 → 문제 없음", () => {
@@ -358,8 +429,10 @@ describe("R4 휴게시간", () => {
     expect(checkBreak(contract({ schedule: days(["월"], "09:00", "18:00", 60) })).status).toBe("ok");
   });
 
-  it("4시간 이상인데 휴게 기재 없음 → 확인 필요", () => {
-    expect(checkBreak(contract({ schedule: days(["월"], "10:00", "15:00", null) })).status).toBe("check");
+  it("4시간 이상인데 휴게 기재 없음 → 확인 필요, 쉬는 시간을 정해 적어 달라는 문장을 붙인다", () => {
+    const r = checkBreak(contract({ schedule: days(["월"], "10:00", "15:00", null) }));
+    expect(r.status).toBe("check");
+    expect(r.request).toContain("몇 시부터 몇 시까지 쉬는지");
   });
 
   it("4시간 미만이면 휴게 기재가 없어도 문제 없음", () => {
@@ -435,6 +508,30 @@ describe("R5 필수 기재사항", () => {
 });
 
 describe("checkContract", () => {
+  it("휴게 기재 없음: 휴게시간 카드와 필수 기재사항 카드에 각각 사장님께 보낼 문장이 붙는다 (내용이 겹쳐도 둘 다 둔다)", () => {
+    const { results } = checkContract({
+      contract: contract({ schedule: days(["월", "수", "금"], "10:00", "15:00", null) }),
+      today: TODAY,
+    });
+    const byId = Object.fromEntries(results.map((r) => [r.id, r]));
+    expect(byId.R4.request).toContain("쉬는 시간이 안 적혀 있어서요");
+    expect(byId.R5.missing).toEqual(["휴게시간"]);
+    expect(byId.R5.request).toContain("휴게시간 항목이 빠져 있는 것 같아서요");
+  });
+
+  it("딱 4시간 일하는 날 휴게 0분: 확인 필요여도 사장님께 보낼 문장이 붙고, AI 설명은 전제 문구의 숫자를 쓸 수 있다", async () => {
+    const { results } = checkContract({
+      contract: contract({ schedule: days(["월", "화", "수", "목"], "10:00", "14:00", 0) }),
+      today: TODAY,
+    });
+    const r4 = results.find((r) => r.id === "R4")!;
+    expect(r4.status).toBe("check");
+    expect(r4.request).toContain("30분 쉬는 시간");
+    const { attachExplanation } = await import("../lib/explain");
+    const explained = attachExplanation(r4, "4시간 일하는 날에는 원래 30분을 쉬어야 해요. 본인이 원한 게 아니라면 사장님께 말해 보세요.");
+    expect(explained.explanation!.startsWith(r4.premise!)).toBe(true);
+  });
+
   it("PRD 검증 예시: 주 3일 × 5시간, 수습 90%, 계약 6개월, 휴게 기재 없음", () => {
     const { results } = checkContract({
       contract: contract({
