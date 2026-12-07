@@ -1,17 +1,18 @@
 import { NextResponse } from "next/server";
 import { dbConfigured } from "@/lib/db";
 import { unlinkKakaoUser } from "@/lib/kakao";
+import { deleteMember } from "@/lib/members";
 import { clientIp, isRateLimited } from "@/lib/rate-limit";
 import { dbFailure, deleteAllResults } from "@/lib/saved-results";
 import { getSessionUser, SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
 
 // POST /api/auth/withdraw  { "confirm": true } → { data: { withdrawn: true, deleted: N, unlinked: boolean } }
-// 탈퇴: ① 저장한 결과를 모두 지우고 ② 카카오 연결을 끊고 ③ 로그인 쿠키를 지운다.
+// 탈퇴: ① 저장한 결과와 회원 표의 내 줄(회원번호, 가입한 때)을 지우고 ② 카카오 연결을 끊고 ③ 로그인 쿠키를 지운다.
 //
 // 본문을 JSON으로만 받는다. 다른 사이트는 미리 묻는 요청(CORS preflight) 없이 JSON을 보낼 수 없어서,
 // 몰래 탈퇴시키는 요청(CSRF)을 쿠키의 sameSite: lax와 함께 두 겹으로 막는다.
 //
-// 결과 삭제가 실패하면 탈퇴를 멈추고(로그인 유지) 다시 시도하게 한다.
+// 결과나 회원 줄 삭제가 실패하면 탈퇴를 멈추고(로그인 유지) 다시 시도하게 한다.
 // 카카오 연결 끊기는 결과를 지운 뒤라 실패해도 탈퇴를 마친다. 개인정보는 이미 지워졌다.
 // 대신 끊지 못했다고 응답에 담아, 화면이 직접 끊는 방법을 안내하게 한다.
 
@@ -30,7 +31,10 @@ export async function POST(request: Request) {
   // DB 설정이 없는 환경(개발 등)에는 저장된 결과도 없으니 지울 것 없이 넘어간다
   let deleted = 0;
   try {
-    if (dbConfigured()) deleted = await deleteAllResults(user.id);
+    if (dbConfigured()) {
+      deleted = await deleteAllResults(user.id);
+      await deleteMember(user.id);
+    }
   } catch (e) {
     return dbFailure(e);
   }

@@ -24,7 +24,7 @@ create table if not exists public.usage_events (
   id bigint generated always as identity primary key,
   created_at timestamptz not null default now(),
   env text not null,                          -- production | preview | development. 통계는 production만 센다
-  kind text not null,                         -- visit(방문) | extract(계약서 읽기) | check(점검) | save(저장) | payslip_extract(명세서 읽기) | payslip_check(명세서 대조)
+  kind text not null,                         -- visit(방문) | signup(처음 로그인) | extract(계약서 읽기) | check(점검) | save(저장) | payslip_extract(명세서 읽기) | payslip_check(명세서 대조)
   source text,                                -- 유입 경로. utm_source 값이나 들어오기 전 사이트 주소, 없으면 direct
   path text,                                  -- visit: 처음 들어온 페이지 주소
   sample boolean,                             -- 샘플 계약서 체험이면 true
@@ -40,3 +40,14 @@ create index if not exists usage_events_created
   on public.usage_events (created_at desc);
 
 alter table public.usage_events enable row level security;
+
+-- 회원. 처음 로그인한 사람인지 가리는 데만 쓴다 (lib/members.ts).
+-- 처음 로그인하면 여기에 한 줄 넣고, 이용 기록에 signup을 한 줄 남긴다. 운영자 대시보드의 "신규 가입"은 그 signup 줄을 센다.
+-- 회원번호와 가입한 때만 둔다. 닉네임은 넣지 않는다. 탈퇴하면 지운다.
+-- 이 표가 없어도 로그인은 되지만 신규 가입이 세지지 않으니, 배포하기 전에 먼저 만든다.
+create table if not exists public.members (
+  user_id text primary key,                   -- "kakao:12345" (lib/session.ts의 SessionUser.id)
+  created_at timestamptz not null default now()
+);
+
+alter table public.members enable row level security;

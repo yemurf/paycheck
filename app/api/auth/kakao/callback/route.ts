@@ -1,10 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { decodeState, fetchKakaoUser, safeNextPath, STATE_COOKIE, stateCookieOptions } from "@/lib/kakao";
+import { recordSignup } from "@/lib/members";
 import { createSessionToken, SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
 
 // GET /api/auth/kakao/callback?code=...&state=...
 // 카카오에서 돌아오면 회원번호·닉네임을 읽어 로그인 쿠키를 만들고, 처음에 있던 화면(next)으로 보낸다.
 // 실패하면 next?login=failed, 사용자가 취소하면 next?login=cancelled로 보낸다.
+// 처음 로그인한 사람이면 가입을 한 줄 남긴다 (운영자 대시보드의 신규 가입). 남기지 못해도 로그인은 된다.
 export async function GET(request: NextRequest) {
   const origin = request.nextUrl.origin;
   const params = request.nextUrl.searchParams;
@@ -29,6 +31,7 @@ export async function GET(request: NextRequest) {
     const user = await fetchKakaoUser(origin, code);
     const response = done();
     response.cookies.set(SESSION_COOKIE, createSessionToken(user), sessionCookieOptions);
+    recordSignup(user.id);
     return response;
   } catch (e) {
     console.error("kakao callback", e);
