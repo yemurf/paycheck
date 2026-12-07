@@ -1,7 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dbHeaders } from "./db";
 import { MOCK_EXTRACTION } from "./mock-extraction";
-import { buildRow, deleteAllResults, deleteResult, getResult, listResults, saveResult, toSavedContract } from "./saved-results";
+import {
+  buildRow,
+  deleteAllResults,
+  deleteResult,
+  getResult,
+  listResults,
+  saveResult,
+  summarize,
+  toSavedContract,
+} from "./saved-results";
 
 const USER = "kakao:12345";
 type Call = { url: string; method: string; headers: Record<string, string>; body?: unknown };
@@ -96,5 +105,33 @@ describe("Supabase 요청", () => {
   it("DB 설정이 없으면 UNCONFIGURED 오류", async () => {
     vi.stubEnv("SUPABASE_URL", "");
     await expect(listResults(USER)).rejects.toMatchObject({ code: "UNCONFIGURED" });
+  });
+});
+
+describe("목록 요약의 급여명세서 대조 기준", () => {
+  it("요일·시간이 정해진 계약은 일정에서 주 근로시간을 구하고, 수습 조건을 같이 준다", () => {
+    const summary = summarize(row());
+    expect(summary.weeklyMinutes).toBe(15 * 60); // 월·수·금 10:00~15:00
+    expect(summary.probation).toEqual(MOCK_EXTRACTION.probation);
+    expect(summary.wage).toEqual(MOCK_EXTRACTION.wage);
+  });
+
+  it("스케줄 근무는 점검할 때 직접 입력한 주 근로시간을 쓴다", () => {
+    const contract = { ...MOCK_EXTRACTION, schedule: [], schedule_fixed: false };
+    const built = { ...row(), ...buildRow(USER, { contract, weeklyHours: 12.5 }) };
+    expect(summarize(built).weeklyMinutes).toBe(750);
+  });
+
+  it("주 근로시간을 알 수 없으면 null", () => {
+    const contract = { ...MOCK_EXTRACTION, schedule: [], schedule_fixed: false };
+    const built = { ...row(), ...buildRow(USER, { contract }) };
+    expect(summarize(built).weeklyMinutes).toBeNull();
+  });
+
+  it("목록을 읽을 때 직접 입력한 주 근로시간(weekly_hours)도 같이 읽는다", async () => {
+    reply = [row()];
+    const [item] = await listResults(USER);
+    expect(calls[0].url).toContain("weekly_hours");
+    expect(item.weeklyMinutes).toBe(15 * 60);
   });
 });

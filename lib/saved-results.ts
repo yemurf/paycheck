@@ -2,6 +2,7 @@
 import type { ContractExtraction } from "./contract-schema";
 import { db, DbError, eq } from "./db";
 import { checkContract, type CheckResult, type Status } from "../rules";
+import { contractWeeklyMinutes } from "../rules/payslip/helpers";
 
 export type SaveInput = { contract: ContractExtraction; weeklyHours?: number | null; minor?: boolean };
 
@@ -26,13 +27,15 @@ type Row = {
   result: CheckResult;
 };
 
-// 목록에 보여줄 요약
+// 목록에 보여줄 요약. 내 계약서 카드는 급여명세서를 무엇과 대조하는지(시급, 주 근로시간, 주휴수당, 수습)를 보여준다.
 export type SavedSummary = {
   id: string;
   createdAt: string;
   workplace: string | null;
   wage: SavedContract["wage"];
   period: SavedContract["contract_period"];
+  weeklyMinutes: number | null; // 주 근로시간(분). 급여명세서 대조와 같은 함수로 구한다. 모르면 null
+  probation: SavedContract["probation"];
   counts: Record<Status, number>;
   rulesVersion: string;
 };
@@ -44,7 +47,9 @@ export type SavedDetail = SavedSummary & {
   result: CheckResult;
 };
 
-export function summarize(row: Pick<Row, "id" | "created_at" | "contract" | "result" | "rules_version">): SavedSummary {
+export function summarize(
+  row: Pick<Row, "id" | "created_at" | "contract" | "weekly_hours" | "result" | "rules_version">,
+): SavedSummary {
   const counts: Record<Status, number> = { problem: 0, check: 0, ok: 0 };
   for (const r of row.result.results) counts[r.status]++;
   return {
@@ -53,6 +58,8 @@ export function summarize(row: Pick<Row, "id" | "created_at" | "contract" | "res
     workplace: row.contract.workplace,
     wage: row.contract.wage,
     period: row.contract.contract_period,
+    weeklyMinutes: contractWeeklyMinutes(row.contract, row.weekly_hours),
+    probation: row.contract.probation,
     counts,
     rulesVersion: row.rules_version,
   };
@@ -78,7 +85,7 @@ export async function saveResult(userId: string, input: SaveInput): Promise<Save
 
 export async function listResults(userId: string): Promise<SavedSummary[]> {
   const rows = await db<Row[]>(
-    `check_results?user_id=${eq(userId)}&select=id,created_at,contract,result,rules_version&order=created_at.desc&limit=50`,
+    `check_results?user_id=${eq(userId)}&select=id,created_at,contract,weekly_hours,result,rules_version&order=created_at.desc&limit=50`,
   );
   return rows.map(summarize);
 }
