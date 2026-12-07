@@ -299,15 +299,16 @@ export function UploadScreen<T>({
           <>
             {!isSample &&
               (hasPdf ? (
-                <p role="alert" className="squircle-xl bg-amber-50 p-4 text-body text-amber-900 ring-1 ring-amber-200">
-                  <strong className={LINE}>PDF는 올린 그대로 보내요.</strong>
-                  <span className={LINE}>
-                    사진을 눌러{" "}
-                    <strong className="rounded bg-red-200 box-decoration-clone px-1 text-zinc-900">
-                      {doc.maskItems}가 보이는지 확인해 주세요.
-                    </strong>
-                  </span>
-                  <span className={LINE}>보이면 ✕로 빼고, 화면을 캡처해 사진 앱에서 가린 뒤 사진으로 올려 주세요.</span>
+                // 긴 경고라 문장마다 줄을 나누면 다섯 줄로 잘게 쪼개진다. 굵은 첫 문장만 한 줄로 두고 나머지는 이어 쓴다.
+                // 마지막 줄에 낱말 하나만 남지 않게 하고(text-pretty), '사진 앱에서'는 갈라지지 않게 묶는다
+                <p role="alert" className="squircle-xl bg-amber-50 p-4 text-body text-pretty text-amber-900 ring-1 ring-amber-200">
+                  <strong className="block">PDF는 올린 그대로 보내요.</strong>
+                  사진을 눌러{" "}
+                  <strong className="rounded bg-red-200 box-decoration-clone px-1 text-zinc-900">
+                    {doc.maskItems}가 보이는지 확인해 주세요.
+                  </strong>{" "}
+                  보이면 ✕로 빼고, 화면을 캡처해 <span className="whitespace-nowrap">사진 앱에서</span> 가린 뒤 사진으로 올려
+                  주세요.
                 </p>
               ) : (
                 // 가릴 정보 목록과 부탁하는 말 사이에서 줄을 바꾼다
