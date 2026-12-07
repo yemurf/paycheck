@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PayslipFlow } from "@/components/PayslipFlow";
+import { PayslipFlow, PayslipLoading } from "@/components/PayslipFlow";
 
 export const metadata: Metadata = {
   title: "급여명세서 대조 | 페이체크",
@@ -19,13 +19,8 @@ async function Flow({ params }: { params: Params }) {
 export default function PayslipPage({ params }: PageProps<"/my/[id]/payslip">) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <Suspense
-        fallback={
-          <p role="status" className="py-12 text-center text-body-sm text-zinc-500">
-            불러오고 있어요…
-          </p>
-        }
-      >
+      {/* 기다리는 동안에도 계약서를 불러올 때와 같은 화면을 보여줘서, 화면이 여러 번 바뀌어 보이지 않게 한다 */}
+      <Suspense fallback={<PayslipLoading />}>
         <Flow params={params} />
       </Suspense>
     </main>
