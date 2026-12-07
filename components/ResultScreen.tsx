@@ -6,6 +6,7 @@ import type { CheckResult, RuleResult, Status } from "@/rules";
 import { formatWon } from "@/rules/helpers";
 import { useAuth } from "./AuthArea";
 import { RULE_ICON } from "./rule-icons";
+import type { ReactNode } from "react";
 import { CountUp } from "./CountUp";
 import { SaveCard } from "./SaveCard";
 import type { SaveInput } from "./saved-results-api";
@@ -40,6 +41,7 @@ function koreanDate(iso: string): string {
 
 type Props = {
   result: CheckResult;
+  banner?: ReactNode; // 제목 바로 아래 안내. 저장한 계약서를 고친 뒤 "저장했어요"를 알릴 때 쓴다 (SavedEditFlow)
   saveInput: SaveInput | null; // 이 결과를 낸 입력값. 저장할 때 보낸다
   canAddPhoto: boolean;
   onAddPhoto: () => void;
@@ -52,6 +54,7 @@ type Props = {
 
 export function ResultScreen({
   result,
+  banner,
   saveInput,
   canAddPhoto,
   onAddPhoto,
@@ -73,6 +76,7 @@ export function ResultScreen({
   return (
     <div>
       <ScreenHeader title="점검 결과" onBack={onEdit} />
+      {banner}
 
       <section className="mb-6 squircle-3xl bg-zinc-50 p-4 ring-1 ring-zinc-200">
         <p className="text-body-sm text-zinc-500">항목 {result.results.length}개를 점검했어요</p>

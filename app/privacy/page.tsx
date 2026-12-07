@@ -143,7 +143,10 @@ export default function PrivacyPage() {
           보호자가 대신 요청할 수 있어요.
         </p>
         <ul className="mt-2 list-disc space-y-2 pl-5">
-          <li>저장한 결과는 로그인한 뒤 &lsquo;내 계약서&rsquo;에서 직접 보고 지울 수 있어요.</li>
+          <li>
+            저장한 결과는 로그인한 뒤 &lsquo;내 계약서&rsquo;에서 직접 보고 지울 수 있어요. 저장한 계약 내용이 계약서와
+            다르면 &lsquo;계약 내용 고치기&rsquo;로 바로잡을 수 있어요. 고친 내용으로 다시 점검해서 저장해요.
+          </li>
           <li>
             회원번호를 포함해 내 정보를 모두 지우고 싶다면 &lsquo;내 계약서&rsquo; 맨 아래 &lsquo;회원 탈퇴&rsquo;를 눌러 주세요.
             저장한 결과를 바로 모두 지우고, 카카오 연결을 끊고, 로그아웃해요. 지운 결과는 되살릴 수 없어요. 직접 하기

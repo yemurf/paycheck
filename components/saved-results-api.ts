@@ -1,11 +1,11 @@
 // 로그인한 사용자의 점검 결과 저장 (화면에서 쓰는 부분).
-// 서버: POST·GET /api/results, DELETE /api/results/:id (app/api/results). 판정은 서버가 다시 하니 결과는 보내지 않는다.
+// 서버: POST·GET /api/results, GET·PUT·DELETE /api/results/:id (app/api/results). 판정은 서버가 다시 하니 결과는 보내지 않는다.
 import type { ContractExtraction } from "@/lib/contract-schema";
-import type { SavedSummary } from "@/lib/saved-results";
+import type { SavedDetail, SavedSummary } from "@/lib/saved-results";
 // 테스트(vitest)가 "@/" 경로의 실제 코드를 못 찾아서 상대 경로로 가져온다
 import { usageHeaders } from "../lib/visit-source";
 
-export type { SavedSummary };
+export type { SavedDetail, SavedSummary };
 
 // 저장에 보내는 값. 확인 화면이 점검할 때 쓴 값 그대로다 (ConfirmScreen의 checkInputOf).
 export type SaveInput = { contract: ContractExtraction; weeklyHours: number | null; minor: boolean };
@@ -37,6 +37,17 @@ export const listResults = () => call<{ items: SavedSummary[] }>("/api/results")
 
 // 저장한 계약서 하나 (급여명세서 대조 화면이 어떤 계약서인지 보여 줄 때 쓴다)
 export const getResult = (id: string) => call<{ item: SavedSummary }>(`/api/results/${encodeURIComponent(id)}`);
+
+// 저장한 계약서의 계약 내용 전체 (계약 내용 고치기 화면이 채워 넣을 값). 서버는 같은 주소에서 요약과 함께 준다.
+export const getSavedDetail = (id: string) => call<{ item: SavedDetail }>(`/api/results/${encodeURIComponent(id)}`);
+
+// 저장한 계약 내용을 고친다. 결과는 보내지 않는다: 서버가 고친 내용으로 다시 판정해서 함께 바꾼다.
+export const updateResult = (id: string, input: SaveInput) =>
+  call<{ item: SavedSummary }>(`/api/results/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
 
 export const deleteResult = (id: string) =>
   call<{ deleted: true }>(`/api/results/${encodeURIComponent(id)}`, { method: "DELETE" });

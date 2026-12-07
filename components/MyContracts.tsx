@@ -58,7 +58,13 @@ export function MyContracts() {
 
   const userId = auth.status === "ready" ? auth.user?.id : undefined;
   useEffect(() => {
-    if (!userId || started.current) return;
+    if (!userId) return;
+    if (started.current) {
+      // 다른 화면에 다녀와도 이 화면의 상태는 그대로 남는다(cacheComponents). 그사이 계약 내용을 고쳤을 수 있으니
+      // (/my/:id/edit) 다시 보일 때마다 목록만 새로 불러온다. 맡겨 둔 결과 저장은 처음 한 번만 한다.
+      fetchList().then(setList);
+      return;
+    }
     started.current = true;
     (async () => {
       const note = await savePendingNote();
@@ -410,6 +416,16 @@ function SavedItem({
         <p role="alert" className="mt-2 text-body-sm text-red-700">
           {error}
         </p>
+      )}
+      {/* 저장한 값이 계약서와 다르면 사진부터 다시 올리지 않고 여기서 고친다 (/my/:id/edit). 고치면 다시 점검해서 저장한다.
+          '지우기'와 같은 무게의 글씨 버튼. 누르는 영역은 44px로 두고 카드 아래 여백과 겹친다 */}
+      {!confirming && (
+        <Link
+          href={`/my/${item.id}/edit`}
+          className="mt-1 -mb-3 inline-flex min-h-11 items-center text-body-sm text-zinc-500 underline underline-offset-2 active:text-zinc-700"
+        >
+          계약 내용 고치기
+        </Link>
       )}
     </article>
   );
