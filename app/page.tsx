@@ -23,10 +23,29 @@ const CHECKS = [
   },
 ];
 
+// 문제 구역의 수치. 지어낸 예시 대신 공개된 설문 결과만 쓰고, 카드마다 출처(기관, 응답자 수, 발표 시기)를 적는다.
+// 두 조사 모두 연령을 나누지 않았으므로 "20대"가 아니라 "알바생"으로 쓴다. 숫자를 고치면 README의 "왜 필요한가" 표도 같이 고친다.
+//   2025년 1월: 알바천국, 알바생 2,457명. 임금 관련 문제 경험 48.0%, 가장 많은 유형은 주휴수당 등 수당 지연·미지급(37.3%, 복수응답).
+//     대응하지 않은 사람이 고른 이유 중 "어떻게 대응해야 할지 몰라서" 38.5%(복수응답).
+//     https://magazine.hankyung.com/job-joy/article/202501210145d
+//   2026년 6월: 알바천국, 알바 경험 회원 1,804명. 최저시급 미달 경험 31.9%, 그중 근로계약서 미작성 49%.
+//     https://www.hankyung.com/article/202606196471g
 const PAINS = [
-  { quote: "수습, 주휴수당…\n이게 원래 이런 건지 모르겠어요", who: "계약서를 받았지만 뜻을 모를 때" },
-  { quote: "급여 앱이 계산은 해주는데,\n왜 이 금액인지는 몰라요", who: "앱 계산을 그냥 믿게 될 때" },
-  { quote: "사장님한테 뭐라고\n말해야 할지 모르겠어요", who: "이상한 걸 알아도 말 꺼내기 어려울 때" },
+  {
+    figure: "48%",
+    body: "알바생 2명 중 1명은 급여를 늦게 받거나 덜 받은 적이 있어요. 가장 흔한 건 주휴수당이었어요.",
+    source: "알바천국 설문, 2,457명, 2025년 1월 발표",
+  },
+  {
+    figure: "31.9%",
+    body: "알바생 10명 중 3명은 최저시급보다 적게 받은 적이 있어요. 그중 절반은 계약서도 쓰지 않았어요.",
+    source: "알바천국 설문, 1,804명, 2026년 6월 발표",
+  },
+  {
+    figure: "38.5%",
+    body: "급여를 늦게 받거나 덜 받고도 그냥 넘어간 알바생 10명 중 4명은 “어떻게 대응해야 할지 몰라서”라고 답했어요.",
+    source: "알바천국 설문, 2,457명, 2025년 1월 발표",
+  },
 ];
 
 const STEPS = [
@@ -120,12 +139,18 @@ export default function LandingPage() {
       {/* 문제 */}
       <section className="bg-zinc-50 py-16 md:py-24">
         <div className="mx-auto max-w-5xl px-5">
-          <SectionTitle title="알바생은 계약서를 받아도 확인할 방법이 없어요" />
+          <SectionTitle title="계약서가 법에 맞는지 혼자 확인하기 어려워요" />
+          {/*
+            카드마다 큰 숫자, 한두 문장 설명, 출처 순서로 둔다. 숫자는 상자에 넣지 않고 글자로만 크게 쓴다(DESIGN.md 6장).
+            숫자 색은 브랜드 파랑. 빨강·노랑·초록은 판정 결과에만 쓰는 색이라 통계에는 쓰지 않는다(DESIGN.md 4장).
+            출처는 설명 길이가 달라도 카드 맨 아래에 맞춘다(mt-auto).
+          */}
           <ul className="mt-8 grid gap-4 md:grid-cols-3">
             {PAINS.map((p) => (
-              <li key={p.quote} className="squircle-3xl bg-white p-6 shadow-sm ring-1 ring-zinc-200">
-                <p className="text-title3 font-semibold whitespace-pre-line">“{p.quote}”</p>
-                <p className="mt-3 text-body-sm text-zinc-500">{p.who}</p>
+              <li key={p.figure} className="flex flex-col squircle-3xl bg-white p-6 shadow-sm ring-1 ring-zinc-200">
+                <p className="text-title1 text-blue-600 tabular-nums md:text-title1-lg">{p.figure}</p>
+                <p className="mt-2 text-body text-pretty text-zinc-700">{p.body}</p>
+                <p className="mt-auto pt-4 text-caption text-zinc-500">{p.source}</p>
               </li>
             ))}
           </ul>
