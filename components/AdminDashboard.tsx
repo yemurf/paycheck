@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
+import { Download, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import type { StatsResponse } from "@/app/api/admin/stats/route";
@@ -17,6 +17,8 @@ const PERIOD_OPTIONS: { value: Period; label: string }[] = [
   { value: "today", label: "오늘" },
   { value: "7d", label: "7일" },
   { value: "30d", label: "30일" },
+  { value: "this_month", label: "이번 달" },
+  { value: "last_month", label: "지난 달" },
 ];
 const ENV_OPTIONS: { value: DataEnv; label: string }[] = [
   { value: "production", label: "실제 서비스" },
@@ -82,6 +84,21 @@ function won(usd: number | null): string {
   if (usd == null) return "-";
   const krw = usd * KRW_PER_USD;
   return `${krw > 0 && krw < 100 ? krw.toFixed(1) : num(Math.round(krw))}원`;
+}
+
+// "2026-12-07" → "12/7 (월)"
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+function dayLabel(date: string): string {
+  const day = new Date(`${date}T00:00:00Z`);
+  return `${day.getUTCMonth() + 1}/${day.getUTCDate()} (${WEEKDAYS[day.getUTCDay()]})`;
+}
+
+// 기간을 글로. 지난 달은 이미 끝난 기간이라 날짜만 적고, 그 밖에는 방금 불러온 때까지라고 적는다.
+function rangeText(data: StatsResponse): string {
+  if (data.period !== "last_month") return `${kstTime(data.since)}부터 ${kstTime(data.generatedAt)}까지 (한국 시간)`;
+  const day = (iso: string) => new Date(iso).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric" });
+  // until은 포함하지 않는 끝(다음 달 1일 0시)이라 바로 앞 순간의 날짜를 적는다
+  return `${day(data.since)}부터 ${day(new Date(Date.parse(data.until) - 1).toISOString())}까지 (한국 시간)`;
 }
 
 function kstTime(iso: string): string {
@@ -175,7 +192,7 @@ export function AdminDashboard() {
         </div>
         {result.status === "ok" && (
           <p className="mt-3 text-caption text-zinc-500" role="status">
-            {loading ? "불러오고 있어요…" : `${kstTime(result.data.since)}부터 ${kstTime(result.data.generatedAt)}까지 (한국 시간)`}
+            {loading ? "불러오고 있어요…" : rangeText(result.data)}
           </p>
         )}
       </header>
@@ -235,9 +252,13 @@ function Report({ data }: { data: StatsResponse }) {
           />
         </Card>
         <Card title={data.period === "today" ? "시간별 추이" : "날짜별 추이"}>
-          <Trend series={data.series} />
+          <Trend series={data.series} hourly={data.period === "today"} />
         </Card>
       </div>
+
+      <Card title="날짜별 기록">
+        <DailyTable data={data} />
+      </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="어디서 들어왔나요">
@@ -363,12 +384,13 @@ function Flow({ steps }: { steps: { label: string; value: number }[] }) {
   );
 }
 
-function Trend({ series }: { series: StatsResponse["series"] }) {
+function Trend({ series, hourly }: { series: StatsResponse["series"]; hourly: boolean }) {
   // 두 그래프가 같은 칸을 가리키게 고른 칸을 같이 쓴다
   const [active, setActive] = useState<number | null>(null);
-  // 가로축 글자는 다 적으면 겹쳐서 일부만 적는다: 24칸(시간)은 6시간마다, 30칸은 오늘부터 거꾸로 7일마다
-  const step = series.length > 24 ? 7 : series.length === 24 ? 6 : 1;
-  const showLabel = (i: number) => (series.length === 24 ? i % step === 0 : (series.length - 1 - i) % step === 0);
+  // 가로축 글자는 다 적으면 겹쳐서 일부만 적는다: 시간별(24칸)은 6시간마다,
+  // 날짜별은 마지막 날부터 거꾸로 7일까지는 모두, 14일까지는 이틀마다, 그보다 길면 7일마다
+  const step = hourly ? 6 : series.length > 14 ? 7 : series.length > 7 ? 2 : 1;
+  const showLabel = (i: number) => (hourly ? i % step === 0 : (series.length - 1 - i) % step === 0);
 
   return (
     <div className="space-y-6" onMouseLeave={() => setActive(null)}>
@@ -422,6 +444,103 @@ function Trend({ series }: { series: StatsResponse["series"] }) {
         );
       })}
     </div>
+  );
+}
+
+// 날짜별 기록 표의 칸. 날짜 칸은 따로 그린다
+const DAILY_COLUMNS: { label: string; pick: (d: StatsResponse["daily"][number]) => number; cost?: boolean }[] = [
+  { label: "방문", pick: (d) => d.visits },
+  { label: "계약서 읽기", pick: (d) => d.contractReads },
+  { label: "계약서 점검", pick: (d) => d.contractChecks },
+  { label: "결과 저장", pick: (d) => d.saves },
+  { label: "급여명세서 읽기", pick: (d) => d.payslipReads },
+  { label: "급여명세서 대조", pick: (d) => d.payslipChecks },
+  { label: "AI 호출", pick: (d) => d.aiCalls },
+  { label: "AI 비용", pick: (d) => d.costUsd, cost: true },
+];
+
+const EXPORTS = [
+  { kind: "daily", format: "csv", label: "날짜별 CSV" },
+  { kind: "daily", format: "json", label: "날짜별 JSON" },
+  { kind: "events", format: "csv", label: "원본 CSV" },
+  { kind: "events", format: "json", label: "원본 JSON" },
+] as const;
+
+// 날짜마다 한 줄. 매일 들어와서 보는 표라 오늘을 맨 위에 둔다 (내려받는 파일은 오래된 날부터다).
+// 칸이 많아서 좁은 화면에서는 표만 가로로 밀어 본다. 날짜 칸은 밀어도 왼쪽에 남는다.
+function DailyTable({ data }: { data: StatsResponse }) {
+  const rows = [...data.daily].reverse();
+  const cell = (value: number, cost?: boolean) => (cost ? won(value) : num(value));
+  const tone = (value: number) => (value === 0 ? "text-zinc-500" : "text-zinc-900");
+
+  return (
+    <>
+      <div role="region" aria-label="날짜별 기록 표" tabIndex={0} className="overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+        <table className="w-full border-collapse text-body-sm whitespace-nowrap tabular-nums">
+          <thead>
+            <tr className="border-b border-zinc-200 text-zinc-600">
+              <th scope="col" className="sticky left-0 bg-white py-2 pr-4 text-left font-normal">
+                날짜
+              </th>
+              {DAILY_COLUMNS.map((column) => (
+                <th key={column.label} scope="col" className="py-2 pl-4 text-right font-normal">
+                  {column.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((day) => (
+              <tr key={day.date} className="border-b border-zinc-100">
+                <th scope="row" className="sticky left-0 bg-white py-2 pr-4 text-left font-normal text-zinc-800">
+                  {dayLabel(day.date)}
+                </th>
+                {DAILY_COLUMNS.map((column) => (
+                  <td key={column.label} className={`py-2 pl-4 text-right ${tone(column.pick(day))}`}>
+                    {cell(column.pick(day), column.cost)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+          {rows.length > 1 && (
+            <tfoot>
+              <tr className="font-semibold text-zinc-900">
+                <th scope="row" className="sticky left-0 bg-white py-2 pr-4 text-left font-semibold">
+                  합계
+                </th>
+                {DAILY_COLUMNS.map((column) => (
+                  <td key={column.label} className="py-2 pl-4 text-right">
+                    {cell(
+                      rows.reduce((sum, day) => sum + column.pick(day), 0),
+                      column.cost,
+                    )}
+                  </td>
+                ))}
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-x-1">
+        <span className="mr-2 text-body-sm text-zinc-600">내려받기</span>
+        {EXPORTS.map((item) => (
+          // 파일로 내려받는 주소라 Link가 아니라 a를 쓴다. 서버가 파일 이름을 정해 준다 (app/api/admin/export)
+          <a
+            key={item.label}
+            href={`/api/admin/export?kind=${item.kind}&format=${item.format}&period=${data.period}&env=${data.env}`}
+            className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-body-sm font-semibold text-blue-700 active:bg-blue-50"
+          >
+            <Download aria-hidden className="size-4" />
+            {item.label}
+          </a>
+        ))}
+      </div>
+      <p className="mt-1 text-caption text-zinc-500">
+        지금 고른 기간과 기록 종류대로 내려받아요. 원본은 이용 기록을 한 줄씩 그대로 담은 파일이고, 누가 했는지는 들어 있지 않아요. CSV는 엑셀에서 바로 열려요.
+      </p>
+    </>
   );
 }
 
