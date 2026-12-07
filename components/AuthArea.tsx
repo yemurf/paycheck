@@ -88,9 +88,12 @@ export function AuthArea({
   const auth = useAuth();
   const align = variant === "header" ? "justify-end" : "justify-center";
 
-  // inline에서는 로그인이 필수처럼 보이지 않게 버튼 위에 한 줄 안내를 붙인다
+  // inline에서는 로그인이 필수처럼 보이지 않게 버튼 위에 안내를 붙인다.
+  // 로그인이 필요한 기능(결과 저장, 급여명세서 대조)이 있으니 "안 해도 다 된다"고 쓰지 않는다
   const hint = variant === "inline" && (
-    <p className="mb-2 text-center text-caption text-zinc-500">로그인은 선택이에요. 안 해도 모든 기능을 쓸 수 있어요.</p>
+    <p className="mb-2 text-center text-caption text-zinc-500">
+      계약서 점검은 로그인 없이 돼요. 결과 저장과 급여명세서 대조에만 로그인이 필요해요.
+    </p>
   );
 
   // 불러오는 동안은 로그인 전 화면과 같은 크기로 자리만 잡아 둔다 (화면이 덜컥 움직이지 않게)

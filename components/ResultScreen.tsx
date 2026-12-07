@@ -1,14 +1,15 @@
 "use client";
 
-import { ChevronDown, type LucideIcon } from "lucide-react";
+import { BookmarkPlus, ChevronDown, FileSearch, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import type { CheckResult, RuleResult, Status } from "@/rules";
 import { formatWon } from "@/rules/helpers";
+import { useAuth } from "./AuthArea";
 import { RULE_ICON } from "./rule-icons";
 import { CountUp } from "./CountUp";
 import { SaveCard } from "./SaveCard";
 import type { SaveInput } from "./saved-results-api";
-import { CopyMessage, Disclaimer, ScreenHeader, SecondaryButton } from "./ui";
+import { CopyMessage, Disclaimer, PrimaryButton, ScreenHeader, SecondaryButton } from "./ui";
 
 export const STATUS_STYLE: Record<Status, { label: string; badge: string; card: string; count: string }> = {
   problem: {
@@ -43,10 +44,10 @@ type Props = {
   canAddPhoto: boolean;
   onAddPhoto: () => void;
   onEdit: () => void;
-  onRestart: () => void;
-  restartLabel?: string; // 샘플 체험이면 "내 계약서로 확인하기"
-  // 아래 첫 번째 버튼. 없으면 "입력한 내용 고치기"(onEdit). 샘플 체험이면 "다른 샘플 보기"
-  firstAction?: { label: string; onClick: () => void };
+  onRestart: () => void; // 다른 계약서 확인하기. 샘플 체험이면 내 계약서 점검을 시작한다
+  // 샘플 체험 결과일 때만 준다(다른 샘플 고르러 가기). 주면 저장 카드 자리에 내 계약서 안내 카드를 띄우고,
+  // 아래에는 "다른 샘플 보기" 하나만 둔다. 샘플은 내 계약서가 아니라 고치거나 저장할 이유가 없다
+  onOtherSample?: () => void;
 };
 
 export function ResultScreen({
@@ -56,8 +57,7 @@ export function ResultScreen({
   onAddPhoto,
   onEdit,
   onRestart,
-  restartLabel = "다른 계약서 확인하기",
-  firstAction,
+  onOtherSample,
 }: Props) {
   const count = (s: Status) => result.results.filter((r) => r.status === s).length;
   const problems = count("problem");
@@ -102,16 +102,28 @@ export function ResultScreen({
         ))}
       </ul>
 
-      {saveInput && (
+      {onOtherSample ? (
         <div className="mt-8">
-          <SaveCard input={saveInput} />
+          <OwnContractCard onStart={onRestart} />
         </div>
+      ) : (
+        saveInput && (
+          <div className="mt-8">
+            <SaveCard input={saveInput} />
+          </div>
+        )
       )}
 
       <div className="mt-8 space-y-3">
-        {/* 이 화면의 주된 행동은 카드 안의 '문장 복사하기'라서, 아래 두 버튼은 같은 무게로 둔다 */}
-        <SecondaryButton onClick={firstAction?.onClick ?? onEdit}>{firstAction?.label ?? "입력한 내용 고치기"}</SecondaryButton>
-        <SecondaryButton onClick={onRestart}>{restartLabel}</SecondaryButton>
+        {onOtherSample ? (
+          <SecondaryButton onClick={onOtherSample}>다른 샘플 보기</SecondaryButton>
+        ) : (
+          <>
+            {/* 이 화면의 주된 행동은 카드 안의 '문장 복사하기'라서, 아래 두 버튼은 같은 무게로 둔다 */}
+            <SecondaryButton onClick={onEdit}>입력한 내용 고치기</SecondaryButton>
+            <SecondaryButton onClick={onRestart}>다른 계약서 확인하기</SecondaryButton>
+          </>
+        )}
       </div>
 
       {/* 이 결과를 판정한 기준 (점검 응답의 ruleset, rules/version.ts). 줄은 · 에서만 바뀌게 항목마다 묶는다.
@@ -128,6 +140,50 @@ export function ResultScreen({
         ))}
       />
     </div>
+  );
+}
+
+// 샘플 체험 결과 아래의 안내 카드. 샘플에서는 저장·급여명세서 대조(로그인 뒤 기능)가 보이지 않아서,
+// 로그인하면 무엇을 더 쓸 수 있는지(저장, 급여명세서 대조) 알리고 내 계약서 점검으로 보낸다.
+// 여기서 바로 로그인시키지 않는다: 저장한 계약서가 없으면 로그인해도 대조할 것이 없고, 점검은 로그인 없이 된다.
+// 흰 바탕에 테두리 색만 넣으면 위의 결과 카드(빨강·노랑 테두리)와 같은 종류로 읽혀서, 안내 상자처럼 연한 파랑으로 채운다.
+function OwnContractCard({ onStart }: { onStart: () => void }) {
+  const auth = useAuth();
+  const loggedIn = auth.status === "ready" && auth.user != null;
+  // 로그인해야 쓸 수 있는 기능. 아이콘은 저장 카드(SaveCard)·대조 버튼(MyContracts)과 같은 것을 쓴다
+  const features = [
+    { icon: BookmarkPlus, text: "내 계약서 점검 결과를 저장해 두고 언제든 다시 봐요" },
+    { icon: FileSearch, text: "급여명세서를 받을 때마다 시급·주휴수당·뗀 돈(세금·보험료)이 계약서대로인지 대조해요" },
+  ];
+
+  return (
+    <section className="squircle-3xl bg-blue-50 p-4">
+      <h2 className="text-headline">
+        {loggedIn ? "내 계약서는 급여명세서까지 확인해요" : "로그인하면 급여명세서까지 확인해요"}
+      </h2>
+      <ul className="mt-3 space-y-2 text-body text-zinc-700">
+        {features.map(({ icon: Icon, text }) => (
+          <li key={text} className="flex gap-2">
+            {/* 아이콘을 첫 줄 가운데에 맞춘다 (1lh = 한 줄 높이) */}
+            <span className="flex h-[1lh] shrink-0 items-center">
+              <Icon aria-hidden className="size-5 text-blue-600" />
+            </span>
+            {text}
+          </li>
+        ))}
+      </ul>
+      {/* 연한 파랑 위에서는 zinc-500이 4.3:1이라 zinc-600을 쓴다 */}
+      <p className="mt-3 text-body-sm text-zinc-600">
+        {loggedIn
+          ? "먼저 내 계약서를 점검하고 결과를 저장해 주세요."
+          : "먼저 내 계약서를 점검해 주세요. 점검은 로그인 없이 되고, 결과를 저장할 때 카카오로 로그인해요."}
+      </p>
+      <div className="mt-4">
+        <PrimaryButton size="sm" arrow onClick={onStart}>
+          내 계약서 확인하기
+        </PrimaryButton>
+      </div>
+    </section>
   );
 }
 

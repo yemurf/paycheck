@@ -191,15 +191,14 @@ function Flow({ startWithSample, canResume }: { startWithSample: boolean; canRes
         {step === "result" && result && (
           <ResultScreen
             result={result}
-            saveInput={isSample ? null : checkedInput /* 샘플 계약서는 저장할 이유가 없으니 저장 카드(카카오 로그인 안내)를 띄우지 않는다 */}
+            saveInput={isSample ? null : checkedInput /* 샘플 계약서는 저장할 이유가 없으니 저장 카드 대신 내 계약서 안내 카드를 띄운다 */}
             // 새로고침으로 이어 온 경우에는 사진이 없다(photos가 비어 있다). 그때 한 장만 더 넣으면 그 장만 분석되니 버튼을 숨긴다
             canAddPhoto={!isSample && photos.length === 1}
             onAddPhoto={() => go("upload")}
             onEdit={() => go("confirm")}
             onRestart={restart}
-            restartLabel={isSample ? "내 계약서로 확인하기" : "다른 계약서 확인하기"}
             // 샘플은 내 계약서가 아니라 고칠 이유가 없으니, 그 자리에서 다른 샘플을 고르게 한다
-            firstAction={isSample ? { label: "다른 샘플 보기", onClick: () => go("upload") } : undefined}
+            onOtherSample={isSample ? () => go("upload") : undefined}
           />
         )}
       </div>
