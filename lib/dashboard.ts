@@ -1,7 +1,8 @@
 // 운영자 대시보드 (/admin). 이용 기록(usage_events)을 읽어 화면에 보여 줄 숫자로 센다.
 // 새 표나 DB 함수를 만들지 않는다: 기간 안의 기록을 가져와 서버에서 센다 (summarize는 DB 없이 테스트한다).
 // 내보내기(/api/admin/export, lib/export.ts)도 같은 집계를 쓴다. 화면의 표와 파일의 숫자가 같아야 한다.
-// 이용 기록에는 누가 했는지가 없어서, 모든 숫자는 사람 수가 아니라 횟수다.
+// 이용 기록에는 누가 했는지가 없어서, 숫자는 사람 수가 아니라 횟수다.
+// 신규 가입만 사람 수다: 처음 로그인했을 때 한 번만 signup 줄이 남는다 (lib/members.ts).
 import { costUsd, modelKey } from "./ai-cost";
 import { countsTowardLimit, kstDayStart } from "./daily-limit";
 import { db } from "./db";
@@ -33,6 +34,7 @@ export type AiKind = "extract" | "check" | "payslip_extract";
 export type DailyRow = {
   date: string; // 한국 날짜 "2026-12-01"
   visits: number;
+  signups: number; // 처음 로그인한 사람 수
   contractReads: number; // 성공한 것만 (counts와 같은 기준)
   contractChecks: number;
   saves: number;
@@ -45,6 +47,7 @@ export type DailyRow = {
 export type Summary = {
   counts: {
     visits: number;
+    signups: number; // 처음 로그인한 사람 수 (회원 표를 만든 뒤부터 센다)
     contractReads: number; // 계약서 읽기 성공
     contractChecks: number;
     saves: number;
@@ -125,6 +128,7 @@ function emptyDaily(start: number, days: number): DailyRow[] {
   return Array.from({ length: days }, (_, i) => ({
     date: kstDate(new Date(start + i * DAY_MS)),
     visits: 0,
+    signups: 0,
     contractReads: 0,
     contractChecks: 0,
     saves: 0,
@@ -159,6 +163,7 @@ export function summarize(
 
   const counts: Summary["counts"] = {
     visits: 0,
+    signups: 0,
     contractReads: 0,
     contractChecks: 0,
     saves: 0,
@@ -191,6 +196,13 @@ export function summarize(
     const isCheck = row.kind === "check" || row.kind === "payslip_check";
     const bucket = series[Math.floor((at - start) / bucketMs)];
     const day = daily[Math.floor((at - start) / DAY_MS)];
+    if (row.kind === "signup") {
+      // 가입은 카카오에서 돌아오는 길에 남겨서 유입 경로가 없다. 횟수만 세고 넘어간다
+      counts.signups++;
+      if (day) day.signups++;
+      continue;
+    }
+
     const source = sources.get(row.source ?? "unknown") ?? { visits: 0, checks: 0 };
     sources.set(row.source ?? "unknown", source);
 

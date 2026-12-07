@@ -11,7 +11,8 @@ import { STATUS_STYLE } from "./ResultScreen";
 import { ErrorBox } from "./ui";
 
 // /admin: 운영자 대시보드. 운영자만 본다 (확인은 서버 /api/admin/stats가 한다. 이 화면에는 숫자가 들어 있지 않다).
-// 숫자는 모두 사람 수가 아니라 횟수다. 이용 기록에 누가 했는지를 남기지 않기 때문이다.
+// 숫자는 사람 수가 아니라 횟수다. 이용 기록에 누가 했는지를 남기지 않기 때문이다.
+// 신규 가입만 사람 수다: 처음 로그인했을 때 한 번만 기록이 남는다 (lib/members.ts).
 
 const PERIOD_OPTIONS: { value: Period; label: string }[] = [
   { value: "today", label: "오늘" },
@@ -227,8 +228,9 @@ function Report({ data }: { data: StatsResponse }) {
       )}
 
       <Card title="얼마나 썼나요">
-        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-7">
           <Figure label="방문" value={counts.visits} />
+          <Figure label="신규 가입" value={counts.signups} />
           <Figure label="계약서 읽기" value={counts.contractReads} note={sampleNote(counts.sampleReads)} />
           <Figure label="계약서 점검" value={counts.contractChecks} note={sampleNote(counts.sampleChecks)} />
           <Figure label="결과 저장" value={counts.saves} />
@@ -236,7 +238,7 @@ function Report({ data }: { data: StatsResponse }) {
           <Figure label="급여명세서 대조" value={counts.payslipChecks} />
         </dl>
         <p className="mt-4 text-caption text-zinc-500">
-          모두 사람 수가 아니라 횟수예요. 누가 했는지 남기지 않아서, 한 사람이 값을 고쳐 다시 점검하면 여러 번으로 세요.
+          신규 가입만 사람 수예요(처음 로그인한 사람). 나머지는 횟수예요. 누가 했는지 남기지 않아서, 한 사람이 값을 고쳐 다시 점검하면 여러 번으로 세요.
         </p>
       </Card>
 
@@ -450,6 +452,7 @@ function Trend({ series, hourly }: { series: StatsResponse["series"]; hourly: bo
 // 날짜별 기록 표의 칸. 날짜 칸은 따로 그린다
 const DAILY_COLUMNS: { label: string; pick: (d: StatsResponse["daily"][number]) => number; cost?: boolean }[] = [
   { label: "방문", pick: (d) => d.visits },
+  { label: "신규 가입", pick: (d) => d.signups },
   { label: "계약서 읽기", pick: (d) => d.contractReads },
   { label: "계약서 점검", pick: (d) => d.contractChecks },
   { label: "결과 저장", pick: (d) => d.saves },

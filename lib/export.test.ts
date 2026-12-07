@@ -6,6 +6,7 @@ import { csvCell, dailyCsv, eventsCsv, exportFilename, toCsv, weekday } from "./
 const day = (date: string, extra: Partial<DailyRow> = {}): DailyRow => ({
   date,
   visits: 0,
+  signups: 0,
   contractReads: 0,
   contractChecks: 0,
   saves: 0,
@@ -83,13 +84,13 @@ describe("내보내기: 일별 요약", () => {
 
   it("날짜마다 한 줄, 비용은 원으로 바꿔 적는다", () => {
     const csv = dailyCsv([
-      day("2026-11-30", { visits: 12, contractReads: 3, contractChecks: 4, saves: 1 }),
+      day("2026-11-30", { visits: 12, signups: 2, contractReads: 3, contractChecks: 4, saves: 1 }),
       day("2026-12-01", { visits: 5, payslipReads: 2, payslipChecks: 2, aiCalls: 7, costUsd: 0.0123 }),
     ]);
     expect(lines(csv)).toEqual([
-      "날짜,요일,방문,계약서 읽기,계약서 점검,결과 저장,급여명세서 읽기,급여명세서 대조,AI 호출,AI 비용(원)",
-      "2026-11-30,월,12,3,4,1,0,0,0,0",
-      `2026-12-01,화,5,0,0,0,2,2,7,${Math.round(0.0123 * KRW_PER_USD * 10) / 10}`,
+      "날짜,요일,방문,신규 가입,계약서 읽기,계약서 점검,결과 저장,급여명세서 읽기,급여명세서 대조,AI 호출,AI 비용(원)",
+      "2026-11-30,월,12,2,3,4,1,0,0,0,0",
+      `2026-12-01,화,5,0,0,0,0,2,2,7,${Math.round(0.0123 * KRW_PER_USD * 10) / 10}`,
       "",
     ]);
   });

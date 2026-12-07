@@ -8,7 +8,8 @@ import { SAMPLE_HEADER, SOURCE_HEADER, cleanSource } from "./visit-source";
 import type { RuleResult } from "../rules";
 
 export type UsageEvent = {
-  kind: "visit" | "extract" | "check" | "save" | "payslip_extract" | "payslip_check";
+  // signup: 처음 로그인(가입). lib/members.ts가 남긴다. 누구인지는 여기에 넣지 않는다
+  kind: "visit" | "signup" | "extract" | "check" | "save" | "payslip_extract" | "payslip_check";
   source?: string | null;
   path?: string | null;
   sample?: boolean | null;

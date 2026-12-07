@@ -1,6 +1,7 @@
 // 운영자 대시보드 내보내기 (/api/admin/export). 날짜별 기록과 원본 이용 기록을 CSV 글자로 만든다.
 // DB도 요청도 쓰지 않는 계산만 둔다 (테스트하기 쉽게).
 // 이용 기록에는 누가 했는지 알 수 있는 값이 없어서, 내보낸 파일에도 개인정보가 들어가지 않는다.
+// 회원 표(members)는 내보내지 않는다. 신규 가입은 이용 기록의 signup 줄(누구인지 없음)을 센 숫자다.
 import { KRW_PER_USD } from "./ai-cost";
 import { kstDate, type DailyRow, type DataEnv, type UsageRow } from "./dashboard";
 
@@ -39,11 +40,12 @@ export const costKrw = (usd: number) => Math.round(usd * KRW_PER_USD * 10) / 10;
 
 export function dailyCsv(daily: DailyRow[]): string {
   return toCsv([
-    ["날짜", "요일", "방문", "계약서 읽기", "계약서 점검", "결과 저장", "급여명세서 읽기", "급여명세서 대조", "AI 호출", "AI 비용(원)"],
+    ["날짜", "요일", "방문", "신규 가입", "계약서 읽기", "계약서 점검", "결과 저장", "급여명세서 읽기", "급여명세서 대조", "AI 호출", "AI 비용(원)"],
     ...daily.map((d) => [
       d.date,
       weekday(d.date),
       d.visits,
+      d.signups,
       d.contractReads,
       d.contractChecks,
       d.saves,

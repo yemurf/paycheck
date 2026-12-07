@@ -124,6 +124,7 @@ describe("운영자 대시보드: 날짜별 기록", () => {
     expect(s.daily[0]).toEqual({
       date: "2026-11-25",
       visits: 0,
+      signups: 0,
       contractReads: 0,
       contractChecks: 0,
       saves: 0,
@@ -159,8 +160,22 @@ describe("운영자 대시보드: 날짜별 기록", () => {
     expect(s.daily[6]).toMatchObject({ date: "2026-12-01", visits: 1, contractReads: 0, contractChecks: 0, saves: 0, payslipReads: 1, payslipChecks: 2 });
   });
 
+  it("처음 로그인(가입)을 날짜별로 센다. 유입 경로 줄은 만들지 않는다", () => {
+    const s = sum([
+      row("signup", "2026-11-30T03:00:00Z", { source: null, outcome: null }), // 한국 11/30
+      row("signup", "2026-12-01T01:00:00Z", { source: null, outcome: null }), // 한국 12/1
+      row("signup", "2026-12-01T02:00:00Z", { source: null, outcome: null }),
+      row("signup", "2026-11-24T14:59:59Z", { source: null, outcome: null }), // 기간 밖
+      row("visit", "2026-12-01T01:00:00Z"),
+    ]);
+    expect(s.counts.signups).toBe(3);
+    expect(s.daily.map((d) => d.signups)).toEqual([0, 0, 0, 0, 0, 1, 2]);
+    expect(s.counts.visits).toBe(1);
+    expect(s.sources).toEqual([{ source: "direct", visits: 1, checks: 0 }]);
+  });
+
   it("날짜별 합은 전체 횟수와 같다", () => {
-    const kinds = ["visit", "extract", "check", "save", "payslip_extract", "payslip_check"];
+    const kinds = ["visit", "signup", "extract", "check", "save", "payslip_extract", "payslip_check"];
     const rows = Array.from({ length: 60 }, (_, i) =>
       // 11/25 0시(한국)부터 3시간마다 하나씩
       row(kinds[i % kinds.length], new Date(Date.parse("2026-11-24T15:00:00Z") + i * 3 * 3600_000).toISOString(), {
@@ -170,6 +185,8 @@ describe("운영자 대시보드: 날짜별 기록", () => {
     const s = sum(rows);
     const total = (pick: (d: (typeof s.daily)[number]) => number) => s.daily.reduce((n, d) => n + pick(d), 0);
     expect(total((d) => d.visits)).toBe(s.counts.visits);
+    expect(total((d) => d.signups)).toBe(s.counts.signups);
+    expect(s.counts.signups).toBeGreaterThan(0);
     expect(total((d) => d.contractReads)).toBe(s.counts.contractReads);
     expect(total((d) => d.contractChecks)).toBe(s.counts.contractChecks);
     expect(total((d) => d.saves)).toBe(s.counts.saves);
