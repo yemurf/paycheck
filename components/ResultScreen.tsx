@@ -1,6 +1,6 @@
 "use client";
 
-import { BookmarkPlus, ChevronDown, FileSearch, type LucideIcon } from "lucide-react";
+import { ChevronDown, FileSearch, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import type { CheckResult, RuleResult, Status } from "@/rules";
 import { formatWon } from "@/rules/helpers";
@@ -147,43 +147,40 @@ export function ResultScreen({
   );
 }
 
-// 샘플 체험 결과 아래의 안내 카드. 샘플에서는 저장·급여명세서 대조(로그인 뒤 기능)가 보이지 않아서,
-// 로그인하면 무엇을 더 쓸 수 있는지(저장, 급여명세서 대조) 알리고 내 계약서 점검으로 보낸다.
+// 샘플 체험 결과 아래의 안내 카드. 샘플을 다 본 사람에게 다음에 할 일 하나(내 계약서 점검)를 제목과 버튼으로 말한다.
+// 저장·급여명세서 대조(로그인 뒤 기능)는 샘플에서 보이지 않아서, "점검 결과를 저장해 두면" 되는 일로 그 아래에 적는다.
+// 제목을 "로그인하면 …"으로 쓰지 않는다: 버튼은 로그인이 아니라 점검을 시작하고, 로그인은 저장할 때 한 번 나온다.
 // 여기서 바로 로그인시키지 않는다: 저장한 계약서가 없으면 로그인해도 대조할 것이 없고, 점검은 로그인 없이 된다.
 // 흰 바탕에 테두리 색만 넣으면 위의 결과 카드(빨강·노랑 테두리)와 같은 종류로 읽혀서, 안내 상자처럼 연한 파랑으로 채운다.
 function OwnContractCard({ onStart }: { onStart: () => void }) {
   const auth = useAuth();
   const loggedIn = auth.status === "ready" && auth.user != null;
-  // 로그인해야 쓸 수 있는 기능. 아이콘은 저장 카드(SaveCard)·대조 버튼(MyContracts)과 같은 것을 쓴다
-  const features = [
-    { icon: BookmarkPlus, text: "내 계약서 점검 결과를 저장해 두고 언제든 다시 봐요" },
-    { icon: FileSearch, text: "급여명세서를 받을 때마다 시급·주휴수당·뗀 돈(세금·보험료)이 계약서대로인지 대조해요" },
-  ];
 
   return (
     <section className="squircle-3xl bg-blue-50 p-4">
-      <h2 className="text-headline">
-        {loggedIn ? "내 계약서는 급여명세서까지 확인해요" : "로그인하면 급여명세서까지 확인해요"}
-      </h2>
-      <ul className="mt-3 space-y-2 text-body text-zinc-700">
-        {features.map(({ icon: Icon, text }) => (
-          <li key={text} className="flex gap-2">
-            {/* 아이콘을 첫 줄 가운데에 맞춘다 (1lh = 한 줄 높이) */}
-            <span className="flex h-[1lh] shrink-0 items-center">
-              <Icon aria-hidden className="size-5 text-blue-600" />
-            </span>
-            {text}
-          </li>
-        ))}
-      </ul>
-      {/* 연한 파랑 위에서는 zinc-500이 4.3:1이라 zinc-600을 쓴다 */}
-      <p className="mt-3 text-body-sm text-zinc-600">
-        {loggedIn
-          ? "먼저 내 계약서를 점검하고 결과를 저장해 주세요."
-          : "먼저 내 계약서를 점검해 주세요. 점검은 로그인 없이 되고, 결과를 저장할 때 카카오로 로그인해요."}
+      <h2 className="text-headline">이제 내 계약서를 확인해 보세요</h2>
+      <p className="mt-1 text-body text-zinc-700">
+        지금 본 것은 샘플 계약서의 결과예요. 내 계약서 사진을 올리면 같은 항목을 점검해 드려요.
       </p>
+      <p className="mt-4 text-body-sm font-semibold text-zinc-700">점검 결과를 저장해 두면</p>
+      {/* 아이콘은 버튼에만 둔다. 목록은 점으로만 구분한다 */}
+      <ul className="mt-2 list-disc space-y-1 pl-5 text-body-sm text-zinc-700 marker:text-zinc-400">
+        <li>결과를 언제든 다시 봐요</li>
+        <li>
+          {/* 괄호 안에서 줄이 바뀌지 않게 묶는다 */}
+          급여명세서를 받을 때마다 시급·주휴수당·<span className="whitespace-nowrap">뗀 돈(세금·보험료)이</span> 계약서대로인지
+          대조해요
+        </li>
+      </ul>
+      {/* 로그인은 저장할 때만 필요하다는 것. 이미 로그인했으면 할 말이 없다. 연한 파랑 위에서는 zinc-500이 4.3:1이라 zinc-600을 쓴다 */}
+      {!loggedIn && (
+        <p className="mt-3 text-body-sm text-zinc-600">점검은 로그인 없이 되고, 저장할 때만 카카오로 로그인해요.</p>
+      )}
       <div className="mt-4">
-        <PrimaryButton size="sm" arrow onClick={onStart}>
+        {/* 화살표 대신 문서 돋보기 아이콘을 글자 앞에 둔다(/my의 급여명세서 확인 버튼과 같은 아이콘). 마우스를 올리면 떠오른다(lift).
+            버튼의 gap-1(4px)에 4px를 더해 아이콘과 글자 사이를 8px로 맞춘다 */}
+        <PrimaryButton size="sm" lift onClick={onStart}>
+          <FileSearch aria-hidden className="mr-1 size-4 shrink-0" />
           내 계약서 확인하기
         </PrimaryButton>
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check } from "lucide-react";
+import { Check, FileSearch } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AuthArea, KakaoLoginButton, LoginNotice, useAuth } from "./AuthArea";
@@ -386,14 +386,15 @@ function SavedItem({
           </div>
         </div>
       ) : (
-        // 이 계약서를 기준으로 급여명세서를 대조한다 (/my/:id/payslip). 이 화면의 주된 행동이라 카드마다 파란 버튼(44px, 화살표)
+        // 이 계약서를 기준으로 급여명세서를 대조한다 (/my/:id/payslip). 이 화면의 주된 행동이라 카드마다 파란 버튼(44px).
+        // 화살표 대신 문서 돋보기 아이콘을 글자 앞에 둔다(서류를 살펴본다는 뜻)
         <Link
           data-press
           href={`/my/${item.id}/payslip`}
-          className="mt-4 flex min-h-11 w-full items-center justify-center gap-1 rounded-xl bg-blue-600 px-4 text-body-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition active:scale-[0.98] active:bg-blue-700"
+          className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-body-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition active:scale-[0.98] active:bg-blue-700"
         >
+          <FileSearch aria-hidden className="size-4 shrink-0" />
           급여명세서 확인하기
-          <ArrowRight aria-hidden className="size-4 shrink-0" />
         </Link>
       )}
 

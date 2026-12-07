@@ -14,18 +14,20 @@ const BUTTON_SIZE = {
 };
 
 // arrow: 다음 단계로 넘어가는 버튼. 마우스를 올리면 살짝 떠오르고 화살표가 앞으로 나간다(터치 기기에서는 hover가 없다)
+// lift: 화살표 없이 떠오르기만 한다(글자 앞에 아이콘을 둔 버튼)
 export function PrimaryButton({
   className = "",
   size = "md",
   arrow = false,
+  lift = false,
   children,
   ...props
-}: ButtonProps & { arrow?: boolean }) {
+}: ButtonProps & { arrow?: boolean; lift?: boolean }) {
   return (
     <button
       data-press
       className={`group flex w-full items-center justify-center gap-1 bg-blue-600 text-center text-white shadow-sm shadow-blue-600/20 transition duration-200 ease-out active:scale-[0.98] active:bg-blue-700 disabled:bg-zinc-200 disabled:text-zinc-400 disabled:shadow-none disabled:active:scale-100 ${BUTTON_SIZE[size]} ${
-        arrow ? "enabled:hover:-translate-y-0.5 enabled:hover:bg-blue-700 enabled:hover:shadow-lg enabled:hover:shadow-blue-600/30" : ""
+        arrow || lift ? "enabled:hover:-translate-y-0.5 enabled:hover:bg-blue-700 enabled:hover:shadow-lg enabled:hover:shadow-blue-600/30" : ""
       } ${className}`}
       {...props}
     >
