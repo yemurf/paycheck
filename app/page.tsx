@@ -35,12 +35,13 @@ const STEPS = [
   { title: "결과와 요청 문장", body: "기준과 다른 조항, 근거 조문, 쉬운 설명과 사장님께 보낼 문장까지 받아요." },
 ];
 
-// 히어로 설명의 줄바꿈 자리. 글 폭이 385px 이상이면 세 줄, 그보다 좁으면 네 줄로 끊는다.
-// 세 줄: 큰 폰~작은 태블릿(430~767px, 한 단)과 PC(1024px 이상, 두 단).
-// 네 줄: 보통 폰(360~429px)과 태블릿 세로(768~1023px, 두 단이라 글 폭이 좁다).
-// 360px보다 좁은 폰에서는 네 줄로도 안 들어가서 끊지 않고 자연스럽게 흐르게 둔다.
-const HERO_BR_WIDE = "hidden min-[430px]:max-md:block lg:block";
-const HERO_BR_NARROW = "hidden min-[360px]:max-[429px]:block md:max-lg:block";
+// 히어로 설명의 줄바꿈 자리. 글 폭이 480px 이상이면 두 줄, 그보다 좁으면 세 줄로 끊는다.
+// 두 줄: 큰 폰~작은 태블릿(520~767px, 한 단)과 PC(1024px 이상, 두 단).
+// 세 줄: 보통 폰(375~519px)과 태블릿 세로(768~1023px, 두 단이라 글 폭이 좁다).
+// 375px보다 좁은 폰에서는 첫 줄이 빠듯해서 끊지 않고 자연스럽게 흐르게 둔다.
+const HERO_BR_WIDE = "hidden min-[520px]:max-md:block lg:block";
+// max-[520px]는 520px 미만이라는 뜻이라(Tailwind의 max-*는 그 값을 포함하지 않는다) 두 줄 기준과 빈틈 없이 이어진다.
+const HERO_BR_NARROW = "hidden min-[375px]:max-[520px]:block md:max-lg:block";
 
 // 오늘이 속한 해의 최저시급 안내. 하루 단위로 다시 만들어서, 해가 바뀌면 다시 배포하지 않아도 새해 금액이 나온다.
 async function MinWageNotice() {
@@ -77,18 +78,29 @@ export default function LandingPage() {
               <span className="text-blue-600">30초만 확인하세요</span>
             </h1>
             {/*
+              헤더의 카카오 로그인이 무엇에 쓰이는지 첫 화면에서 알린다. 제목 바로 아래 첫 줄로 둔다.
+              본문(text-lead 18px)보다 한 단계 큰 text-title2(20px)를 쓰되, 굵기는 핵심 말만 남기고 400으로 낮춘다.
+              버튼 아래 작은 회색 글씨로 뒀을 때는 눈에 안 들어왔다. 핵심 말만 굵게 쓰고, 아이콘은 붙이지 않는다.
+              로그인은 선택이라 버튼으로 만들지 않는다.
+              한 줄에 안 들어가면 '저장하면' 뒤에서만 줄이 바뀐다.
+              간격: 제목과는 24px, 아래 본문과는 32px. 본문과 12px만 띄웠을 때는 줄 사이(약 29px)와 비슷해 보여 한 덩어리로 읽혔다.
+              본문 줄 사이의 두 배쯤 띄워서(줄 간격 1 : 묶음 간격 2) 따로 읽히게 한다.
+            */}
+            <p className="mt-6 text-title2 font-normal text-zinc-600">
+              <span className="whitespace-nowrap">로그인하고 결과를 저장하면</span>{" "}
+              <strong className="font-semibold whitespace-nowrap text-zinc-900">급여명세서도 대조해 드려요.</strong>
+            </p>
+            {/*
               문장 끝과 쉼표에서 줄이 바뀌게 한다.
               최저시급 안내는 해마다 글자가 달라서 직접 끊지 않고 두 줄 길이를 비슷하게 맞춘다(text-balance).
-              서비스 설명은 글 폭에 따라 세 줄(HERO_BR_WIDE) 또는 네 줄(HERO_BR_NARROW)로 끊는다.
+              서비스 설명은 글 폭에 따라 두 줄(HERO_BR_WIDE) 또는 세 줄(HERO_BR_NARROW)로 끊는다.
             */}
-            <p className="mt-4 text-lead text-zinc-600">
+            <p className="mt-8 text-lead text-zinc-600">
               <span className="block text-balance">
                 <MinWageNotice />
               </span>
               <span className="block">
-                계약서 사진 한 장이면 최저임금, 수습 감액, <br className={HERO_BR_NARROW} />
-                주휴수당, <br className={HERO_BR_WIDE} />
-                휴게시간, 필수 항목이 법 기준에 <br className={HERO_BR_NARROW} />
+                계약서 사진 한 장이면 필수 항목이 법 기준에 <br className={HERO_BR_NARROW} />
                 맞는지 알려드리고, <br className={HERO_BR_WIDE} />
                 다른 곳이 있으면 <br className={HERO_BR_NARROW} />
                 사장님께 보낼 문장도 써 드려요.
@@ -174,6 +186,23 @@ export default function LandingPage() {
               </li>
             ))}
           </ol>
+          {/*
+            점검 다음에 이어지는 급여명세서 대조 안내. 단계가 아니라서 목록 밖에 한 줄 전체로 둔다.
+            버튼은 넣지 않는다: 저장한 계약서가 없으면 로그인해도 대조할 것이 없고, 점검은 로그인 없이 된다.
+            문구와 모양은 샘플 결과의 안내 카드(ResultScreen의 OwnContractCard)에 맞춘다: 단계 카드(흰색)와 구별되게 연한 파랑,
+            이 위의 보조 글씨는 zinc-600(zinc-500은 대비 4.3:1).
+          */}
+          <div className="mt-4 squircle-3xl bg-blue-50 p-6">
+            <h3 className="text-title3">저장해 두면 급여명세서도 확인해요</h3>
+            <p className="mt-2 text-body-sm text-pretty text-zinc-700">
+              {/* 좁은 폰에서 닫는 괄호 뒤에서 줄이 바뀌어 '까지'만 다음 줄로 떨어지지 않게 묶는다 */}
+              점검 결과를 로그인하고 저장하면, 급여명세서를 받을 때마다 시급·주휴수당·
+              <span className="whitespace-nowrap">뗀 돈(세금·보험료)까지</span> 계약서대로 받았는지 대조해 드려요.
+            </p>
+            <p className="mt-2 text-body-sm text-pretty text-zinc-600">
+              점검은 로그인 없이 하고, 저장할 때만 카카오로 로그인해요. 명세서 사진과 대조 결과는 저장하지 않아요.
+            </p>
+          </div>
         </div>
       </section>
 
@@ -201,7 +230,7 @@ export default function LandingPage() {
             <div>
               <h3 className="text-title3">사진은 남기지 않아요</h3>
               <p className="mt-2 text-body-sm text-zinc-300">
-                로그인 없이 쓸 수 있고, 사진은 저장하지 않아요. 결과는 로그인하고 직접 저장할 때만 서버에 남고, 언제든 지울 수
+                계약서 점검은 로그인 없이 쓸 수 있고, 사진은 저장하지 않아요. 결과는 로그인하고 직접 저장할 때만 서버에 남고, 언제든 지울 수
                 있어요. {/* 넓은 화면(1024px 이상)에서만 문장 끝에서 줄을 바꾼다. 그보다 좁으면 앞 문장이 한 줄에 안 들어가 '있어요.'만 따로 떨어진다 */}
                 <br className="hidden lg:block" />
                 주민등록번호, 계좌번호, 주소, 연락처, 서명, 사업주 정보는 올리기 전에 직접 가려요.{" "}
