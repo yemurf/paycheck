@@ -39,6 +39,20 @@ type Contract = { status: "loading" } | { status: "ok"; item: SavedSummary } | {
 
 const WAGE_TYPE: Record<string, string> = { hourly: "시급", daily: "일급", monthly: "월급", other: "급여" };
 
+// 계약서를 불러오는 동안의 화면. 곧 나올 첫 화면(사진 올리기)과 제목을 같게 둔다.
+// 제목이 다르면("급여명세서 대조" → "급여명세서 사진 올리기") 다른 화면이 잠깐 떴다가 넘어가는 것처럼 보인다.
+// 주소의 id를 읽는 동안(app/my/[id]/payslip/page.tsx의 Suspense)에도 같은 화면을 쓴다.
+export function PayslipLoading() {
+  return (
+    <>
+      <ScreenHeader title={`${PAYSLIP_DOC.name} 사진 올리기`} backHref="/my" />
+      <p role="status" className="py-12 text-center text-body-sm text-zinc-500">
+        불러오고 있어요…
+      </p>
+    </>
+  );
+}
+
 // /my/:id/payslip: 저장한 계약서를 기준으로 급여명세서를 대조한다.
 // 계약서 점검과 같은 순서다: 사진 올리기 → 읽은 값 확인 → 결과. 명세서 값과 결과는 서버에 저장하지 않는다.
 // 새로고침해도 이어 볼 수 있게 읽은 값과 결과(글자만)를 이 탭에 맡겨 둔다. 사진을 다시 올려 AI가 또 읽는 일을 줄인다.
@@ -59,16 +73,7 @@ export function PayslipFlow({ contractId }: { contractId: string }) {
     };
   }, [userId, contractId]);
 
-  if (auth.status === "loading" || (userId && contract.status === "loading")) {
-    return (
-      <>
-        <ScreenHeader title="급여명세서 대조" backHref="/my" />
-        <p role="status" className="py-12 text-center text-body-sm text-zinc-500">
-          불러오고 있어요…
-        </p>
-      </>
-    );
-  }
+  if (auth.status === "loading" || (userId && contract.status === "loading")) return <PayslipLoading />;
 
   if (!userId) {
     return (
@@ -117,7 +122,11 @@ function Steps({ contractId, item }: { contractId: string; item: SavedSummary })
   const [payslip, setPayslip] = useState<PayslipExtraction | null>(saved?.payslip ?? null);
   const [result, setResult] = useState<PayslipCheckResult | null>(saved?.result ?? null);
 
+  // 처음 뜰 때는 불러오는 화면에서 제자리에서 이어지게 하고, 단계를 옮길 때부터 화면이 올라오는 움직임을 넣는다.
+  const [moved, setMoved] = useState(false);
+
   function go(next: Step) {
+    setMoved(true);
     setStep(next);
     window.scrollTo(0, 0);
   }
@@ -143,7 +152,7 @@ function Steps({ contractId, item }: { contractId: string; item: SavedSummary })
   );
 
   return (
-    <div key={step} className="flex flex-1 animate-screen-in flex-col">
+    <div key={step} className={`flex flex-1 flex-col ${moved ? "animate-screen-in" : ""}`}>
       {step === "upload" && (
         <UploadScreen
           photos={photos}

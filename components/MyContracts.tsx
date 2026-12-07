@@ -1,10 +1,10 @@
 "use client";
 
-import { Check, FileSearch } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { formatWon } from "@/rules/helpers";
 import { AuthArea, KakaoLoginButton, LoginNotice, useAuth } from "./AuthArea";
+import { matchTerms } from "./match-terms";
 import {
   clearPendingSave,
   deleteResult,
@@ -40,7 +40,13 @@ async function fetchList(): Promise<ListState> {
     : { status: "error", message: res.message, preparing: res.status === 503 };
 }
 
-// /my: 로그인한 사용자가 저장한 계약서 목록.
+// 저장해 두는 이유. 목록 위와 빈 화면에서 같은 말을 한다.
+// 문장 중간에서 줄이 바뀌지 않게 문장마다 줄을 나누고, 한 문장이 두 줄이 되면 길이를 비슷하게 맞춘다(text-balance).
+const WHY_LIST = ["급여명세서를 받으면 계약서대로 받았는지 확인해요.", "덜 받은 돈이 있으면 얼마인지 알려줘요."];
+// 빈 화면 안내는 가운데 정렬이라, 의미 단위(묶음) 사이에서만 줄이 바뀌게 한다.
+const WHY_EMPTY = ["계약서를 점검하고 저장해 두면,", "급여명세서를 받을 때마다", "계약서대로 받았는지 확인할 수 있어요."];
+
+// /my: 로그인한 사용자가 저장한 계약서 목록. 계약서마다 급여명세서를 무엇과 대조하는지 보여주고, 대조를 여기서 시작한다.
 // 결과 화면에서 로그인 전에 저장을 누르면, 맡겨 둔 값(pc_pending_save)을 여기서 저장한다.
 // 저장에 실패하면 맡겨 둔 값을 남겨 두고 "다시 저장하기"를 보여준다 (다시 분석하지 않아도 되게).
 export function MyContracts() {
@@ -122,15 +128,24 @@ export function MyContracts() {
             ) : list.status === "error" ? (
               <Empty text={list.message} tone={list.preparing ? "muted" : "error"} />
             ) : list.items.length === 0 ? (
-              <Empty text="저장한 계약서가 없어요" />
+              <Empty text="저장한 계약서가 없어요" hint={WHY_EMPTY} />
             ) : (
-              <ul className="space-y-4">
-                {list.items.map((item) => (
-                  <li key={item.id}>
-                    <SavedItem item={item} onDelete={() => remove(item.id)} />
-                  </li>
-                ))}
-              </ul>
+              <>
+                <p className="mb-4 text-body text-zinc-700">
+                  {WHY_LIST.map((sentence) => (
+                    <span key={sentence} className="block text-balance">
+                      {sentence}
+                    </span>
+                  ))}
+                </p>
+                <ul className="space-y-4">
+                  {list.items.map((item) => (
+                    <li key={item.id}>
+                      <SavedItem item={item} onDelete={() => remove(item.id)} />
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
           </>
         )}
@@ -227,12 +242,23 @@ function Loading() {
 }
 
 // 목록이 비었거나 불러오지 못했을 때. 저장 기능 준비 중(503)은 겁주지 않게 회색으로.
-function Empty({ text, tone = "muted" }: { text: string; tone?: "muted" | "error" }) {
+// hint: 저장한 계약서가 없을 때, 저장해 두면 무엇을 할 수 있는지. 묶음 사이에서만 줄이 바뀐다.
+function Empty({ text, hint, tone = "muted" }: { text: string; hint?: string[]; tone?: "muted" | "error" }) {
   return (
     <div className="flex flex-col items-center py-12 text-center">
       <p role={tone === "error" ? "alert" : undefined} className={`text-body ${tone === "error" ? "text-red-700" : "text-zinc-600"}`}>
         {text}
       </p>
+      {hint && (
+        <p className="mt-2 text-body-sm text-zinc-500">
+          {hint.map((chunk, i) => (
+            <span key={chunk}>
+              {i > 0 && " "}
+              <span className="whitespace-nowrap">{chunk}</span>
+            </span>
+          ))}
+        </p>
+      )}
       <Link
         data-press
         href="/check"
@@ -243,8 +269,6 @@ function Empty({ text, tone = "muted" }: { text: string; tone?: "muted" | "error
     </div>
   );
 }
-
-const WAGE_TYPE: Record<string, string> = { hourly: "시급", daily: "일급", monthly: "월급", other: "급여" };
 
 const dot = (iso: string | null) => (iso ? iso.replaceAll("-", ".") : null);
 
@@ -286,54 +310,51 @@ function SavedItem({
     }
   }
 
-  const wage =
-    item.wage.amount != null
-      ? `${WAGE_TYPE[item.wage.type ?? "other"] ?? "급여"} ${formatWon(item.wage.amount)}`
-      : "금액 모름";
+  const terms = matchTerms(item);
 
   return (
     <article className="squircle-3xl bg-white p-4 ring-1 ring-zinc-200">
       <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h2 className="truncate text-headline">{item.workplace ?? "근무 장소 모름"}</h2>
-          <p className="mt-1 text-caption text-zinc-500">{checkedOn(item.createdAt)} 점검</p>
-        </div>
+        <h2 className="min-w-0 truncate text-headline">{item.workplace ?? "근무 장소 모름"}</h2>
         {!confirming && (
+          // 누르는 영역은 44px로 두고, 제목 줄 높이를 넘지 않게 위아래로 겹친다
           <button
             type="button"
             onClick={() => setConfirming(true)}
-            className="-my-2 -mr-2 inline-flex min-h-11 shrink-0 items-center px-2 text-body-sm text-zinc-500 underline underline-offset-2 active:text-zinc-700"
+            className="-my-3 -mr-2 inline-flex min-h-11 shrink-0 items-center px-2 text-body-sm text-zinc-500 underline underline-offset-2 active:text-zinc-700"
           >
             지우기
           </button>
         )}
       </div>
-
-      <dl className="mt-3 space-y-1 text-body-sm">
-        <div className="flex gap-2">
-          <dt className="w-14 shrink-0 text-zinc-500">급여</dt>
-          <dd className="font-semibold text-zinc-900 tabular-nums">{wage}</dd>
-        </div>
-        <div className="flex gap-2">
-          <dt className="w-14 shrink-0 text-zinc-500">계약기간</dt>
-          <dd className="text-zinc-900 tabular-nums">{periodText(item.period)}</dd>
-        </div>
-      </dl>
-
-      {/* 결과 요약: 줄은 · 에서만 바뀌게 항목마다 묶는다 */}
-      <p className="mt-3 text-body-sm text-zinc-600">
-        {COUNTS.map((c, i) => {
-          const n = item.counts[c.key];
-          return (
-            <span key={c.key}>
-              {i > 0 && " · "}
-              <span className="whitespace-nowrap">
-                {c.label} <strong className={`tabular-nums ${n > 0 ? c.tone : "text-zinc-500"}`}>{n}</strong>
-              </span>
-            </span>
-          );
-        })}
+      {/* 날짜 줄은 '지우기' 옆이 아니라 카드 폭 전체를 쓴다(좁은 화면에서도 한 줄에 들어가게). 줄이 바뀌더라도 · 에서만 */}
+      <p className="mt-1 text-caption text-zinc-500">
+        <span className="whitespace-nowrap">{checkedOn(item.createdAt)} 점검</span>
+        {" · "}
+        <span className="whitespace-nowrap tabular-nums">{periodText(item.period)}</span>
       </p>
+
+      {/* 급여명세서를 무엇과 대조하는지(components/match-terms.ts). 카드(24px, 안쪽 16px) 안의 상자라 동심원 규칙대로 8px */}
+      <section className="mt-3 rounded-lg bg-zinc-50 p-3">
+        <h3 className="text-body-sm font-semibold text-zinc-700">{terms.title}</h3>
+        <dl className="mt-2 space-y-1 text-body-sm">
+          {terms.rows.map((row) => (
+            <div key={row.label} className="flex gap-2">
+              <dt className="w-20 shrink-0 text-zinc-500">{row.label}</dt>
+              <dd className="font-semibold text-zinc-900 tabular-nums">{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+        {terms.notes.length > 0 && (
+          <p className="mt-2 text-body-sm text-zinc-700">
+            {terms.notes.map((sentence) => (
+              <span key={sentence} className="block text-balance">
+                {sentence}
+              </span>
+            ))}
+          </p>
+        )}
+      </section>
 
       {confirming ? (
         // 카드(24px, 안쪽 16px) 안의 상자라 동심원 규칙대로 8px
@@ -359,16 +380,32 @@ function SavedItem({
           </div>
         </div>
       ) : (
-        // 이 계약서를 기준으로 급여명세서를 대조한다 (/my/:id/payslip). 카드 안 버튼이라 44px, 연한 파랑
+        // 이 계약서를 기준으로 급여명세서를 대조한다 (/my/:id/payslip). 이 화면의 주된 행동이라 카드마다 파란 버튼(44px, 화살표)
         <Link
           data-press
           href={`/my/${item.id}/payslip`}
-          className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-50 [--press-color:rgb(36_87_197/0.16)] px-3 text-body-sm font-semibold text-blue-700 transition active:scale-[0.98] active:bg-blue-100"
+          className="mt-4 flex min-h-11 w-full items-center justify-center gap-1 rounded-xl bg-blue-600 px-4 text-body-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition active:scale-[0.98] active:bg-blue-700"
         >
-          <FileSearch aria-hidden className="size-4" />
-          급여명세서 대조하기
+          급여명세서 확인하기
+          <ArrowRight aria-hidden className="size-4 shrink-0" />
         </Link>
       )}
+
+      {/* 계약서 점검 결과. 이름을 윗줄에 따로 두어 개수 세 개가 좁은 화면에서도 한 줄에 들어가게 한다. 줄이 바뀌더라도 · 에서만 */}
+      <p className="mt-4 text-caption text-zinc-500">계약서 점검 결과</p>
+      <p className="mt-1 text-body-sm text-zinc-600">
+        {COUNTS.map((c, i) => {
+          const n = item.counts[c.key];
+          return (
+            <span key={c.key}>
+              {i > 0 && " · "}
+              <span className="whitespace-nowrap">
+                {c.label} <strong className={`tabular-nums ${n > 0 ? c.tone : "text-zinc-500"}`}>{n}</strong>
+              </span>
+            </span>
+          );
+        })}
+      </p>
       {error && (
         <p role="alert" className="mt-2 text-body-sm text-red-700">
           {error}
