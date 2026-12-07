@@ -30,8 +30,8 @@ const CHECK_STEPS = [
 
 export type ConfirmState = {
   contract: ContractExtraction;
-  weeklyHours: string; // 스케줄 근무일 때만 입력
-  wageConfirmed: boolean; // 시급은 값이 있어도 항상 확인받는다 (F4)
+  weeklyHours: string; // 스케줄 근무이거나 근무 요일을 모를 때만 입력
+  wageConfirmed: boolean; // 급여 금액은 값이 있어도 항상 확인받는다 (F4)
   // 근무 시작일에 만 18세 미만인지. 미리 고르지 않는다: "18세 이상"을 기본값으로 두면 청소년이 그냥 넘어가 경고를 못 받는다
   minor: boolean | null;
 };
@@ -67,12 +67,15 @@ type Props = {
   text?: ConfirmText;
 };
 
+// 주 근로시간을 직접 입력받는 경우: 스케줄 근무이거나, 근무 요일과 시간이 하나도 없을 때.
+// 서버도 같은 경우에만 입력한 값을 쓴다 (rules/index.ts).
+const asksWeeklyHours = (c: ContractExtraction) => c.schedule_fixed === false || c.schedule.length === 0;
+
 // 점검(와 저장)에 보내는 값. 요일·시간이 정해진 근무면 주 근로시간은 서버가 일정으로 계산하니 null.
 export function checkInputOf(state: ConfirmState): SaveInput {
-  const fixed = state.contract.schedule_fixed !== false;
   return {
     contract: state.contract,
-    weeklyHours: fixed ? null : toNumber(state.weeklyHours),
+    weeklyHours: asksWeeklyHours(state.contract) ? toNumber(state.weeklyHours) : null,
     minor: state.minor === true,
   };
 }
@@ -85,8 +88,8 @@ type CardKey = "wage" | "schedule" | "period" | "probation" | "holidayPay" | "le
 const CARD_KEYS: CardKey[] = ["wage", "schedule", "period", "probation", "holidayPay", "leave"];
 // 카드마다 보는 필드 경로. 카드의 '완료'를 누르면 이 경로에 붙은 "잘 안 보였어요" 표시를 지운다.
 const CARD_PATHS: Record<CardKey, string[]> = {
-  wage: ["wage.amount", "wage.type"],
-  schedule: ["schedule"],
+  wage: ["wage.amount", "wage.type", "wage.other_pay", "wage.overtime_included"],
+  schedule: ["schedule", "daily_work_hours"],
   period: ["contract_period"],
   probation: ["probation"],
   holidayPay: ["wage.weekly_holiday_pay"],
@@ -99,9 +102,16 @@ const under = (field: string, path: string) =>
 const WAGE_TYPE: Record<string, string> = { hourly: "시급", daily: "일급", monthly: "월급", other: "기타" };
 const HOLIDAY_PAY: Record<string, string> = {
   separate: "따로 준다고 적혀 있어요",
-  included: "시급에 포함이라고 적혀 있어요",
+  included: "에 포함이라고 적혀 있어요", // 앞에 급여 형태(시급, 월급, 일급)를 붙인다
   none: "없다고 적혀 있어요",
 };
+const WAGE_PLACEHOLDER: Record<string, string> = { hourly: "예: 10320", daily: "예: 90000", monthly: "예: 2200000" };
+// 월급·일급은 시간당 금액으로 바꿔서 점검한다. 그때 필요한 두 가지를 더 묻는다 (rules/wage-basis.ts).
+const isConverted = (type: ContractExtraction["wage"]["type"]) => type === "monthly" || type === "daily";
+
+// 예 / 아니요 / 모름 세 가지를 고르는 칸의 값
+const triValue = (v: boolean | null | undefined) => (v == null ? "" : v ? "yes" : "no");
+const fromTri = (v: string) => (v === "" ? null : v === "yes");
 
 // 입력 칸은 16px(iOS 자동 확대 방지), 높이 44px 이상. 안쪽 여백과 폭은 쓰는 곳마다 정한다(같은 속성 클래스가 겹치지 않게)
 const inputBase =
@@ -153,6 +163,9 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
   const evidence = (path: string) => c.evidence.find((e) => under(e.field, path))?.quote;
 
   const fixed = c.schedule_fixed !== false;
+  const converted = isConverted(c.wage.type);
+  const daily = c.wage.type === "daily";
+  const wageLabel = c.wage.type && c.wage.type !== "other" ? WAGE_TYPE[c.wage.type] : "급여";
   const BLURRY = "잘 안 보였어요. 계약서와 같은지 확인해 주세요.";
 
   // 카드마다 확인이 필요한 이유 (없으면 null)
@@ -162,12 +175,16 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
         ? "금액을 못 찾았어요. 계약서를 보고 입력해 주세요."
         : c.wage.type == null
           ? "시급인지 월급인지 못 찾았어요. 급여 형태를 골라야 금액을 점검할 수 있어요."
-          : isLow("wage.amount") || isLow("wage.type")
-          ? BLURRY
-          : null,
+          : converted && (c.wage.other_pay == null || c.wage.overtime_included == null)
+            ? `${WAGE_TYPE[c.wage.type]}은 시간당 금액으로 바꿔서 점검해요. 따로 받는 수당이 있는지, 연장근로수당이 포함된 금액인지 골라 주세요.`
+            : isLow("wage.amount") || isLow("wage.type") || isLow("wage.other_pay") || isLow("wage.overtime_included")
+              ? BLURRY
+              : null,
     schedule: fixed
       ? c.schedule.length === 0
-        ? "근무 요일과 시간을 못 찾았어요. 계약서에 있다면 추가해 주세요."
+        ? state.weeklyHours !== "" || (daily && c.daily_work_hours != null)
+          ? null
+          : "근무 요일과 시간을 못 찾았어요. 계약서에 있다면 추가해 주세요."
         : isLow("schedule")
           ? BLURRY
           : null
@@ -199,7 +216,10 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
       new Set(
         CARD_KEYS.filter(
           (k) =>
-            (k === "wage" && (c.wage.amount == null || c.wage.type == null)) ||
+            (k === "wage" &&
+              (c.wage.amount == null ||
+                c.wage.type == null ||
+                (converted && (c.wage.other_pay == null || c.wage.overtime_included == null)))) ||
             (k === "schedule" && (!fixed || c.schedule.length === 0)) ||
             (k === "period" && attention.period != null && c.contract_period.start == null) ||
             (k === "probation" && attention.probation != null && !isLow("probation")),
@@ -243,6 +263,28 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
     set({ schedule });
   }
 
+  // 요일별 일정이 없을 때 근무 일정 카드에 보여 줄 한 줄: "하루 8시간 · 주 40시간"
+  const hoursSummary =
+    [
+      daily && c.daily_work_hours != null ? `하루 ${c.daily_work_hours}시간` : null,
+      state.weeklyHours !== "" ? `주 ${state.weeklyHours}시간` : null,
+    ]
+      .filter(Boolean)
+      .join(" · ") || null;
+
+  // 일급은 하루 근로시간으로 나눠 시간당 금액을 구한다. 요일별 일정이 없을 때만 직접 묻는다.
+  const dailyHoursInput = daily && (
+    <Labeled label="하루에 몇 시간 일하나요? (휴게시간 제외)">
+      <input
+        className={inputClass}
+        inputMode="decimal"
+        placeholder="예: 8"
+        value={c.daily_work_hours ?? ""}
+        onChange={(e) => set({ daily_work_hours: toNumber(e.target.value) })}
+      />
+    </Labeled>
+  );
+
   const cards: Record<CardKey, ReactNode> = {
     wage: (
       <ReviewCard
@@ -261,6 +303,12 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
                 {c.wage.type ? WAGE_TYPE[c.wage.type] : "급여"}
               </span>
               {formatWon(c.wage.amount)}
+              {converted && (
+                <span className="mt-1 block text-body-sm text-zinc-500">
+                  따로 받는 수당 {c.wage.other_pay == null ? "모름" : c.wage.other_pay ? "있음" : "없음"} · 연장근로수당{" "}
+                  {c.wage.overtime_included == null ? "모름" : c.wage.overtime_included ? "포함" : "포함 안 됨"}
+                </span>
+              )}
             </>
           )
         }
@@ -285,11 +333,40 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
               <input
                 className={inputClass}
                 inputMode="numeric"
-                placeholder="예: 10320"
+                placeholder={WAGE_PLACEHOLDER[c.wage.type ?? ""] ?? "예: 10320"}
                 value={c.wage.amount ?? ""}
                 onChange={(e) => set({ wage: { ...c.wage, amount: toNumber(e.target.value) } })}
               />
             </Labeled>
+            {converted && (
+              <>
+                <Labeled label="식대·교통비·상여금 같은 수당을 따로 받나요?">
+                  <select
+                    className={inputClass}
+                    value={triValue(c.wage.other_pay)}
+                    onChange={(e) => set({ wage: { ...c.wage, other_pay: fromTri(e.target.value) } })}
+                  >
+                    <option value="">모름</option>
+                    <option value="no">따로 받는 수당이 없어요</option>
+                    <option value="yes">따로 받는 수당이 있어요</option>
+                  </select>
+                </Labeled>
+                <Labeled label="위 금액에 연장·야간·휴일근로수당이 포함돼 있나요?">
+                  <select
+                    className={inputClass}
+                    value={triValue(c.wage.overtime_included)}
+                    onChange={(e) => set({ wage: { ...c.wage, overtime_included: fromTri(e.target.value) } })}
+                  >
+                    <option value="">모름</option>
+                    <option value="no">포함돼 있지 않아요</option>
+                    <option value="yes">포함돼 있어요</option>
+                  </select>
+                </Labeled>
+                <p className="text-caption text-zinc-500">
+                  계약서에 &lsquo;포괄임금&rsquo;, &lsquo;제수당 포함&rsquo;, &lsquo;연장수당 포함&rsquo;이라고 적혀 있으면 포함된 거예요.
+                </p>
+              </>
+            )}
           </>
         }
       >
@@ -336,13 +413,13 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
         onToggle={() => toggle("schedule")}
         value={
           !fixed ? (
-            state.weeklyHours === "" ? (
-              <Missing>스케줄 근무</Missing>
+            hoursSummary ? (
+              `스케줄 근무 · ${hoursSummary}`
             ) : (
-              `스케줄 근무 · 주 ${state.weeklyHours}시간`
+              <Missing>스케줄 근무</Missing>
             )
           ) : c.schedule.length === 0 ? (
-            <Missing>근무 일정 못 찾음</Missing>
+            hoursSummary ?? <Missing>근무 일정 못 찾음</Missing>
           ) : (
             <span className="block space-y-1">
               {scheduleGroups(c.schedule).map((g) => (
@@ -444,20 +521,37 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
                   <Plus aria-hidden className="size-4" />
                   근무일 추가
                 </button>
+                {c.schedule.length === 0 && (
+                  <>
+                    <Labeled label="요일이 정해져 있지 않다면, 일주일에 몇 시간 일하나요?">
+                      <input
+                        className={inputClass}
+                        inputMode="decimal"
+                        placeholder="예: 40"
+                        value={state.weeklyHours}
+                        onChange={(e) => onChange({ ...state, weeklyHours: e.target.value })}
+                      />
+                    </Labeled>
+                    {dailyHoursInput}
+                  </>
+                )}
               </>
             ) : (
-              <Labeled
-                label="4주 동안 평균 일주일에 몇 시간 일하나요?"
-                note="4주 합계가 60시간 이상(주 평균 15시간 이상)이면 주휴수당 대상이에요."
-              >
-                <input
-                  className={inputClass}
-                  inputMode="decimal"
-                  placeholder="예: 16"
-                  value={state.weeklyHours}
-                  onChange={(e) => onChange({ ...state, weeklyHours: e.target.value })}
-                />
-              </Labeled>
+              <>
+                <Labeled
+                  label="4주 동안 평균 일주일에 몇 시간 일하나요?"
+                  note="4주 합계가 60시간 이상(주 평균 15시간 이상)이면 주휴수당 대상이에요."
+                >
+                  <input
+                    className={inputClass}
+                    inputMode="decimal"
+                    placeholder="예: 16"
+                    value={state.weeklyHours}
+                    onChange={(e) => onChange({ ...state, weeklyHours: e.target.value })}
+                  />
+                </Labeled>
+                {dailyHoursInput}
+              </>
             )}
           </>
         }
@@ -595,7 +689,11 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
         evidence={evidence("wage.weekly_holiday_pay")}
         editing={editing.has("holidayPay")}
         onToggle={() => toggle("holidayPay")}
-        value={c.wage.weekly_holiday_pay ? HOLIDAY_PAY[c.wage.weekly_holiday_pay] : "계약서에 언급 없음"}
+        value={
+          c.wage.weekly_holiday_pay
+            ? `${c.wage.weekly_holiday_pay === "included" ? wageLabel : ""}${HOLIDAY_PAY[c.wage.weekly_holiday_pay]}`
+            : "계약서에 언급 없음"
+        }
         editor={
           <select
             aria-label="주휴수당"
@@ -612,7 +710,7 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
           >
             <option value="">언급 없음</option>
             <option value="separate">따로 준다고 적혀 있음</option>
-            <option value="included">시급에 포함이라고 적혀 있음</option>
+            <option value="included">{wageLabel}에 포함이라고 적혀 있음</option>
             <option value="none">없다고 적혀 있음</option>
           </select>
         }

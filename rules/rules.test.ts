@@ -17,6 +17,7 @@ import { checkWeeklyHoliday, minWageWithHolidayPay } from "./r3-weekly-holiday";
 import { checkBreak } from "./r4-break";
 import { checkRequiredItems } from "./r5-required-items";
 import { checkMinor, worksAtNight } from "./r7-minor";
+import { monthlyBaseHours, wageBasisOf } from "./wage-basis";
 
 type Schedule = ContractExtraction["schedule"];
 type Day = Schedule[number]["day"];
@@ -570,13 +571,13 @@ describe("checkContract", () => {
     expect(results.find((r) => r.id === "R3")?.amount?.value).toBe(41_280);
   });
 
-  it("월급제 계약은 R4, R5만 판정한다", () => {
+  it("주급·건당 같은 그 밖의 계약은 R4, R5만 판정한다", () => {
     const { results, notice } = checkContract({
-      contract: contract({ wage: { type: "monthly", amount: 2_200_000, weekly_holiday_pay: null } }),
+      contract: contract({ wage: { type: "other", amount: 500_000, weekly_holiday_pay: null } }),
       today: TODAY,
     });
     expect(results.map((r) => r.id).sort()).toEqual(["R4", "R5"]);
-    expect(notice).toContain("시급 계약서만");
+    expect(notice).toContain("시급·월급·일급 계약서만");
   });
 
   it("급여 형태를 모르면 시급으로 보지 않고 금액 판정을 보류한다", () => {
@@ -686,9 +687,9 @@ describe("R7 18세 미만 근로", () => {
     expect(r.detail).toContain("금요일 18:00~22:30");
   });
 
-  it("월급제여도 18세 미만 기준은 본다", () => {
+  it("금액을 점검하지 않는 계약이어도 18세 미만 기준은 본다", () => {
     const { results } = checkContract({
-      contract: contract({ wage: { type: "monthly", amount: 2_200_000, weekly_holiday_pay: null } }),
+      contract: contract({ wage: { type: "other", amount: 500_000, weekly_holiday_pay: null } }),
       minor: true,
       today: TODAY,
     });
@@ -751,9 +752,9 @@ describe("판정 기준 버전 (ruleset)", () => {
     expect(ruleset.consultedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
-  it("월급제 계약은 판정한 규칙만 담는다", () => {
+  it("금액을 점검하지 않는 계약은 판정한 규칙만 담는다", () => {
     const { ruleset } = checkContract({
-      contract: contract({ wage: { type: "monthly", amount: 2_200_000, weekly_holiday_pay: null } }),
+      contract: contract({ wage: { type: "other", amount: 500_000, weekly_holiday_pay: null } }),
       today: TODAY,
     });
     expect(ruleset.applied).toEqual(["R4", "R5"]);
@@ -778,12 +779,13 @@ describe("판정 기준 버전 (ruleset)", () => {
 });
 
 describe("법적 근거 페이지와 결과 카드의 조문이 같다", () => {
-  it("판정에 쓰는 조문은 모두 결과 카드 근거(BASIS)에 나온다", async () => {
+  it("판정에 쓰는 조문은 모두 결과 카드 근거(BASIS, 월급·일급은 BASIS_CONVERTED)에 나온다", async () => {
     const { LEGAL_SOURCES } = await import("./legal-sources");
-    const { BASIS } = await import("./standards");
+    const { BASIS, BASIS_CONVERTED } = await import("./standards");
+    const converted: Partial<Record<string, string>> = BASIS_CONVERTED;
     for (const source of LEGAL_SOURCES) {
       for (const a of source.articles.filter((x) => !x.reference)) {
-        for (const r of a.rules) expect(BASIS[r], `${r}에 ${source.name} ${a.jo}`).toContain(a.jo);
+        for (const r of a.rules) expect(`${BASIS[r]} ${converted[r] ?? ""}`, `${r}에 ${source.name} ${a.jo}`).toContain(a.jo);
       }
     }
   });
@@ -792,5 +794,380 @@ describe("법적 근거 페이지와 결과 카드의 조문이 같다", () => {
     const { LEGAL_SOURCES } = await import("./legal-sources");
     const used = new Set(LEGAL_SOURCES.flatMap((s) => s.articles.filter((a) => !a.reference).flatMap((a) => a.rules)));
     expect([...used].sort()).toEqual(["R1", "R2", "R3", "R4", "R5", "R7"]);
+  });
+});
+
+// 월급·일급 계약. 시간당 금액으로 바꿔서 시급과 같은 기준으로 본다 (rules/wage-basis.ts).
+// 수당이 따로 없고(other_pay: false) 연장근로수당도 포함돼 있지 않다고(overtime_included: false) 확인된 계약을 기본으로 둔다.
+const FULL_TIME = days(["월", "화", "수", "목", "금"], "09:00", "18:00", 60); // 하루 8시간, 주 40시간
+const YEAR_2026 = period("2026-01-01", "2026-12-31");
+
+function monthly(amount: number | null, extra: Partial<ContractExtraction["wage"]> = {}) {
+  return {
+    wage: { type: "monthly" as const, amount, weekly_holiday_pay: null, other_pay: false, overtime_included: false, ...extra },
+  };
+}
+
+function daily(amount: number | null, extra: Partial<ContractExtraction["wage"]> = {}) {
+  return {
+    wage: {
+      type: "daily" as const,
+      amount,
+      weekly_holiday_pay: "separate" as const,
+      other_pay: false,
+      overtime_included: false,
+      ...extra,
+    },
+  };
+}
+
+describe("한 달 기준 시간 (최저임금법 시행령 제5조 제1항 제3호)", () => {
+  it("주 40시간이면 주휴 8시간을 더해 208.57…시간, 올리면 209시간", () => {
+    const h = monthlyBaseHours(40 * 60);
+    expect(h.exact).toBeCloseTo(208.571, 3);
+    expect(h.rounded).toBe(209);
+    expect(h.holidayMinutes).toBe(8 * 60);
+  });
+
+  it("주 20시간이면 주휴 4시간을 더해 105시간", () => {
+    const h = monthlyBaseHours(20 * 60);
+    expect(h.exact).toBeCloseTo(104.286, 3);
+    expect(h.rounded).toBe(105);
+  });
+
+  it("주 15시간 미만이면 주휴시간을 더하지 않는다", () => {
+    expect(monthlyBaseHours(14 * 60).holidayMinutes).toBe(0);
+    expect(monthlyBaseHours(14 * 60).rounded).toBe(61);
+    expect(monthlyBaseHours(15 * 60).holidayMinutes).toBe(3 * 60);
+  });
+
+  it("주 40시간을 넘는 시간은 세지 않는다 (넘는 시간은 연장근로다)", () => {
+    expect(monthlyBaseHours(45 * 60).rounded).toBe(209);
+  });
+});
+
+describe("R1 최저임금: 월급", () => {
+  const r1 = (overrides: Partial<ContractExtraction>, weeklyMinutes: number | null = 40 * 60) =>
+    checkMinWage(contract({ ...YEAR_2026, schedule: FULL_TIME, ...overrides }), TODAY, weeklyMinutes);
+
+  it("주 40시간, 2,156,880원(10,320원 × 209시간) → 문제 없음", () => {
+    const r = r1(monthly(2_156_880));
+    expect(r.status).toBe("ok");
+    expect(r.summary).toContain("시간당 10,320원");
+    expect(r.detail).toContain("209시간");
+    expect(r.basis).toContain("시행령 제5조");
+  });
+
+  it("주 40시간, 2,000,000원 → 문제 있음, 한 달 부족액 156,880원", () => {
+    const r = r1(monthly(2_000_000));
+    expect(r.status).toBe("problem");
+    expect(r.summary).toContain("9,569원");
+    expect(r.detail).toContain("2,156,880원 이상");
+    expect(r.amount).toEqual({ label: "한 달에 부족한 금액", value: 156_880 });
+  });
+
+  it("209시간으로는 모자라고 208.57시간으로는 넘는 월급 → 확인 필요 (소수점 처리에 따라 다름)", () => {
+    expect(r1(monthly(2_156_879)).status).toBe("check");
+    expect(r1(monthly(2_153_000)).status).toBe("check");
+    expect(r1(monthly(2_153_000)).summary).toContain("걸쳐 있어요");
+    expect(r1(monthly(2_152_000)).status).toBe("problem"); // 208.57시간으로 나눠도 10,320원 미만
+  });
+
+  it("수당이 따로 적혀 있으면 낮게 나와도 문제 있음이라고 하지 않는다", () => {
+    const r = r1(monthly(2_000_000, { other_pay: true }));
+    expect(r.status).toBe("check");
+    expect(r.detail).toContain("수당까지 더하면");
+    expect(r.amount).toBeUndefined();
+  });
+
+  it("수당이 따로 있는지 모르면(예전에 저장한 계약 포함) 낮게 나와도 확인 필요", () => {
+    expect(r1(monthly(2_000_000, { other_pay: null })).status).toBe("check");
+    const saved = r1({ wage: { type: "monthly", amount: 2_000_000, weekly_holiday_pay: null } });
+    expect(saved.status).toBe("check");
+    expect(saved.detail).toContain("확인되지 않았어요");
+  });
+
+  it("주휴수당을 월급과 따로 준다고 적혀 있으면 낮게 나와도 확인 필요", () => {
+    expect(r1(monthly(2_000_000, { weekly_holiday_pay: "separate" })).status).toBe("check");
+  });
+
+  it("연장근로수당이 포함된 금액이면 넘어도 문제 없음이라고 하지 않는다", () => {
+    const r = r1(monthly(2_500_000, { overtime_included: true }));
+    expect(r.status).toBe("check");
+    expect(r.detail).toContain("연장·야간·휴일근로수당");
+  });
+
+  it("연장근로수당이 포함됐는데도 낮으면 문제 있음 (빼면 더 낮아진다)", () => {
+    const r = r1(monthly(2_000_000, { overtime_included: true }));
+    expect(r.status).toBe("problem");
+    expect(r.detail).toContain("연장·야간·휴일근로수당");
+  });
+
+  it("주 40시간을 넘기는 일정이면 넘어도 확인 필요", () => {
+    const long = days(["월", "화", "수", "목", "금"], "09:00", "19:00", 60); // 하루 9시간, 주 45시간
+    const r = r1({ ...monthly(2_300_000), schedule: long }, 45 * 60);
+    expect(r.status).toBe("check");
+    expect(r.detail).toContain("40시간까지만 세고");
+    expect(r1({ ...monthly(2_000_000), schedule: long }, 45 * 60).status).toBe("problem");
+  });
+
+  it("주 20시간이면 105시간으로 나눈다", () => {
+    const part = days(["월", "화", "수", "목", "금"], "10:00", "14:30", 30);
+    expect(r1({ ...monthly(1_083_600), schedule: part }, 20 * 60).status).toBe("ok"); // 10,320 × 105
+    const low = r1({ ...monthly(1_000_000), schedule: part }, 20 * 60);
+    expect(low.status).toBe("problem");
+    expect(low.detail).toContain("주휴시간 4시간");
+    expect(low.amount?.value).toBe(83_600);
+  });
+
+  it("주 15시간 미만이면 주휴시간 없이 나눈다", () => {
+    const short = days(["월", "수"], "10:00", "17:30", 30); // 주 14시간
+    const r = r1({ ...monthly(629_520), schedule: short }, 14 * 60); // 10,320 × 61
+    expect(r.status).toBe("ok");
+    expect(r.detail).toContain("주휴시간은 더하지 않아요");
+  });
+
+  it("근무 시간을 모르면 확인 필요", () => {
+    const r = r1({ ...monthly(2_000_000), schedule: [] }, null);
+    expect(r.status).toBe("check");
+    expect(r.summary).toContain("근무 시간을 몰라");
+  });
+
+  it("월급을 못 읽었으면 확인 필요", () => {
+    expect(r1(monthly(null)).summary).toBe("월급을 확인할 수 없어요.");
+  });
+
+  it("2018년 이전에 시작한 계약은 환산 기준이 달라서 점검하지 않는다", () => {
+    const r = r1({ ...monthly(1_500_000), ...period("2018-03-01", null, true) });
+    expect(r.status).toBe("check");
+    expect(r.summary).toContain("2018년 이전");
+  });
+
+  it("계약이 다음 해까지 이어지면 다음 해 최저시급으로 필요한 월급을 알려준다", () => {
+    const r = r1({ ...monthly(2_156_880), ...period("2026-07-01", "2027-06-30") });
+    expect(r.status).toBe("check");
+    expect(r.summary).toContain("2027년 1월 1일부터는 월급이 2,236,300원 이상"); // 10,700 × 209
+    expect(r.amount).toEqual({ label: "2027년부터 한 달에 올라야 할 금액", value: 79_420 });
+  });
+
+  it("시작일을 모르면 올해 기준으로 봤다고 밝힌다", () => {
+    const r = r1({ ...monthly(2_156_880), ...period(null, "2026-12-31") });
+    expect(r.premise).toContain("올해(2026년)");
+    expect(r.detail.startsWith(r.premise!)).toBe(true);
+  });
+});
+
+describe("R1 최저임금: 일급", () => {
+  const r1 = (overrides: Partial<ContractExtraction>) =>
+    checkMinWage(contract({ ...YEAR_2026, schedule: FULL_TIME, ...overrides }), TODAY, null);
+
+  it("하루 8시간, 82,560원(10,320원 × 8시간) → 문제 없음", () => {
+    const r = r1(daily(82_560));
+    expect(r.status).toBe("ok");
+    expect(r.summary).toContain("시간당 10,320원");
+  });
+
+  it("하루 8시간, 80,000원 → 문제 있음, 하루 부족액 2,560원", () => {
+    const r = r1(daily(80_000));
+    expect(r.status).toBe("problem");
+    expect(r.summary).toContain("10,000원");
+    expect(r.amount).toEqual({ label: "하루에 부족한 금액", value: 2_560 });
+  });
+
+  it("근무일마다 시간이 다르면 가장 긴 날을 기준으로 본다", () => {
+    const mixed = [...days(["월"], "09:00", "18:00", 60), ...days(["토"], "10:00", "16:30", 30)]; // 8시간, 6시간
+    const r = r1({ ...daily(70_000), schedule: mixed });
+    expect(r.status).toBe("problem");
+    expect(r.detail).toContain("근무 시간이 가장 긴 월요일의 8시간");
+  });
+
+  it("하루 8시간을 넘겨 일하면 8시간으로 나누고, 넘어도 확인 필요", () => {
+    const long = days(["토", "일"], "09:00", "20:00", 60); // 하루 10시간
+    const over = r1({ ...daily(100_000), schedule: long }); // ÷ 8 = 12,500원
+    expect(over.status).toBe("check");
+    expect(over.detail).toContain("10시간 가운데 8시간");
+    expect(r1({ ...daily(80_000), schedule: long }).status).toBe("problem"); // ÷ 8 = 10,000원
+  });
+
+  it("요일 없이 하루 근로시간만 적힌 계약은 그 시간으로 나눈다", () => {
+    const r = r1({ ...daily(80_000), schedule: [], daily_work_hours: 8 });
+    expect(r.status).toBe("problem");
+    expect(r1({ ...daily(80_000), schedule: [], daily_work_hours: 7.5 }).status).toBe("ok"); // 10,666원
+  });
+
+  it("하루 근로시간을 모르면 확인 필요", () => {
+    const r = r1({ ...daily(80_000), schedule: [] });
+    expect(r.status).toBe("check");
+    expect(r.summary).toContain("하루 근무 시간을 몰라");
+  });
+
+  it("시간을 못 읽은 근무일이 있으면 넘어도 문제 없음이라고 하지 않는다", () => {
+    const partial = [
+      ...days(["월"], "09:00", "18:00", 60),
+      { day: "화" as const, start: null, end: null, break_minutes: null },
+    ];
+    expect(r1({ ...daily(90_000), schedule: partial }).status).toBe("check");
+    expect(r1({ ...daily(80_000), schedule: partial }).status).toBe("problem");
+  });
+});
+
+describe("R2 수습 감액: 월급·일급", () => {
+  const r2 = (overrides: Partial<ContractExtraction>) =>
+    checkProbation(contract({ ...YEAR_2026, schedule: FULL_TIME, ...probation(3, 0.9), ...overrides }), TODAY, 40 * 60);
+
+  it("줄여도 시간당 금액이 최저시급 이상이면 문제 없음", () => {
+    const r = r2(monthly(2_400_000)); // 11,483원 × 90% = 10,334원
+    expect(r.status).toBe("ok");
+    expect(r.summary).toContain("시간당 금액 10,334원");
+  });
+
+  it("90% 안에서 줄이면 단순노무 안내만 남아 확인 필요", () => {
+    const r = r2(monthly(2_200_000)); // 10,526원 × 90% = 9,473원 (90% 기준 9,288원 이상)
+    expect(r.status).toBe("check");
+    expect(r.summary).toContain("월급을 90%로 줄여요");
+    expect(r.detail).toContain("9,473원");
+  });
+
+  it("90%보다 더 줄이면 문제 있음", () => {
+    const r = r2({ ...monthly(2_156_880), ...probation(3, 0.8) }); // 10,320원 × 80% = 8,256원
+    expect(r.status).toBe("problem");
+    expect(r.summary).toContain("시간당 금액 8,256원");
+  });
+
+  it("계약기간이 1년 미만이면 문제 있음", () => {
+    const r = r2({ ...monthly(2_200_000), ...period("2026-01-01", "2026-06-30") });
+    expect(r.status).toBe("problem");
+    expect(r.summary).toContain("1년 미만");
+  });
+
+  it("수당이 따로 있으면 낮게 나와도 확인 필요", () => {
+    const r = r2({ ...monthly(2_156_880, { other_pay: true }), ...probation(3, 0.8) });
+    expect(r.status).toBe("check");
+    expect(r.amount).toBeUndefined();
+  });
+
+  it("연장근로수당이 포함된 금액이면 넘어도 확인 필요", () => {
+    expect(r2(monthly(2_400_000, { overtime_included: true })).status).toBe("check");
+  });
+
+  it("일급도 시간당 금액으로 본다", () => {
+    const r = r2({ ...daily(82_560), ...probation(3, 0.8) }); // 10,320원 × 80%
+    expect(r.status).toBe("problem");
+    expect(r.detail).toContain("일급을 80%로 줄이는 계약");
+  });
+
+  it("근무 시간을 몰라 계산하지 못하면 확인 필요", () => {
+    const r = checkProbation(
+      contract({ ...YEAR_2026, ...monthly(2_200_000), ...probation(3, 0.9), schedule: [] }),
+      TODAY,
+      null,
+    );
+    expect(r.status).toBe("check");
+    expect(r.summary).toContain("계산하지 못했어요");
+  });
+});
+
+describe("R3 주휴수당: 월급·일급", () => {
+  const r3 = (overrides: Partial<ContractExtraction>, weeklyMinutes: number | null = 40 * 60) =>
+    checkWeeklyHoliday(contract({ ...YEAR_2026, schedule: FULL_TIME, ...overrides }), weeklyMinutes, TODAY);
+
+  it("월급은 주휴수당이 들어 있다고 보고 계산했다고 알린다", () => {
+    const r = r3(monthly(2_156_880));
+    expect(r.status).toBe("ok");
+    expect(r.summary).toContain("월급에 들어 있다고 보고");
+    expect(r.amount).toBeUndefined();
+  });
+
+  it("월급인데 주휴수당이 없다고 적혀 있으면 확인 필요", () => {
+    expect(r3(monthly(2_156_880, { weekly_holiday_pay: "none" })).status).toBe("check");
+  });
+
+  it("월급도 주 15시간 미만이면 대상이 아니다", () => {
+    expect(r3(monthly(600_000), 14 * 60).summary).toContain("대상이 아니에요");
+  });
+
+  it("일급은 시간당 금액으로 1주 주휴수당을 계산한다", () => {
+    const r = r3(daily(90_000)); // 11,250원 × 8시간
+    expect(r.status).toBe("ok");
+    expect(r.amount?.value).toBe(90_000);
+  });
+
+  it("일급인데 주휴수당이 없다고 적혀 있으면 문제 있음", () => {
+    expect(r3(daily(90_000, { weekly_holiday_pay: "none" })).status).toBe("problem");
+  });
+
+  it("'일급에 포함'은 시간당 금액이 최저시급 × 1.2 이상이어야 한다", () => {
+    expect(r3(daily(100_000, { weekly_holiday_pay: "included" })).status).toBe("ok"); // 12,500원 ≥ 12,384원
+    const low = r3(daily(90_000, { weekly_holiday_pay: "included" })); // 11,250원
+    expect(low.status).toBe("check");
+    expect(low.summary).toContain("일급에 포함");
+    expect(low.amount?.value).toBe(1_134);
+  });
+
+  it("근무일마다 시간이 다른 일급은 주휴수당 금액을 계산하지 않는다", () => {
+    const mixed = [...days(["월", "화"], "09:00", "18:00", 60), ...days(["토"], "10:00", "16:30", 30)]; // 주 22시간
+    const r = r3({ ...daily(90_000), schedule: mixed }, 22 * 60);
+    expect(r.status).toBe("ok");
+    expect(r.amount).toBeUndefined();
+  });
+});
+
+describe("checkContract: 월급·일급", () => {
+  it("월급 계약도 R1~R5를 모두 판정하고 안내문은 없다", () => {
+    const { results, notice, ruleset } = checkContract({
+      contract: contract({ ...YEAR_2026, ...monthly(2_156_880), schedule: FULL_TIME }),
+      today: TODAY,
+    });
+    expect(ruleset.applied).toEqual(["R1", "R2", "R3", "R4", "R5"]);
+    expect(notice).toBeUndefined();
+    expect(results.every((r) => r.status === "ok")).toBe(true);
+  });
+
+  it("예전에 저장한 월급 계약(새 값이 없음)은 넘어도 낮아도 단정하지 않는다", () => {
+    const saved = (amount: number) =>
+      checkContract({
+        contract: contract({
+          ...YEAR_2026,
+          wage: { type: "monthly", amount, weekly_holiday_pay: null },
+          schedule: FULL_TIME,
+        }),
+        today: TODAY,
+      }).results.find((r) => r.id === "R1")!;
+    expect(saved(2_000_000).status).toBe("check");
+    expect(saved(2_500_000).status).toBe("check");
+  });
+
+  it("스케줄 근무인 월급 계약은 입력한 주 근로시간으로 계산한다", () => {
+    const { results } = checkContract({
+      contract: contract({ ...YEAR_2026, ...monthly(1_000_000), schedule_fixed: false, schedule: [] }),
+      weeklyHours: 20,
+      today: TODAY,
+    });
+    const r1 = results.find((r) => r.id === "R1")!;
+    expect(r1.status).toBe("problem");
+    expect(r1.detail).toContain("105시간");
+  });
+
+  it("문제 있는 월급·일급 계약에는 형태에 맞는 요청 문장을 붙인다", () => {
+    const request = (wage: Partial<ContractExtraction>) =>
+      checkContract({ contract: contract({ ...YEAR_2026, schedule: FULL_TIME, ...wage }), today: TODAY }).results.find(
+        (r) => r.id === "R1",
+      )!.request;
+    expect(request(monthly(2_000_000))).toContain("월급을 시간당으로");
+    expect(request(daily(80_000))).toContain("일급을 시간당으로");
+  });
+
+  it("AI 설명은 계산 과정에 나온 숫자(209시간, 시간당 금액)를 쓸 수 있다", async () => {
+    const { usesOnlyKnownNumbers } = await import("../lib/explain");
+    const r1 = checkMinWage(contract({ ...YEAR_2026, ...monthly(2_000_000), schedule: FULL_TIME }), TODAY, 40 * 60);
+    expect(usesOnlyKnownNumbers("월급을 209시간으로 나누면 시간당 9,569원이라 최저시급 10,320원보다 낮아요.", r1)).toBe(true);
+    expect(usesOnlyKnownNumbers("월급을 174시간으로 나누면 돼요.", r1)).toBe(false);
+  });
+
+  it("금액을 점검하지 않는 형태(기타, 모름)는 시간당 금액을 구하지 않는다", () => {
+    const other = contract({ wage: { type: "other", amount: 500_000, weekly_holiday_pay: null } });
+    const unknown = contract({ wage: { type: null, amount: 500_000, weekly_holiday_pay: null } });
+    expect(wageBasisOf(other, 40 * 60, TODAY)).toBeNull();
+    expect(wageBasisOf(unknown, 40 * 60, TODAY)).toBeNull();
   });
 });

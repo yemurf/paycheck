@@ -11,6 +11,8 @@
     "extract-stability": "tsx --env-file=.env.local scripts/extract-stability.ts",
     "injection-images": "tsx scripts/injection/make-images.ts",
     "injection-test": "tsx --env-file=.env.local scripts/injection/run.ts",
+    "wage-type-images": "tsx scripts/wage-types/make-images.ts",
+    "wage-type-test": "tsx --env-file=.env.local scripts/wage-types/run.ts",
     "test": "vitest run"
   },
   "dependencies": {

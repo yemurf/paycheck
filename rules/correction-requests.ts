@@ -1,4 +1,5 @@
 import type { RuleResult } from "./types";
+import type { WageKind } from "./wage-basis";
 
 // F8: 사장님께 보낼 정정 요청 문장. AI 없이 고정 문구 (존댓말, 3문장 이내).
 // 숫자는 법 기준(15시간, 30분 등)만 쓰고 계약서 값은 넣지 않는다.
@@ -8,6 +9,18 @@ const REQUESTS: Record<string, string> = {
   R3: "사장님, 일주일에 15시간 이상 일하면 주휴수당 대상이라고 들었는데, 계약서에는 주휴수당이 없다고 되어 있어서요. 이 부분 다시 확인해 주실 수 있을까요? 감사합니다!",
   R7: "사장님, 18세 미만은 하루 7시간, 일주일 35시간까지 일할 수 있고 합의해도 하루 8시간, 일주일 40시간을 넘길 수 없다고 해서요. 근무시간을 다시 맞춰 주실 수 있을까요? 감사합니다!",
   R4: "사장님, 4시간 일하면 30분, 8시간 일하면 1시간 쉬는 시간이 있어야 한다고 들었는데, 계약서에 휴게시간이 짧게 적힌 날이 있어서요. 휴게시간을 다시 정해 주실 수 있을까요? 감사합니다!",
+};
+
+// 월급·일급 계약에서 문구가 달라지는 항목. 여기 없는 항목은 위 문장을 그대로 쓴다.
+const CONVERTED_REQUESTS: Record<Exclude<WageKind, "hourly">, Record<string, string>> = {
+  monthly: {
+    R1: "사장님, 계약서를 다시 보다가 월급을 시간당으로 계산해 보니 최저시급보다 낮은 것 같아서요. 최저임금에 맞게 고쳐 주실 수 있을까요? 감사합니다!",
+    R2: "사장님, 수습 기간 급여를 찾아보니 이 계약에서는 지금처럼 줄이기 어려울 수 있다고 해서요. 수습 기간 월급을 한 번 같이 확인해 주실 수 있을까요? 감사합니다!",
+  },
+  daily: {
+    R1: "사장님, 계약서를 다시 보다가 일급을 시간당으로 계산해 보니 최저시급보다 낮은 것 같아서요. 최저임금에 맞게 고쳐 주실 수 있을까요? 감사합니다!",
+    R2: "사장님, 수습 기간 급여를 찾아보니 이 계약에서는 지금처럼 줄이기 어려울 수 있다고 해서요. 수습 기간 일급을 한 번 같이 확인해 주실 수 있을까요? 감사합니다!",
+  },
 };
 
 // 딱 4시간 일하는 날의 휴게가 30분보다 짧을 때. 본인이 요청했다면 괜찮아서 판정은 "확인이 필요해요"지만,
@@ -21,10 +34,13 @@ export const REQUEST_BREAK_NOT_WAIVED =
 export const REQUEST_BREAK_UNSTATED =
   "사장님, 계약서에 쉬는 시간이 안 적혀 있어서요. 몇 시부터 몇 시까지 쉬는지 정해서 적어 주실 수 있을까요? 감사합니다!";
 
-export function correctionRequest(r: RuleResult): string | undefined {
+// kind: 금액을 점검한 임금 형태. 금액을 점검하지 않았으면(기타, 모름) null
+export function correctionRequest(r: RuleResult, kind: WageKind | null = "hourly"): string | undefined {
   if (r.id === "R5") {
     if (!r.missing || r.missing.length === 0) return undefined;
     return `사장님, 근로계약서에 ${r.missing.join(", ")} 항목이 빠져 있는 것 같아서요. 이 항목도 계약서에 적어 주실 수 있을까요? 감사합니다!`;
   }
-  return r.status === "problem" ? REQUESTS[r.id] : undefined;
+  if (r.status !== "problem") return undefined;
+  const converted = kind === "monthly" || kind === "daily" ? CONVERTED_REQUESTS[kind][r.id] : undefined;
+  return converted ?? REQUESTS[r.id];
 }

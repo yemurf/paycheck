@@ -84,6 +84,9 @@ describe("AI가 읽은 값 정리", () => {
       workplace: "",
       job_description: "",
       wage_components: "",
+      // 모델은 월급·일급 점검에 쓰는 값도 꼭 채워서 보낸다
+      wage: { ...contract().wage, other_pay: false, overtime_included: false },
+      daily_work_hours: null,
       schedule: [{ day: "월" as const, start: "09:75", end: "18:00", break_minutes: 60 }],
       pay_method: { payday: "", method: "" },
     };

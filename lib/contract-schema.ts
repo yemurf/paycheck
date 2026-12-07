@@ -7,6 +7,21 @@ import { parseDate, parseTime, spanMinutes } from "../rules/helpers";
 
 const DAYS = ["월", "화", "수", "목", "금", "토", "일"] as const;
 
+// 월급·일급 점검에 쓰는 값의 설명. 저장·점검용 스키마와 모델에게 보내는 스키마(ModelExtractionSchema)가 같이 쓴다.
+const OTHER_PAY_DESC =
+  "amount에 넣은 금액과 별도로 매달 주는 수당(식대, 교통비, 상여금, 직책수당 등)이 계약서에 적혀 있으면 true, 적혀 있지 않으면 false. 연장·야간·휴일근로수당과 주휴수당은 세지 않는다. '상여금: 없음'처럼 없다고 적힌 것도 false";
+const OVERTIME_INCLUDED_DESC =
+  "amount에 넣은 금액 안에 연장·야간·휴일근로수당이 포함돼 있다고 계약서에 적혀 있으면 true (포괄임금, '제수당 포함', 고정 연장수당 포함 등), 그런 말이 적혀 있지 않으면 false";
+// 사용자가 확인 화면에서 "모름"을 고를 수 있어서 null도 받는다. null이면 조심스럽게 판정한다 (rules/wage-basis.ts)
+const OtherPay = z.boolean().nullable().describe(OTHER_PAY_DESC);
+const OvertimeIncluded = z.boolean().nullable().describe(OVERTIME_INCLUDED_DESC);
+const DailyWorkHours = z
+  .number()
+  .nullable()
+  .describe(
+    "근무 요일 없이 하루 근로시간만 적혀 있을 때('1일 8시간', 요일 없이 '09:00~18:00, 휴게 1시간' 등) 휴게시간을 뺀 하루 근로시간. 시간 단위 숫자이고 7시간 30분이면 7.5. schedule에 요일별로 적었거나 적혀 있지 않으면 null",
+  );
+
 export const ContractExtractionSchema = z.object({
   is_contract: z
     .boolean()
@@ -22,14 +37,29 @@ export const ContractExtractionSchema = z.object({
   workplace: z.string().nullable().describe("근무 장소"),
   job_description: z.string().nullable().describe("업무 내용"),
   wage: z.object({
-    type: z.enum(["hourly", "daily", "monthly", "other"]).nullable(),
-    amount: z.number().int().nullable().describe("원 단위 정수"),
+    type: z
+      .enum(["hourly", "daily", "monthly", "other"])
+      .nullable()
+      .describe(
+        "임금을 정한 단위. 시급이면 hourly, 일급(일당)이면 daily, 월급이면 monthly, 주급·건당 등 그 밖이면 other. 시급을 적어 두고 '일급은 시급 × 근로시간'처럼 계산 방법만 설명한 계약서는 hourly",
+      ),
+    amount: z
+      .number()
+      .int()
+      .nullable()
+      .describe(
+        "원 단위 정수. 월급·일급에서 기본급과 수당이 나뉘어 적혀 있으면 기본급만 넣고, 나뉘어 있지 않으면 적힌 월급·일급을 그대로 넣는다",
+      ),
     weekly_holiday_pay: z
       .enum(["separate", "included", "none"])
       .nullable()
       .describe(
-        "주휴수당을 따로 준다고 적혀 있으면 separate, '시급에 주휴수당 포함'이면 included, '주휴수당 없음/미지급'이면 none, 언급 없으면 null",
+        "주휴수당을 따로 준다고 적혀 있으면 separate, '시급에 주휴수당 포함'처럼 시급·일급·월급에 포함이라고 적혀 있으면 included, '주휴수당 없음/미지급'이면 none, 언급 없으면 null",
       ),
+    // 아래 둘은 월급·일급을 시간당 금액으로 바꿀 때 쓴다 (rules/wage-basis.ts).
+    // 예전에 저장한 계약에는 없는 값이라 없어도 되게(optional) 둔다. 없거나 null이면 "모름"으로 보고 조심스럽게 판정한다.
+    other_pay: OtherPay.optional(),
+    overtime_included: OvertimeIncluded.optional(),
   }),
   wage_components: z.string().nullable().describe("임금 구성항목 원문 요약"),
   probation: z.object({
@@ -52,6 +82,8 @@ export const ContractExtractionSchema = z.object({
     .boolean()
     .nullable()
     .describe("요일·시간이 정해져 있으면 true, '스케줄 근무'처럼 주마다 다르면 false"),
+  // 일급을 시간당 금액으로 바꿀 때, 요일별 근무시간이 없으면 이 값으로 나눈다. 예전에 저장한 계약에는 없다.
+  daily_work_hours: DailyWorkHours.optional(),
   weekly_holiday: z.object({
     mentioned: z.boolean(),
     day: z.enum(DAYS).nullable(),
@@ -110,6 +142,11 @@ export const CheckableContractSchema = ContractExtractionSchema.superRefine((c, 
     issue(["probation", "wage_rate"], "수습 중 급여 비율은 0~100% 사이로 입력해 주세요.");
   }
 
+  const dailyHours = c.daily_work_hours;
+  if (dailyHours != null && (dailyHours <= 0 || dailyHours > 24)) {
+    issue(["daily_work_hours"], "하루 근무 시간을 다시 확인해 주세요.");
+  }
+
   c.schedule.forEach((entry, i) => {
     if ((entry.start != null && parseTime(entry.start) == null) || (entry.end != null && parseTime(entry.end) == null)) {
       issue(["schedule", i], `${entry.day}요일 근무 시간을 다시 확인해 주세요.`);
@@ -132,8 +169,10 @@ export function firstIssueMessage(error: z.ZodError): string | null {
 }
 
 // 모델에게 보내는 스키마.
-// 구조화 출력은 null 허용(union) 필드를 16개까지만 받는데 위 스키마는 19개라 400 오류가 난다.
-// 그래서 글자 필드 9개는 "모르면 빈 문자열"로 받고, fromModelExtraction에서 null로 되돌린다.
+// 구조화 출력은 null 허용(union) 필드를 16개까지만 받는데 위 스키마는 22개라 400 오류가 난다.
+// 그래서 글자 필드 9개는 "모르면 빈 문자열"로 받고, fromModelExtraction에서 null로 되돌린다 (남는 null 허용 필드는 11개).
+// 위에서 없어도 되게(optional) 둔 값도 모델에게는 꼭 채우게 한다. 수당 두 값은 "모름" 없이 적혀 있는지만 답하게 한다
+// (모름을 허용하면 그런 말이 없는 평범한 계약서에도 모름이라고 답해서, 판정이 필요 이상으로 "확인이 필요해요"가 된다).
 const text = (desc?: string) =>
   z
     .string()
@@ -148,6 +187,11 @@ export const ModelExtractionSchema = ContractExtractionSchema.extend({
   }),
   workplace: text("근무 장소"),
   job_description: text("업무 내용"),
+  wage: base.wage.extend({
+    other_pay: z.boolean().describe(OTHER_PAY_DESC),
+    overtime_included: z.boolean().describe(OVERTIME_INCLUDED_DESC),
+  }),
+  daily_work_hours: DailyWorkHours,
   wage_components: text("임금 구성항목 원문 요약"),
   schedule: z.array(
     base.schedule.element.extend({

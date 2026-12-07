@@ -12,7 +12,7 @@ import { ErrorBox, PrimaryButton, ScreenHeader, SecondaryButton, WorkingScreen }
 const EXTRACT_STEPS = [
   { at: 0, text: "사진을 보내고 있어요" },
   { at: 2, text: "계약서 글자를 읽고 있어요" },
-  { at: 8, text: "시급과 근무시간을 정리하고 있어요" },
+  { at: 8, text: "급여와 근무시간을 정리하고 있어요" },
   { at: 15, text: "빠진 항목이 없는지 살펴보고 있어요" },
   { at: 22, text: "거의 다 됐어요" },
 ];
