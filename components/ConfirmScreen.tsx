@@ -36,6 +36,24 @@ export type ConfirmState = {
   minor: boolean | null;
 };
 
+// 화면 문구. 기본은 AI가 방금 읽은 계약서를 확인하는 말이다.
+// 저장한 계약서를 고칠 때(SavedEditFlow)는 AI가 읽은 것이 아니라 저장해 둔 내용이라 문구를 바꿔 준다.
+export type ConfirmText = {
+  title: string; // 화면 제목
+  lead: string; // 맨 위 큰 문장
+  body: string; // 그 아래 설명
+  submit: string; // 아래 고정 버튼
+  working: string; // 점검하는 동안 전체 화면 제목
+};
+
+const REVIEW_TEXT: ConfirmText = {
+  title: "읽은 내용 확인하기",
+  lead: "AI가 계약서에서 이렇게 읽었어요",
+  body: "계약서와 다른 곳만 고쳐 주세요. 고친 값으로 점검해요.",
+  submit: "점검하기",
+  working: "계약서를 점검하고 있어요",
+};
+
 type Props = {
   state: ConfirmState;
   onChange: (state: ConfirmState) => void;
@@ -43,6 +61,10 @@ type Props = {
   // input: 이 결과를 낸 입력값. 결과를 저장할 때 그대로 보낸다 (확인 화면 값이 나중에 바뀌어도 결과와 어긋나지 않게)
   onChecked: (result: CheckResult, input: SaveInput) => void;
   onBack: () => void;
+  // 점검하는 방법. 주지 않으면 /api/check만 부른다. 저장한 계약서를 고칠 때는 점검한 뒤 저장까지 한다.
+  // 실패하면 ApiError를 던진다. 그 문구가 버튼 위에 그대로 보인다.
+  check?: (input: SaveInput) => Promise<CheckResult>;
+  text?: ConfirmText;
 };
 
 // 점검(와 저장)에 보내는 값. 요일·시간이 정해진 근무면 주 근로시간은 서버가 일정으로 계산하니 null.
@@ -107,7 +129,7 @@ function scheduleGroups(schedule: Schedule) {
   return [...groups.values()];
 }
 
-export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack }: Props) {
+export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, check, text = REVIEW_TEXT }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [othersOpen, setOthersOpen] = useState(false);
@@ -188,7 +210,10 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack }: 
     setError(null);
     try {
       const input = checkInputOf(state);
-      onChecked(await checkContract(input.contract, input.weeklyHours, input.minor, isSample), input);
+      const result = check
+        ? await check(input)
+        : await checkContract(input.contract, input.weeklyHours, input.minor, isSample);
+      onChecked(result, input);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "잠시 후 다시 시도해 주세요.");
     } finally {
@@ -638,12 +663,12 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack }: 
 
   return (
     <div>
-      {loading && <WorkingScreen title="계약서를 점검하고 있어요" steps={CHECK_STEPS} expectedSeconds={8} />}
-      <ScreenHeader title="읽은 내용 확인하기" onBack={loading ? undefined : onBack} />
+      {loading && <WorkingScreen title={text.working} steps={CHECK_STEPS} expectedSeconds={8} />}
+      <ScreenHeader title={text.title} onBack={loading ? undefined : onBack} />
 
       <div className="mb-6">
-        <p className="text-title3">AI가 계약서에서 이렇게 읽었어요</p>
-        <p className="mt-1 text-body text-zinc-600">계약서와 다른 곳만 고쳐 주세요. 고친 값으로 점검해요.</p>
+        <p className="text-title3">{text.lead}</p>
+        <p className="mt-1 text-body text-zinc-600">{text.body}</p>
         {attentionCount > 0 && (
           <p className="mt-3 flex items-center gap-2 text-body-sm font-semibold text-amber-800">
             <TriangleAlert aria-hidden className="size-4" />
@@ -719,7 +744,7 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack }: 
           </button>
         )}
         <PrimaryButton arrow disabled={!state.wageConfirmed || state.minor == null || loading} onClick={submit}>
-          점검하기
+          {text.submit}
         </PrimaryButton>
       </div>
     </div>

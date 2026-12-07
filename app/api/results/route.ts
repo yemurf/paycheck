@@ -1,7 +1,6 @@
-import { z } from "zod";
-import { CheckableContractSchema, firstIssueMessage } from "@/lib/contract-schema";
+import { firstIssueMessage } from "@/lib/contract-schema";
 import { clientIp, isRateLimited } from "@/lib/rate-limit";
-import { dbFailure, listResults, saveResult } from "@/lib/saved-results";
+import { dbFailure, listResults, SaveRequestSchema, saveResult } from "@/lib/saved-results";
 import { getSessionUser } from "@/lib/session";
 import { logUsage, requestInfo } from "@/lib/usage";
 
@@ -10,12 +9,6 @@ import { logUsage, requestInfo } from "@/lib/usage";
 // POST /api/results  { contract, weeklyHours?, minor? } → { data: { item: SavedSummary } }
 //   판정은 서버가 다시 한다. 사진은 받지도 저장하지도 않는다.
 // 로그인 안 했으면 401, DB 설정이 없으면 503.
-
-const SaveRequestSchema = z.object({
-  contract: CheckableContractSchema,
-  weeklyHours: z.number().min(0).max(168).nullable().optional(),
-  minor: z.boolean().optional(),
-});
 
 const fail = (status: number, code: string, message: string) =>
   Response.json({ error: { code, message } }, { status, headers: { "Cache-Control": "no-store" } });

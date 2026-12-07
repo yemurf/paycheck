@@ -1,4 +1,6 @@
 // 로그인한 사용자의 점검 결과 저장·조회. 급여명세서 대조(2단계)는 여기 저장한 계약 내용을 기준으로 한다.
+import { z } from "zod";
+import { CheckableContractSchema } from "./contract-schema";
 import type { ContractExtraction } from "./contract-schema";
 import { db, DbError, eq } from "./db";
 import { checkContract, type CheckResult, type Status } from "../rules";
@@ -97,6 +99,27 @@ export async function deleteResult(userId: string, id: string): Promise<boolean>
     prefer: "return=representation",
   });
   return rows.length > 0;
+}
+
+// 저장·고치기 요청의 모양 (POST /api/results, PUT /api/results/:id). 점검 요청(app/api/check)과 같은 값을 받는다.
+export const SaveRequestSchema = z.object({
+  contract: CheckableContractSchema,
+  weeklyHours: z.number().min(0).max(168).nullable().optional(),
+  minor: z.boolean().optional(),
+});
+
+// 저장한 계약 내용을 고친다. 판정 결과는 따로 고칠 수 없고, 고친 내용으로 서버가 다시 판정해서 함께 바꾼다.
+// 그래서 계약 내용과 결과가 어긋난 채로 남지 않는다. 판정 기준 버전도 지금 것으로 바뀐다.
+// 저장한 날짜(created_at)와 주인(user_id)은 그대로 둔다. 내 결과가 아니거나 없으면 null.
+export async function updateResult(userId: string, id: string, input: SaveInput): Promise<SavedSummary | null> {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- 주인은 바꾸지 않으니 고칠 값에서 뺀다
+  const { user_id, ...patch } = buildRow(userId, input);
+  const rows = await db<Row[]>(`check_results?id=${eq(id)}&user_id=${eq(userId)}`, {
+    method: "PATCH",
+    body: patch,
+    prefer: "return=representation",
+  });
+  return rows[0] ? summarize(rows[0]) : null;
 }
 
 // 탈퇴할 때 이 사람의 결과를 모두 지운다. 지운 개수를 돌려준다.
