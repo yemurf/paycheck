@@ -365,7 +365,10 @@ function SavedItem({
       {confirming ? (
         // 카드(24px, 안쪽 16px) 안의 상자라 동심원 규칙대로 8px
         <div className="mt-4 rounded-lg bg-zinc-50 p-3">
-          <p className="text-body-sm text-zinc-700">이 계약서와 점검 결과를 지울까요? 지우면 되돌릴 수 없어요.</p>
+          <p className="text-body-sm text-zinc-700">
+            <span className="block text-balance">이 계약서와 점검 결과를 지울까요?</span>
+            <span className="block text-balance">지우면 되돌릴 수 없어요.</span>
+          </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -398,21 +401,26 @@ function SavedItem({
         </Link>
       )}
 
-      {/* 계약서 점검 결과. 이름을 윗줄에 따로 두어 개수 세 개가 좁은 화면에서도 한 줄에 들어가게 한다. 줄이 바뀌더라도 · 에서만 */}
-      <p className="mt-4 text-caption text-zinc-500">계약서 점검 결과</p>
-      <p className="mt-1 text-body-sm text-zinc-600">
-        {COUNTS.map((c, i) => {
-          const n = item.counts[c.key];
-          return (
-            <span key={c.key}>
-              {i > 0 && " · "}
-              <span className="whitespace-nowrap">
-                {c.label} <strong className={`tabular-nums ${n > 0 ? c.tone : "text-zinc-500"}`}>{n}</strong>
-              </span>
-            </span>
-          );
-        })}
-      </p>
+      {/* 계약서 점검 결과. 이름을 윗줄에 따로 두어 개수 세 개가 좁은 화면에서도 한 줄에 들어가게 한다. 줄이 바뀌더라도 · 에서만.
+          지울지 묻는 동안에는 감춘다: 지우려는 결과의 개수가 확인 상자 아래에 그대로 남아 보이지 않게 */}
+      {!confirming && (
+        <>
+          <p className="mt-4 text-caption text-zinc-500">계약서 점검 결과</p>
+          <p className="mt-1 text-body-sm text-zinc-600">
+            {COUNTS.map((c, i) => {
+              const n = item.counts[c.key];
+              return (
+                <span key={c.key}>
+                  {i > 0 && " · "}
+                  <span className="whitespace-nowrap">
+                    {c.label} <strong className={`tabular-nums ${n > 0 ? c.tone : "text-zinc-500"}`}>{n}</strong>
+                  </span>
+                </span>
+              );
+            })}
+          </p>
+        </>
+      )}
       {error && (
         <p role="alert" className="mt-2 text-body-sm text-red-700">
           {error}

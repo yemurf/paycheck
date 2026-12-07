@@ -28,9 +28,12 @@ export function SaveCard({ input }: { input: SaveInput }) {
   }
 
   const loggedIn = auth.status === "ready" && auth.user != null;
-  const text = loggedIn
-    ? "저장해 두면, 급여명세서를 받을 때마다 이 계약서 기준으로 점검할 수 있어요."
-    : "로그인하고 저장하면, 급여명세서를 받을 때마다 이 계약서 기준으로 점검할 수 있어요.";
+  // 의미 묶음 사이에서만 줄이 바뀌게 묶음으로 나눠 둔다
+  const text = [
+    loggedIn ? "저장해 두면," : "로그인하고 저장하면,",
+    "급여명세서를 받을 때마다",
+    "이 계약서 기준으로 점검할 수 있어요.",
+  ];
 
   return (
     <section className="squircle-3xl bg-white p-4 ring-1 ring-zinc-200">
@@ -39,7 +42,16 @@ export function SaveCard({ input }: { input: SaveInput }) {
         <span className="flex h-[1lh] shrink-0 items-center">
           <BookmarkPlus aria-hidden className="size-5 text-blue-600" />
         </span>
-        <p className="text-zinc-700">{text}</p>
+        {/* 묶음은 inline-block이라 한 줄에 들어가는 만큼 나란히 놓이고, 줄은 묶음 사이에서만 바뀐다.
+            묶음 하나가 줄보다 길면(큰 글씨) 그 안에서 줄이 바뀐다 */}
+        <p className="text-zinc-700">
+          {text.map((chunk, i) => (
+            <span key={chunk}>
+              {i > 0 && " "}
+              <span className="inline-block text-balance">{chunk}</span>
+            </span>
+          ))}
+        </p>
       </div>
 
       <div className="mt-4">

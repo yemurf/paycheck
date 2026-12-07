@@ -83,6 +83,18 @@ type Schedule = ContractExtraction["schedule"];
 // 판정에 쓰이는 값은 카드로 크게 보여주고, 고칠 때만 입력 칸을 연다 (설문지처럼 보이지 않게)
 type CardKey = "wage" | "schedule" | "period" | "probation" | "holidayPay" | "leave";
 const CARD_KEYS: CardKey[] = ["wage", "schedule", "period", "probation", "holidayPay", "leave"];
+// 카드마다 보는 필드 경로. 카드의 '완료'를 누르면 이 경로에 붙은 "잘 안 보였어요" 표시를 지운다.
+const CARD_PATHS: Record<CardKey, string[]> = {
+  wage: ["wage.amount", "wage.type"],
+  schedule: ["schedule"],
+  period: ["contract_period"],
+  probation: ["probation"],
+  holidayPay: ["wage.weekly_holiday_pay"],
+  leave: [],
+};
+// field가 path 자신이거나 그 아래 값인지 (schedule 아래에 schedule[0].break_minutes)
+const under = (field: string, path: string) =>
+  field === path || field.startsWith(`${path}.`) || field.startsWith(`${path}[`);
 
 const WAGE_TYPE: Record<string, string> = { hourly: "시급", daily: "일급", monthly: "월급", other: "기타" };
 const HOLIDAY_PAY: Record<string, string> = {
@@ -137,11 +149,8 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
 
   const set = (patch: Partial<ContractExtraction>) => onChange({ ...state, contract: { ...c, ...patch } });
 
-  const isLow = (path: string) =>
-    c.low_confidence_fields.some((f) => f === path || f.startsWith(`${path}.`) || f.startsWith(`${path}[`));
-  const evidence = (path: string) =>
-    c.evidence.find((e) => e.field === path || e.field.startsWith(`${path}.`) || e.field.startsWith(`${path}[`))
-      ?.quote;
+  const isLow = (path: string) => c.low_confidence_fields.some((f) => under(f, path));
+  const evidence = (path: string) => c.evidence.find((e) => under(e.field, path))?.quote;
 
   const fixed = c.schedule_fixed !== false;
   const BLURRY = "잘 안 보였어요. 계약서와 같은지 확인해 주세요.";
@@ -197,13 +206,22 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
         ),
       ),
   );
-  const toggle = (k: CardKey) =>
+  // 사용자가 계약서와 맞춰 본 카드는 "잘 안 보였어요" 표시를 지운다(카드가 흰색으로 돌아가고 확인 필요 개수가 준다).
+  // 맞춰 봤다고 보는 때: 카드의 '완료'를 눌렀을 때, 급여 카드의 '계약서의 금액과 같아요'에 체크했을 때.
+  // 값이 비어서 뜬 안내("못 찾았어요")는 값을 채워야 사라진다.
+  const lowWithout = (k: CardKey) =>
+    c.low_confidence_fields.filter((f) => !CARD_PATHS[k].some((path) => under(f, path)));
+
+  const toggle = (k: CardKey) => {
+    const closing = editing.has(k);
     setEditing((prev) => {
       const next = new Set(prev);
       if (next.has(k)) next.delete(k);
       else next.add(k);
       return next;
     });
+    if (closing) set({ low_confidence_fields: lowWithout(k) });
+  };
 
   async function submit() {
     setLoading(true);
@@ -286,14 +304,22 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
               type="checkbox"
               className="size-5 accent-blue-600"
               checked={state.wageConfirmed}
-              onChange={(e) => onChange({ ...state, wageConfirmed: e.target.checked })}
+              onChange={(e) =>
+                onChange({
+                  ...state,
+                  wageConfirmed: e.target.checked,
+                  contract: e.target.checked ? { ...c, low_confidence_fields: lowWithout("wage") } : c,
+                })
+              }
             />
             계약서의 금액과 같아요
             <span className={REQUIRED_BADGE}>필수</span>
           </span>
           {!state.wageConfirmed && (
+            // 쉼표 뒤에서만 줄이 바뀌게 두 묶음으로 나눈다 ("점검할 수 / 있어요"로 끊기지 않게)
             <span className="mt-1 block pl-7 text-body-sm text-zinc-600">
-              숫자를 잘못 읽을 수 있어서, 체크해야 점검할 수 있어요.
+              <span className="inline-block text-balance">숫자를 잘못 읽을 수 있어서,</span>{" "}
+              <span className="inline-block text-balance">체크해야 점검할 수 있어요.</span>
             </span>
           )}
         </label>
@@ -668,7 +694,9 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
 
       <div className="mb-6">
         <p className="text-title3">{text.lead}</p>
-        <p className="mt-1 text-body text-zinc-600">{text.body}</p>
+        <p className="mt-1 text-body text-zinc-600">
+          <Sentences text={text.body} />
+        </p>
         {attentionCount > 0 && (
           <p className="mt-3 flex items-center gap-2 text-body-sm font-semibold text-amber-800">
             <TriangleAlert aria-hidden className="size-4" />
@@ -677,7 +705,7 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
         )}
         {c.low_confidence_fields.length >= 3 && (
           <p className="mt-3 squircle-2xl bg-amber-50 px-4 py-3 text-body text-amber-900">
-            잘 안 보이는 항목이 있어요. 노란 카드를 직접 확인해 주세요.
+            <Sentences text="잘 안 보이는 항목이 있어요. 노란 카드를 직접 확인해 주세요." />
           </p>
         )}
       </div>
@@ -840,7 +868,9 @@ function ReviewCard({
           <span className="flex h-[1lh] shrink-0 items-center">
             <TriangleAlert aria-hidden className="size-4" />
           </span>
-          {attention}
+          <span>
+            <Sentences text={attention} />
+          </span>
         </p>
       )}
 
@@ -848,6 +878,16 @@ function ReviewCard({
       {children}
     </section>
   );
+}
+
+// 안내문을 문장마다 줄을 나눠 보여 준다. 문장 중간에서 줄이 바뀌지 않고, 한 문장이 두 줄이 되면 길이를 비슷하게 맞춘다.
+function Sentences({ text }: { text: string }) {
+  const parts = text.split(". ");
+  return parts.map((part, i) => (
+    <span key={part} className="block text-balance">
+      {i < parts.length - 1 ? `${part}.` : part}
+    </span>
+  ));
 }
 
 function Labeled({ label, note, children }: { label: string; note?: string; children: ReactNode }) {

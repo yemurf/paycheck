@@ -22,24 +22,34 @@ export type UploadDoc = {
   name: string; // "계약서", "급여명세서"
   workingTitle: string;
   steps: { at: number; text: string }[];
-  tips: string[]; // 가리기 안내 아래의 도움말
+  // 가리기 안내 아래의 도움말. 도움말 하나를 문장별로 나눠 적는다 (문장마다 줄을 나눠 보여 준다)
+  // 한 문장이 길어 중간에서 어색하게 끊기면 그 문장도 의미 묶음으로 나눠 적는다
+  tips: string[][];
   // 가려야 할 정보. 문구에 "{maskItems}를", "{maskItems}가"로 붙으니 받침 없는 말로 끝낸다
   maskItems: string;
-  maskNote?: string; // 가리기 안내에 덧붙이는 설명
+  maskNote?: string[]; // 가리기 안내에 덧붙이는 설명 (문장별)
 };
+
+// 안내문은 문장(의미 묶음)마다 줄을 나눈다. 문장 중간에서 줄이 바뀌지 않고, 한 문장이 두 줄이 되면 길이를 비슷하게 맞춘다.
+const LINE = "block text-balance";
 
 const CONTRACT_DOC: UploadDoc = {
   name: "계약서",
   workingTitle: "계약서를 읽고 있어요",
   steps: EXTRACT_STEPS,
   tips: [
-    "계약서 전체가 나오게, 밝은 곳에서 찍은 사진이 좋아요",
-    "계약서가 여러 장이면 모두 올려 주세요",
-    "PDF는 가릴 정보가 모두 가려진 것만 올려 주세요. 가려져 있지 않다면 화면을 캡처해 사진 앱에서 가린 뒤 사진으로 올려 주세요",
+    ["계약서 전체가 나오게, 밝은 곳에서 찍은 사진이 좋아요"],
+    ["계약서가 여러 장이면 모두 올려 주세요"],
+    // 둘째 문장은 한 줄에 안 들어가서 '사진 앱'이 갈라지지 않게 미리 나눠 둔다
+    [
+      "PDF는 가릴 정보가 모두 가려진 것만 올려 주세요.",
+      "가려져 있지 않다면 화면을 캡처해",
+      "사진 앱에서 가린 뒤 사진으로 올려 주세요",
+    ],
   ],
   maskItems: "주민등록번호, 계좌번호, 주소, 연락처, 서명, 사업주 정보",
   // '근무 장소'는 R5(필수 기재사항)가 보는 항목이라, 가리면 빠진 항목으로 잘못 나온다
-  maskNote: "사업주 정보는 상호, 대표자 이름, 사업장 주소와 전화번호예요. '근무 장소' 칸은 점검하는 항목이니 가리지 마세요.",
+  maskNote: ["사업주 정보는 상호, 대표자 이름, 사업장 주소와 전화번호예요.", "'근무 장소' 칸은 점검하는 항목이니 가리지 마세요."],
 };
 
 type Props<T> = {
@@ -161,7 +171,10 @@ export function UploadScreen<T>({
       <div className="flex-1">
         {isSample ? (
           <p id="sample-pick-title" className="text-body text-zinc-700">
-            체험할 샘플 계약서를 골라 주세요. 아래 <strong>분석하기</strong>를 누르면 실제로 점검되는 과정을 볼 수 있어요.
+            <span className={LINE}>체험할 샘플 계약서를 골라 주세요.</span>
+            <span className={LINE}>
+              아래 <strong>분석하기</strong>를 누르면 실제로 점검되는 과정을 볼 수 있어요.
+            </span>
           </p>
         ) : (
           <MaskGuide items={doc.maskItems} note={doc.maskNote} tips={doc.tips} />
@@ -287,14 +300,21 @@ export function UploadScreen<T>({
             {!isSample &&
               (hasPdf ? (
                 <p role="alert" className="squircle-xl bg-amber-50 p-4 text-body text-amber-900 ring-1 ring-amber-200">
-                  <strong>PDF는 올린 그대로 보내요.</strong> 사진을 눌러{" "}
-                  <strong className="rounded bg-red-200 box-decoration-clone px-1 text-zinc-900">
-                    {doc.maskItems}가 보이는지 확인해 주세요.
-                  </strong>{" "}
-                  보이면 ✕로 빼고, 화면을 캡처해 사진 앱에서 가린 뒤 사진으로 올려 주세요.
+                  <strong className={LINE}>PDF는 올린 그대로 보내요.</strong>
+                  <span className={LINE}>
+                    사진을 눌러{" "}
+                    <strong className="rounded bg-red-200 box-decoration-clone px-1 text-zinc-900">
+                      {doc.maskItems}가 보이는지 확인해 주세요.
+                    </strong>
+                  </span>
+                  <span className={LINE}>보이면 ✕로 빼고, 화면을 캡처해 사진 앱에서 가린 뒤 사진으로 올려 주세요.</span>
                 </p>
               ) : (
-                <p className="text-center text-body-sm text-zinc-500">{doc.maskItems}가 가려졌는지 한 번 더 확인해 주세요.</p>
+                // 가릴 정보 목록과 부탁하는 말 사이에서 줄을 바꾼다
+                <p className="text-center text-body-sm text-zinc-500">
+                  <span className={LINE}>{doc.maskItems}가</span>
+                  <span className={LINE}>가려졌는지 한 번 더 확인해 주세요.</span>
+                </p>
               ))}
             {/* 샘플은 하나를 골라야(체크) 분석할 수 있다 */}
             <PrimaryButton arrow disabled={loading || converting || photos.length === 0} onClick={submit}>
@@ -397,9 +417,14 @@ function PhotoViewer({ name, srcs, start, onClose }: { name: string; srcs: strin
   );
 }
 
+const MASK_STEPS = [
+  { phone: "아이폰", steps: ["사진", "편집", "마크업(펜)", "칠하고 완료"] },
+  { phone: "갤럭시", steps: ["갤러리", "편집(연필)", "그리기", "칠하고 저장"] },
+];
+
 // 사진 앱에서 직접 가리는 방법 안내.
 // 노란색은 '직접 확인해야 하는 것'(확인 필요, AI가 잘 못 읽은 값, PDF 경고)에만 쓰고, 하는 방법 안내는 파란색으로 둔다.
-function MaskGuide({ items, note, tips }: { items: string; note?: string; tips: string[] }) {
+function MaskGuide({ items, note, tips }: { items: string; note?: string[]; tips: string[][] }) {
   return (
     <div className="space-y-4">
       <div className="squircle-2xl bg-blue-50 p-4">
@@ -407,28 +432,52 @@ function MaskGuide({ items, note, tips }: { items: string; note?: string; tips: 
           <PenLine aria-hidden className="size-5 shrink-0" />
           올리기 전에 직접 가려 주세요
         </p>
+        {/* 가릴 정보 목록, 하는 방법, 안심시키는 말을 줄로 나눈다 */}
         <p className="mt-2 text-body text-zinc-700">
-          <strong className="font-semibold text-zinc-900">{items}</strong>를 사진 앱의 펜으로 칠한 뒤 올려 주세요. 가린
-          사진만 서버로 보내요.
+          <span className={LINE}>
+            <strong className="font-semibold text-zinc-900">{items}</strong>를
+          </span>
+          <span className={LINE}>사진 앱의 펜으로 칠한 뒤 올려 주세요.</span>
+          <span className={LINE}>가린 사진만 서버로 보내요.</span>
         </p>
-        {note && <p className="mt-2 text-body-sm text-zinc-700">{note}</p>}
+        {note && (
+          <p className="mt-2 text-body-sm text-zinc-700">
+            {note.map((sentence) => (
+              <span key={sentence} className={LINE}>
+                {sentence}
+              </span>
+            ))}
+          </p>
+        )}
+        {/* 좁은 화면에서 줄이 바뀌더라도 단계 사이에서만 바뀌고, 화살표는 다음 단계 앞에 붙어 내려간다 */}
         <dl className="mt-3 space-y-1 text-body-sm text-zinc-700">
-          <div className="flex gap-2">
-            <dt className="w-12 shrink-0 font-semibold text-blue-800">아이폰</dt>
-            <dd>사진 → 편집 → 마크업(펜) → 칠하고 완료</dd>
-          </div>
-          <div className="flex gap-2">
-            <dt className="w-12 shrink-0 font-semibold text-blue-800">갤럭시</dt>
-            <dd>갤러리 → 편집(연필) → 그리기 → 칠하고 저장</dd>
-          </div>
+          {MASK_STEPS.map(({ phone, steps }) => (
+            <div key={phone} className="flex gap-2">
+              <dt className="w-12 shrink-0 font-semibold text-blue-800">{phone}</dt>
+              <dd>
+                {steps.map((step, i) => (
+                  <span key={step}>
+                    {i > 0 && " "}
+                    <span className="whitespace-nowrap">{i > 0 ? `→ ${step}` : step}</span>
+                  </span>
+                ))}
+              </dd>
+            </div>
+          ))}
         </dl>
       </div>
       {/* 줄이 바뀌어도 글머리 기호 뒤로 들여 쓰이게 기호와 글을 나눈다 */}
       <ul className="space-y-1 px-1 text-body-sm text-zinc-600">
         {tips.map((tip) => (
-          <li key={tip} className="flex gap-2">
+          <li key={tip[0]} className="flex gap-2">
             <span aria-hidden>·</span>
-            <span>{tip}</span>
+            <span>
+              {tip.map((sentence) => (
+                <span key={sentence} className={LINE}>
+                  {sentence}
+                </span>
+              ))}
+            </span>
           </li>
         ))}
       </ul>
