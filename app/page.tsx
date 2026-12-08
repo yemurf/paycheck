@@ -1,8 +1,9 @@
-import { ArrowRight, BatteryFull, Check, ChevronDown, ChevronLeft, Lock, SignalHigh, Wifi } from "lucide-react";
+import { ArrowRight, BatteryFull, ChevronDown, ChevronLeft, Lock, SignalHigh, Wifi } from "lucide-react";
 import { cacheLife } from "next/cache";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AuthArea, LoginNotice } from "@/components/AuthArea";
+import { MockCopyButton } from "@/components/MockCopyButton";
 import { NewCheckLink } from "@/components/NewCheckLink";
 import { RULE_ICON } from "@/components/rule-icons";
 import { minWageNotice } from "@/lib/min-wage-notice";
@@ -53,6 +54,9 @@ const STEPS = [
   { title: "읽은 내용 확인", body: "AI가 읽은 급여, 근무시간, 계약기간을 확인하고 다른 곳만 고쳐요." },
   { title: "결과와 요청 문장", body: "기준과 다른 조항, 근거 조문, 쉬운 설명과 사장님께 보낼 문장까지 받아요." },
 ];
+
+// 휴대폰 목업에 보이는 요청 문장. 목업의 복사 버튼을 누르면 이 문장이 복사된다.
+const MOCK_REQUEST = "사장님, 수습 기간 급여를 찾아보니 이 계약에서는 지금처럼 줄이기 어려울 수 있다고 해서요…";
 
 // 히어로 설명의 줄바꿈 자리. 글 폭이 480px 이상이면 두 줄, 그보다 좁으면 세 줄로 끊는다.
 // 두 줄: 큰 폰~작은 태블릿(520~767px, 한 단)과 PC(1024px 이상, 두 단).
@@ -440,13 +444,9 @@ function PhoneMock() {
                     근거: 최저임금법 제5조 <span className="text-blue-700 underline underline-offset-2">조문 원문 보기</span>
                   </p>
                   <p className="mt-2.5 text-[11px] font-semibold text-zinc-700">사장님께 이렇게 말해 보세요</p>
-                  <p className="mt-1.5 squircle-xl bg-zinc-100 p-2 text-[12px] leading-[1.6] text-zinc-800">
-                    사장님, 수습 기간 급여를 찾아보니 이 계약에서는 지금처럼 줄이기 어려울 수 있다고 해서요…
-                  </p>
-                  <p className="mt-1.5 flex items-center justify-center gap-1 squircle-xl bg-blue-50 py-2 text-[11px] font-semibold text-blue-700">
-                    <Check className="size-3.5" strokeWidth={2.5} />
-                    복사했어요
-                  </p>
+                  <p className="mt-1.5 squircle-xl bg-zinc-100 p-2 text-[12px] leading-[1.6] text-zinc-800">{MOCK_REQUEST}</p>
+                  {/* 목업에서 이 버튼만 실제로 눌린다. 실제 결과 카드처럼 위 문장을 복사하고 2초 동안 회색 "복사했어요"가 된다 */}
+                  <MockCopyButton message={MOCK_REQUEST} />
                 </div>
               </div>
 

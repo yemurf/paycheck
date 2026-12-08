@@ -170,6 +170,8 @@ function Steps({ contractId, item }: { contractId: string; item: SavedSummary })
         <PayslipConfirm
           payslip={payslip}
           contractLine={contractLine}
+          // 시급 계약일 때만 계약서의 시급을 넘긴다. 명세서에 시급이 없으면 확인 화면의 시급 칸에 미리 보여 준다
+          contractWage={item.wage.type === "hourly" && item.wage.amount != null && item.wage.amount > 0 ? item.wage.amount : null}
           onChange={setPayslip}
           check={(p) => checkPayslip(contractId, p)}
           onChecked={(r) => {

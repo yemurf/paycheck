@@ -62,10 +62,25 @@ export function ErrorBox({ children }: { children: ReactNode }) {
 
 // 사장님께 보낼 문장 + 복사 버튼 (F8, F10)
 // compact: 결과 카드 안. 카드마다 파란 큰 버튼이 생기면 서로 경쟁해서, 연한 파란색 버튼으로 쓴다.
-export function CopyMessage({ message, compact = false }: { message: string; compact?: boolean }) {
+// 복사하면 버튼이 2초 동안 회색 "복사했어요"로 바뀌고 눌리지 않는다. 그 뒤에는 다시 복사할 수 있게 원래 버튼으로 돌아온다.
+// 작은 체크 표시만으로는 복사된 것이 눈에 안 띄어서, 버튼 색과 글자를 함께 바꾼다.
+const COPIED_MS = 2000;
+
+// 복사 버튼의 동작. 모든 복사 버튼이 같이 쓴다: 결과 카드, 계약서를 못 받았을 때의 요청 문장, 랜딩 휴대폰 목업(MockCopyButton).
+// copied: 아직 안 눌렀으면 null, 복사했으면 true(2초 뒤 null로 돌아온다), 복사가 안 됐으면 false.
+export function useCopy(message: string) {
   const [copied, setCopied] = useState<boolean | null>(null);
 
+  useEffect(() => {
+    if (copied !== true) return;
+    const timer = setTimeout(() => setCopied(null), COPIED_MS);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  const done = copied === true;
+
   async function copy() {
+    if (done) return;
     try {
       // https가 아니면 clipboard가 없다
       await navigator.clipboard.writeText(message);
@@ -75,33 +90,49 @@ export function CopyMessage({ message, compact = false }: { message: string; com
     }
   }
 
-  // 복사하면 체크 표시가 톡 튀어나온다
-  const label = copied ? (
-    <>
-      <Check aria-hidden className="size-4 animate-pop" strokeWidth={2.5} />
-      복사했어요
-    </>
-  ) : (
-    "문장 복사하기"
-  );
+  return { copied, done, copy };
+}
+
+// 복사한 뒤 2초 동안의 색. 회색은 "지금은 누를 수 없음"을 뜻하지만 "복사했어요"는 읽혀야 하는 글자라, 꺼진 버튼의 zinc-400이 아니라 zinc-600을 쓴다(zinc-200 위에서 6:1).
+// 바탕은 꺼진 주 버튼과 같은 zinc-200. 바로 위 문장 상자가 zinc-100이라 같은 색이면 상자가 하나 더 있는 것처럼 보인다
+export const COPY_DONE_COLOR = "cursor-default bg-zinc-200 text-zinc-600";
+// 카드 안 복사 버튼의 평소 색(연한 파랑)
+export const COPY_SOFT_COLOR = "bg-blue-50 text-blue-700 [--press-color:rgb(36_87_197/0.16)] active:scale-[0.98] active:bg-blue-100";
+
+export function CopyMessage({ message, compact = false }: { message: string; compact?: boolean }) {
+  const { copied, done, copy } = useCopy(message);
+
+  const size = compact ? "mt-2 min-h-11 squircle-xl px-4 py-2 text-body-sm font-semibold" : `mt-3 ${BUTTON_SIZE.md}`;
+  const color = done
+    ? COPY_DONE_COLOR
+    : compact
+      ? COPY_SOFT_COLOR
+      : "bg-blue-600 text-white shadow-sm shadow-blue-600/20 active:scale-[0.98] active:bg-blue-700";
+
   return (
     <div>
       <blockquote className={`squircle-xl bg-zinc-100 text-body text-zinc-800 ${compact ? "p-3" : "p-4"}`}>
         {message}
       </blockquote>
-      {compact ? (
-        <button
-          data-press
-          onClick={copy}
-          className="mt-2 flex min-h-11 w-full items-center justify-center gap-1 squircle-xl bg-blue-50 [--press-color:rgb(36_87_197/0.16)] px-4 py-2 text-body-sm font-semibold text-blue-700 transition active:scale-[0.98] active:bg-blue-100"
-        >
-          {label}
-        </button>
-      ) : (
-        <PrimaryButton onClick={copy} className="mt-3">
-          {label}
-        </PrimaryButton>
-      )}
+      {/* disabled 대신 aria-disabled: 버튼에 둔 초점이 사라지지 않고, 바뀐 글자를 화면 낭독기가 읽는다. 누름 빛(PressGlow)도 aria-disabled면 꺼진다 */}
+      <button
+        data-press
+        onClick={copy}
+        aria-disabled={done}
+        className={`flex w-full items-center justify-center text-center transition duration-200 ease-out ${size} ${color}`}
+      >
+        <span aria-live="polite" className="flex items-center justify-center gap-2">
+          {done ? (
+            <>
+              {/* 체크 표시가 톡 튀어나온다. 저장 카드의 "저장했어요"와 같은 20px */}
+              <Check aria-hidden className="size-5 shrink-0 animate-pop" strokeWidth={2.5} />
+              복사했어요
+            </>
+          ) : (
+            "문장 복사하기"
+          )}
+        </span>
+      </button>
       {copied === false && (
         <p className="mt-2 text-center text-body-sm text-zinc-500">복사가 안 됐어요. 문장을 길게 눌러 복사해 주세요.</p>
       )}
