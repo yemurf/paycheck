@@ -3,7 +3,7 @@
 //   under: 실제 시간당 금액이 더 높을 수 있다 → 계산이 최저임금보다 낮아도 "기준과 달라요"라고 하지 않는다
 //   over:  실제 시간당 금액이 더 낮을 수 있다 → 계산이 최저임금 이상이어도 "문제 없어요"라고 하지 않는다
 import type { ContractExtraction } from "../lib/contract-schema";
-import { formatDuration, formatWon, netWorkMinutes, parseDate, splitSchedule } from "./helpers";
+import { dailyWorkOf, formatDuration, formatWon, netWorkMinutes, parseDate, splitSchedule } from "./helpers";
 import {
   LEGAL_DAILY_MINUTES,
   LEGAL_WEEKLY_MINUTES,
@@ -173,8 +173,10 @@ export function wageBasisOf(c: ContractExtraction, weeklyMinutes: number | null,
   // 일급: 최저임금은 시간당 금액이라 8시간 일하는 날은 8시간분, 5시간 일하는 날은 5시간분 이상이어야 한다 (1350 상담, 2026-12-08).
   // 근무일마다 같은 금액을 받으니, 근로시간이 가장 긴 날의 시간당 금액이 가장 낮다. 그날이 기준 이상이면 다른 날도 기준 이상이다.
   // 요일별 시간이 없으면 계약서에 적힌(또는 사용자가 입력한) 하루 근로시간을 쓴다.
+  // 요일 없이 근무 시각이 적혀 있으면 그 시각으로 계산한 하루 근로시간을 먼저 쓴다 (rules/helpers.ts의 dailyWorkOf)
   const statedMinutes =
-    c.daily_work_hours != null && c.daily_work_hours > 0 ? Math.round(c.daily_work_hours * 60) : null;
+    dailyWorkOf(c)?.workMinutes ??
+    (c.daily_work_hours != null && c.daily_work_hours > 0 ? Math.round(c.daily_work_hours * 60) : null);
   const dayMinutes = days.length > 0 ? longest : statedMinutes;
   if (dayMinutes == null) {
     return {

@@ -18,7 +18,7 @@ import { useState, type ReactNode } from "react";
 import { ApiError, checkContract } from "@/lib/api-client";
 import type { ContractExtraction } from "@/lib/contract-schema";
 import type { CheckResult } from "@/rules";
-import { formatPercent, formatWon } from "@/rules/helpers";
+import { formatPercent, formatWon, spanMinutes } from "@/rules/helpers";
 import type { SaveInput } from "./saved-results-api";
 import { dayWorkText, needsTimeCheck, scheduleWarning, timeRangeText } from "./schedule-hours";
 import { ErrorBox, PrimaryButton, ScreenHeader, WorkingScreen } from "./ui";
@@ -90,7 +90,7 @@ const CARD_KEYS: CardKey[] = ["wage", "schedule", "period", "probation", "holida
 // 카드마다 보는 필드 경로. 카드의 '완료'를 누르면 이 경로에 붙은 "잘 안 보였어요" 표시를 지운다.
 const CARD_PATHS: Record<CardKey, string[]> = {
   wage: ["wage.amount", "wage.type", "wage.other_pay", "wage.overtime_included"],
-  schedule: ["schedule", "daily_work_hours"],
+  schedule: ["schedule", "daily_work_hours", "daily_schedule"],
   period: ["contract_period"],
   probation: ["probation"],
   holidayPay: ["wage.weekly_holiday_pay"],
@@ -167,6 +167,9 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
   const evidence = (path: string) => c.evidence.find((e) => under(e.field, path))?.quote;
 
   const fixed = c.schedule_fixed !== false;
+  // 요일 없이 적힌 하루 근무 시각 (일용직 등). 요일별 일정이 없을 때만 쓴다 (rules/helpers.ts의 dailyWorkOf)
+  const dailyTimes =
+    c.schedule.length === 0 && c.daily_schedule != null && spanMinutes(c.daily_schedule) != null ? c.daily_schedule : null;
   const converted = isConverted(c.wage.type);
   const daily = c.wage.type === "daily";
   const wageLabel = c.wage.type && c.wage.type !== "other" ? WAGE_TYPE[c.wage.type] : "급여";
@@ -192,7 +195,7 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
               : null,
     schedule: fixed
       ? c.schedule.length === 0
-        ? state.weeklyHours !== "" || (daily && c.daily_work_hours != null)
+        ? state.weeklyHours !== "" || dailyTimes != null || (daily && c.daily_work_hours != null)
           ? null
           : "근무 요일과 시간을 못 찾았어요. 계약서에 있다면 추가해 주세요."
         : timeWarningShown
@@ -276,17 +279,78 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
     set({ schedule });
   }
 
+  function setDailySchedule(patch: Partial<NonNullable<ContractExtraction["daily_schedule"]>>) {
+    set({ daily_schedule: { start: null, end: null, break_minutes: null, ...c.daily_schedule, ...patch } });
+  }
+
   // 요일별 일정이 없을 때 근무 일정 카드에 보여 줄 한 줄: "하루 8시간 · 주 40시간"
+  // 근무 시각이 있으면 하루 근로시간은 시각으로 계산해 아래 dailyTimesValue에 보여 준다.
   const hoursSummary =
     [
-      daily && c.daily_work_hours != null ? `하루 ${c.daily_work_hours}시간` : null,
+      daily && !dailyTimes && c.daily_work_hours != null ? `하루 ${c.daily_work_hours}시간` : null,
       state.weeklyHours !== "" ? `주 ${state.weeklyHours}시간` : null,
     ]
       .filter(Boolean)
       .join(" · ") || null;
 
-  // 일급은 하루 근로시간으로 나눠 시간당 금액을 구한다. 요일별 일정이 없을 때만 직접 묻는다.
-  const dailyHoursInput = daily && (
+  // 요일 없이 적힌 근무 시각: "09:00–18:00" 아래에 "요일 정해지지 않음 · 휴게 60분 · 하루 8시간 근무"
+  const dailyTimesValue = dailyTimes && (
+    <span className="block">
+      {!fixed && "스케줄 근무 · "}
+      <span className="whitespace-nowrap tabular-nums">{timeRangeText(dailyTimes)}</span>
+      <span className="block text-body-sm text-zinc-500">
+        {[
+          fixed ? "요일 정해지지 않음" : null,
+          dailyTimes.break_minutes == null ? "휴게시간 적혀 있지 않음" : `휴게 ${dailyTimes.break_minutes}분`,
+          dayWorkText(dailyTimes),
+          state.weeklyHours !== "" ? `주 ${state.weeklyHours}시간` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </span>
+    </span>
+  );
+
+  // 요일별 일정이 없을 때 묻는 하루 근무 시각과 휴게시간. 일용직처럼 근무일을 그때그때 정하는 계약에 쓴다.
+  const dailyTimesInput = c.schedule.length === 0 && (
+    <div>
+      <p className="text-body-sm text-zinc-600">요일 없이 근무 시각만 적혀 있다면</p>
+      <div
+        className={`mt-1 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-1 gap-y-2 squircle-xl p-2 ${
+          isLow("daily_schedule") ? "bg-amber-50 ring-1 ring-amber-300" : "bg-zinc-50"
+        }`}
+      >
+        <input
+          aria-label="근무 시작"
+          type="time"
+          className={inputClass + " mt-0 min-w-0 px-1"}
+          value={c.daily_schedule?.start ?? ""}
+          onChange={(e) => setDailySchedule({ start: toText(e.target.value) })}
+        />
+        <input
+          aria-label="근무 종료"
+          type="time"
+          className={inputClass + " mt-0 min-w-0 px-1"}
+          value={c.daily_schedule?.end ?? ""}
+          onChange={(e) => setDailySchedule({ end: toText(e.target.value) })}
+        />
+        <label className="col-span-2 flex items-center gap-2 text-body-sm text-zinc-600">
+          휴게
+          <input
+            inputMode="numeric"
+            placeholder="적혀 있지 않음"
+            className={`${inputBase} w-36 px-2`}
+            value={c.daily_schedule?.break_minutes ?? ""}
+            onChange={(e) => setDailySchedule({ break_minutes: toNumber(e.target.value) })}
+          />
+          분
+        </label>
+      </div>
+    </div>
+  );
+
+  // 일급은 하루 근로시간으로 나눠 시간당 금액을 구한다. 요일별 일정도 근무 시각도 없을 때만 직접 묻는다.
+  const dailyHoursInput = daily && !dailyTimes && (
     <Labeled label="하루에 몇 시간 일하나요? (휴게시간 제외)">
       <input
         className={inputClass}
@@ -425,7 +489,9 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
         editing={editing.has("schedule")}
         onToggle={() => toggle("schedule")}
         value={
-          !fixed ? (
+          dailyTimesValue ? (
+            dailyTimesValue
+          ) : !fixed ? (
             hoursSummary ? (
               `스케줄 근무 · ${hoursSummary}`
             ) : (
@@ -527,7 +593,7 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
                   onClick={() => {
                     const used = new Set(c.schedule.map((s) => s.day));
                     const day = DAYS.find((d) => !used.has(d)) ?? "월";
-                    const last = c.schedule[c.schedule.length - 1];
+                    const last = c.schedule[c.schedule.length - 1] ?? c.daily_schedule;
                     setSchedule([
                       ...c.schedule,
                       { day, start: last?.start ?? null, end: last?.end ?? null, break_minutes: last?.break_minutes ?? null },
@@ -539,6 +605,7 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
                 </button>
                 {c.schedule.length === 0 && (
                   <>
+                    {dailyTimesInput}
                     <Labeled label="요일이 정해져 있지 않다면, 일주일에 몇 시간 일하나요?">
                       <input
                         className={inputClass}
@@ -554,6 +621,7 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
               </>
             ) : (
               <>
+                {dailyTimesInput}
                 <Labeled
                   label="4주 동안 평균 일주일에 몇 시간 일하나요?"
                   note="4주 합계가 60시간 이상(주 평균 15시간 이상)이면 주휴수당 대상이에요."

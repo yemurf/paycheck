@@ -1,6 +1,9 @@
 import type { ContractExtraction } from "../lib/contract-schema";
 
 type ScheduleEntry = ContractExtraction["schedule"][number];
+// 시각과 휴게만 있는 근무: 요일별 일정의 한 줄, 또는 요일 없이 적힌 하루 근무(daily_schedule)
+// (요일이 있어도 되게 day를 열어 둔다)
+export type TimeRange = Pick<ScheduleEntry, "start" | "end" | "break_minutes"> & { day?: ScheduleEntry["day"] };
 
 // "HH:MM" → 0시부터의 분. 00:00~23:59와 자정에 끝나는 24:00만 받는다.
 export function parseTime(value: string | null): number | null {
@@ -13,7 +16,7 @@ export function parseTime(value: string | null): number | null {
 }
 
 // 시작~종료 사이 분. 종료가 시작보다 이르면 자정을 넘긴 근무로 본다.
-export function spanMinutes(entry: ScheduleEntry): number | null {
+export function spanMinutes(entry: TimeRange): number | null {
   const start = parseTime(entry.start);
   const end = parseTime(entry.end);
   if (start == null || end == null) return null;
@@ -21,7 +24,7 @@ export function spanMinutes(entry: ScheduleEntry): number | null {
 }
 
 // 휴게가 머무는 시간 이상이거나 음수면 잘못 적히거나 잘못 읽힌 값이다.
-export function hasImpossibleBreak(entry: ScheduleEntry): boolean {
+export function hasImpossibleBreak(entry: TimeRange): boolean {
   const span = spanMinutes(entry);
   const rest = entry.break_minutes;
   return span != null && rest != null && (rest < 0 || rest >= span);
@@ -29,10 +32,33 @@ export function hasImpossibleBreak(entry: ScheduleEntry): boolean {
 
 // 1일 근로시간 = 종료 − 시작 − 휴게. 휴게 기재가 없으면 휴게 없이 계산한다 (PRD 7장).
 // 시간을 모르거나 휴게가 말이 안 되면 null. 0분으로 계산하면 "일을 안 하니 문제 없음"으로 이어진다.
-export function netWorkMinutes(entry: ScheduleEntry): number | null {
+export function netWorkMinutes(entry: TimeRange): number | null {
   const span = spanMinutes(entry);
   if (span == null || hasImpossibleBreak(entry)) return null;
   return span - (entry.break_minutes ?? 0);
+}
+
+// 요일 없이 적힌 하루 근무. 일용직처럼 일하는 날을 그때그때 정하는 계약은 요일별 일정 없이
+// "09:00~18:00, 휴게 12:00~13:00"이나 "1일 8시간"만 적혀 있다. 휴게시간·필수 기재사항·18세 미만 점검과 일급 환산이 이 값을 쓴다.
+export type DailyWork = {
+  times: TimeRange | null; // 시작·종료 시각까지 적혀 있으면 그 값
+  // 휴게를 뺀 하루 근로시간(분). 시각이 있으면 시각으로 계산하고, 없으면 적힌 하루 근로시간(daily_work_hours)을 쓴다.
+  workMinutes: number | null;
+  breakMinutes: number | null; // 적힌 휴게시간(분)
+  impossible: boolean; // 휴게가 머무는 시간 이상으로 적혀 있어 계산할 수 없음
+};
+
+// 요일별 일정(schedule)이 있으면 그쪽을 쓰니 null이다. 하루 근무에 대해 아무것도 적혀 있지 않아도 null.
+export function dailyWorkOf(c: ContractExtraction): DailyWork | null {
+  if (c.schedule.length > 0) return null;
+  const d = c.daily_schedule ?? null;
+  const times = d != null && spanMinutes(d) != null ? d : null;
+  const impossible = times != null && hasImpossibleBreak(times);
+  const stated = c.daily_work_hours != null && c.daily_work_hours > 0 ? Math.round(c.daily_work_hours * 60) : null;
+  const workMinutes = impossible ? null : times != null ? netWorkMinutes(times) : stated;
+  const breakMinutes = d?.break_minutes ?? null;
+  if (times == null && workMinutes == null && breakMinutes == null) return null;
+  return { times, workMinutes, breakMinutes, impossible };
 }
 
 // 근무일을 근로시간을 아는 날과 모르는 날로 나눈다. 모르는 날을 빼고 "문제 없음"이라고 하지 않으려고 쓴다.

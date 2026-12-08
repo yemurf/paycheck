@@ -182,8 +182,12 @@ export const CASES: WageCase[] = [
       eq("일급 100,000원", c.wage.amount, 100_000),
       eq("하루 근로시간 8시간", c.daily_work_hours, 8),
       eq("요일별 일정은 비움", c.schedule.length, 0),
+      // 요일 없이 적힌 근무 시각과 휴게시간도 읽는다 (예전에는 버려져서 휴게시간·필수 기재사항이 "안 보여요"로 나왔다)
+      eq("하루 근무 시작 09:00", c.daily_schedule?.start, "09:00"),
+      eq("하루 근무 종료 18:00", c.daily_schedule?.end, "18:00"),
+      eq("휴게 60분", c.daily_schedule?.break_minutes, 60),
       eq("주휴수당 포함", c.wage.weekly_holiday_pay, "included"),
     ],
-    judged: (r) => [status(r, "R1", "ok")],
+    judged: (r) => [status(r, "R1", "ok"), status(r, "R4", "ok"), status(r, "R5", "ok")],
   },
 ];

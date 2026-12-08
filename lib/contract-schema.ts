@@ -21,6 +21,15 @@ const DailyWorkHours = z
   .describe(
     "근무 요일 없이 하루 근로시간만 적혀 있을 때('1일 8시간', 요일 없이 '09:00~18:00, 휴게 1시간' 등) 휴게시간을 뺀 하루 근로시간. 시간 단위 숫자이고 7시간 30분이면 7.5. schedule에 요일별로 적었거나 적혀 있지 않으면 null",
   );
+// 일용직처럼 근무 요일 없이 시각만 적힌 계약의 하루 근무 시각 (rules/helpers.ts의 dailyWorkOf)
+const DAILY_SCHEDULE_DESC =
+  "근무 요일 없이 근무 시각만 적혀 있을 때('근로일: 협의하여 정한 날, 근로시간 09:00~18:00, 휴게 12:00~13:00' 등) 그 시작·종료 시각과 휴게시간. schedule에 요일별로 적었으면 쓰지 않는다";
+const BREAK_DESC = "휴게시간(분). '12:00~13:00'이나 '1시간'이면 60. 적혀 있지 않으면 null";
+const DailySchedule = z.object({
+  start: z.string().nullable().describe("HH:MM, 24시간제"),
+  end: z.string().nullable().describe("HH:MM, 24시간제"),
+  break_minutes: z.number().int().nullable().describe(BREAK_DESC),
+});
 
 export const ContractExtractionSchema = z.object({
   is_contract: z
@@ -84,6 +93,8 @@ export const ContractExtractionSchema = z.object({
     .describe("요일·시간이 정해져 있으면 true, '스케줄 근무'처럼 주마다 다르면 false"),
   // 일급을 시간당 금액으로 바꿀 때, 요일별 근무시간이 없으면 이 값으로 나눈다. 예전에 저장한 계약에는 없다.
   daily_work_hours: DailyWorkHours.optional(),
+  // 요일 없이 적힌 하루 근무 시각. 요일별 일정이 없을 때만 쓴다. 예전에 저장한 계약에는 없다.
+  daily_schedule: DailySchedule.nullable().optional().describe(DAILY_SCHEDULE_DESC),
   weekly_holiday: z.object({
     mentioned: z.boolean(),
     day: z.enum(DAYS).nullable(),
@@ -147,6 +158,22 @@ export const CheckableContractSchema = ContractExtractionSchema.superRefine((c, 
     issue(["daily_work_hours"], "하루 근무 시간을 다시 확인해 주세요.");
   }
 
+  const ds = c.daily_schedule;
+  if (ds != null) {
+    if ((ds.start != null && parseTime(ds.start) == null) || (ds.end != null && parseTime(ds.end) == null)) {
+      issue(["daily_schedule"], "하루 근무 시각을 다시 확인해 주세요.");
+    } else if (ds.start != null && parseTime(ds.start) === parseTime(ds.end)) {
+      issue(["daily_schedule"], "근무 시작과 종료 시각이 같아요. 다시 확인해 주세요.");
+    } else if (ds.break_minutes != null) {
+      const span = spanMinutes(ds);
+      if (ds.break_minutes < 0 || ds.break_minutes > DAY_MINUTES) {
+        issue(["daily_schedule", "break_minutes"], "휴게시간을 다시 확인해 주세요.");
+      } else if (span != null && ds.break_minutes >= span) {
+        issue(["daily_schedule", "break_minutes"], "휴게시간이 근무시간보다 길어요. 다시 확인해 주세요.");
+      }
+    }
+  }
+
   c.schedule.forEach((entry, i) => {
     if ((entry.start != null && parseTime(entry.start) == null) || (entry.end != null && parseTime(entry.end) == null)) {
       issue(["schedule", i], `${entry.day}요일 근무 시간을 다시 확인해 주세요.`);
@@ -175,7 +202,8 @@ export function firstIssueMessage(error: z.ZodError): string | null {
 
 // 모델에게 보내는 스키마.
 // 구조화 출력은 null 허용(union) 필드를 16개까지만 받는데 위 스키마는 22개라 400 오류가 난다.
-// 그래서 글자 필드 9개는 "모르면 빈 문자열"로 받고, fromModelExtraction에서 null로 되돌린다 (남는 null 허용 필드는 11개).
+// 그래서 글자 필드 11개는 "모르면 빈 문자열"로 받고, fromModelExtraction에서 null로 되돌린다 (남는 null 허용 필드는 12개).
+// daily_schedule도 모델에게는 null 없이 늘 채우게 하고(시각은 빈 문자열), 아무것도 없으면 fromModelExtraction에서 null로 바꾼다.
 // 위에서 없어도 되게(optional) 둔 값도 모델에게는 꼭 채우게 한다. 수당 두 값은 "모름" 없이 적혀 있는지만 답하게 한다
 // (모름을 허용하면 그런 말이 없는 평범한 계약서에도 모름이라고 답해서, 판정이 필요 이상으로 "확인이 필요해요"가 된다).
 const text = (desc?: string) =>
@@ -197,6 +225,13 @@ export const ModelExtractionSchema = ContractExtractionSchema.extend({
     overtime_included: z.boolean().describe(OVERTIME_INCLUDED_DESC),
   }),
   daily_work_hours: DailyWorkHours,
+  daily_schedule: z
+    .object({
+      start: text("HH:MM, 24시간제"),
+      end: text("HH:MM, 24시간제"),
+      break_minutes: z.number().int().nullable().describe(BREAK_DESC),
+    })
+    .describe(DAILY_SCHEDULE_DESC),
   wage_components: text("임금 구성항목 원문 요약"),
   schedule: z.array(
     base.schedule.element.extend({
@@ -217,6 +252,16 @@ const orNull = (s: string) => (s.trim() === "" ? null : s);
 const dateOrNull = (s: string) => (parseDate(s) ? s : null);
 const timeOrNull = (s: string) => (parseTime(s) != null ? s : null);
 
+// 요일별 일정을 읽었거나 하루 근무 시각이 하나도 없으면 null
+function dailyScheduleOrNull(m: ModelExtraction): ContractExtraction["daily_schedule"] {
+  if (m.schedule.length > 0) return null;
+  const start = timeOrNull(m.daily_schedule.start);
+  const end = timeOrNull(m.daily_schedule.end);
+  const breakMinutes = m.daily_schedule.break_minutes;
+  if (start == null && end == null && breakMinutes == null) return null;
+  return { start, end, break_minutes: breakMinutes };
+}
+
 export function fromModelExtraction(m: ModelExtraction): ContractExtraction {
   return {
     ...m,
@@ -229,6 +274,7 @@ export function fromModelExtraction(m: ModelExtraction): ContractExtraction {
     job_description: orNull(m.job_description),
     wage_components: orNull(m.wage_components),
     schedule: m.schedule.map((s) => ({ ...s, start: timeOrNull(s.start), end: timeOrNull(s.end) })),
+    daily_schedule: dailyScheduleOrNull(m),
     pay_method: {
       payday: orNull(m.pay_method.payday),
       method: orNull(m.pay_method.method),

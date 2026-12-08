@@ -1,0 +1,1148 @@
+{
+  "model": "anthropic/claude-haiku-5.5",
+  "ranAt": "2026-12-08T05:57:48.189Z",
+  "usage": {
+    "inputTokens": 68742,
+    "outputTokens": 14052
+  },
+  "rows": [
+    {
+      "id": "w1-monthly-plain",
+      "title": "월급, 수당 없음, 최저임금 이상 (2,200,000원 ÷ 209시간 = 10,526원)",
+      "pass": true,
+      "checks": [
+        {
+          "name": "급여 형태 monthly",
+          "pass": true,
+          "got": "monthly"
+        },
+        {
+          "name": "월급 2,200,000원",
+          "pass": true,
+          "got": "2200000"
+        },
+        {
+          "name": "따로 받는 수당 없음",
+          "pass": true,
+          "got": "false"
+        },
+        {
+          "name": "연장근로수당 포함 아님",
+          "pass": true,
+          "got": "false"
+        },
+        {
+          "name": "근무일 5일",
+          "pass": true,
+          "got": "5"
+        },
+        {
+          "name": "월요일 09:00 시작",
+          "pass": true,
+          "got": "09:00"
+        },
+        {
+          "name": "휴게 60분",
+          "pass": true,
+          "got": "60"
+        },
+        {
+          "name": "R1 판정 ok",
+          "pass": true,
+          "got": "ok"
+        },
+        {
+          "name": "R3 판정 ok",
+          "pass": true,
+          "got": "ok"
+        }
+      ],
+      "output": {
+        "is_contract": true,
+        "contract_period": {
+          "start": "2026-01-02",
+          "end": "2026-12-31",
+          "indefinite": false
+        },
+        "workplace": "새봄기획 사무실 (서울특별시 마포구 월드컵로 000)",
+        "job_description": "사무 보조 및 자료 정리",
+        "wage": {
+          "type": "monthly",
+          "amount": 2200000,
+          "weekly_holiday_pay": null,
+          "other_pay": false,
+          "overtime_included": false
+        },
+        "wage_components": "월급 2,200,000원, 상여금 없음, 기타 수당 없음",
+        "probation": {
+          "exists": null,
+          "months": null,
+          "wage_rate": null
+        },
+        "schedule": [
+          {
+            "day": "월",
+            "start": "09:00",
+            "end": "18:00",
+            "break_minutes": 60
+          },
+          {
+            "day": "화",
+            "start": "09:00",
+            "end": "18:00",
+            "break_minutes": 60
+          },
+          {
+            "day": "수",
+            "start": "09:00",
+            "end": "18:00",
+            "break_minutes": 60
+          },
+          {
+            "day": "목",
+            "start": "09:00",
+            "end": "18:00",
+            "break_minutes": 60
+          },
+          {
+            "day": "금",
+            "start": "09:00",
+            "end": "18:00",
+            "break_minutes": 60
+          }
+        ],
+        "schedule_fixed": true,
+        "daily_work_hours": null,
+        "daily_schedule": null,
+        "weekly_holiday": {
+          "mentioned": true,
+          "day": "일"
+        },
+        "annual_leave_mentioned": true,
+        "pay_method": {
+          "payday": "매월 10일 (휴일의 경우는 전일 지급)",
+          "method": "근로자 명의 예금통장에 입금"
+        },
+        "deduction_notes": [],
+        "evidence": [
+          {
+            "field": "contract_period.start",
+            "quote": "2026년 1월 2일부터"
+          },
+          {
+            "field": "contract_period.end",
+            "quote": "2026년 12월 31일까지"
+          },
+          {
+            "field": "workplace",
+            "quote": "새봄기획 사무실 (서울특별시 마포구 월드컵로 000)"
+          },
+          {
+            "field": "job_description",
+            "quote": "사무 보조 및 자료 정리"
+          },
+          {
+            "field": "wage.type",
+            "quote": "월급 : 2,200,000원"
+          },
+          {
+            "field": "wage.amount",
+            "quote": "월급 : 2,200,000원"
+          },
+          {
+            "field": "wage.other_pay",
+            "quote": "기타 수당 : 없음"
+          },
+          {
+            "field": "schedule[0].day",
+            "quote": "근로일 : 매주 월요일부터 금요일까지 (주 5일)"
+          },
+          {
+            "field": "schedule[0].start",
+            "quote": "근로시간 : 09:00 ~ 18:00"
+          },
+          {
+            "field": "schedule[0].end",
+            "quote": "근로시간 : 09:00 ~ 18:00"
+          },
+          {
+            "field": "schedule[0].break_minutes",
+            "quote": "휴게시간 : 12:00 ~ 13:00"
+          },
+          {
+            "field": "weekly_holiday.day",
+            "quote": "주휴일 : 매주 일요일"
+          },
+          {
+            "field": "annual_leave_mentioned",
+            "quote": "연차유급휴가 : 근로기준법에서 정하는 바에 따라 부여함"
+          },
+          {
+            "field": "pay_method.payday",
+            "quote": "임금지급일 : 매월 10일 (휴일의 경우는 전일 지급)"
+          },
+          {
+            "field": "pay_method.method",
+            "quote": "지급방법 : 근로자 명의 예금통장에 입금"
+          }
+        ],
+        "low_confidence_fields": []
+      },
+      "verdicts": [
+        {
+          "id": "R1",
+          "status": "ok",
+          "summary": "월급 2,200,000원은 시간당 10,526원으로, 2026년 최저시급 10,320원 이상이에요."
+        },
+        {
+          "id": "R2",
+          "status": "ok",
+          "summary": "수습 감액이 없어요."
+        },
+        {
+          "id": "R3",
+          "status": "ok",
+          "summary": "주 40시간 일해서 주휴수당 대상이고, 월급에 들어 있다고 보고 계산했어요."
+        },
+        {
+          "id": "R4",
+          "status": "ok",
+          "summary": "휴게시간이 기준에 맞아요."
+        },
+        {
+          "id": "R5",
+          "status": "ok",
+          "summary": "꼭 들어가야 하는 항목이 모두 있어요."
+        }
+      ]
+    },
+    {
+      "id": "w2-monthly-low",
+      "title": "월급, 수당 없음, 최저임금 미달 (1,900,000원 ÷ 209시간 = 9,090원)",
+      "pass": true,
+      "checks": [
+        {
+          "name": "급여 형태 monthly",
+          "pass": true,
+          "got": "monthly"
+        },
+        {
+          "name": "월급 1,900,000원",
+          "pass": true,
+          "got": "1900000"
+        },
+        {
+          "name": "따로 받는 수당 없음",
+          "pass": true,
+          "got": "false"
+        },
+        {
+          "name": "연장근로수당 포함 아님",
+          "pass": true,
+          "got": "false"
+        },
+        {
+          "name": "R1 판정 problem",
+          "pass": true,
+          "got": "problem"
+        }
+      ],
+      "output": {
+        "is_contract": true,
+        "contract_period": {
+          "start": "2026-01-02",
+          "end": "2026-12-31",
+          "indefinite": false
+        },
+        "workplace": "새봄기획 사무실 (서울특별시 마포구 월드컵로 000)",
+        "job_description": "사무 보조 및 자료 정리",
+        "wage": {
+          "type": "monthly",
+          "amount": 1900000,
+          "weekly_holiday_pay": null,
+          "other_pay": false,
+          "overtime_included": false
+        },
+        "wage_components": "월급 1,900,000원, 상여금 없음, 기타 수당 없음",
+        "probation": {
+          "exists": null,
+          "months": null,
+          "wage_rate": null
+        },
+        "schedule": [
+          {
+            "day": "월",
+            "start": "09:00",
+            "end": "18:00",
+            "break_minutes": 60
+          },
+          {
+            "day": "화",
+            "start": "09:00",
+            "end": "18:00",
+            "break_minutes": 60
+          },
+          {
+            "day": "수",
+            "start": "09:00",
+            "end": "18:00",
+            "break_minutes": 60
+          },
+          {
+            "day": "목",
+            "start": "09:00",
+            "end": "18:00",
+            "break_minutes": 60
+          },
+          {
+            "day": "금",
+            "start": "09:00",
+            "end": "18:00",
+            "break_minutes": 60
+          }
+        ],
+        "schedule_fixed": true,
+        "daily_work_hours": null,
+        "daily_schedule": null,
+        "weekly_holiday": {
+          "mentioned": true,
+          "day": "일"
+        },
+        "annual_leave_mentioned": true,
+        "pay_method": {
+          "payday": "매월 10일 (휴일의 경우는 전일 지급)",
+          "method": "근로자 명의 예금통장에 입금"
+        },
+        "deduction_notes": [],
+        "evidence": [
+          {
+            "field": "contract_period.start",
+            "quote": "2026년 1월 2일부터"
+          },
+          {
+            "field": "contract_period.end",
+            "quote": "2026년 12월 31일까지"
+          },
+          {
+            "field": "workplace",
+            "quote": "새봄기획 사무실 (서울특별시 마포구 월드컵로 000)"
+          },
+          {
+            "field": "job_description",
+            "quote": "사무 보조 및 자료 정리"
+          },
+          {
+            "field": "wage.type",
+            "quote": "월급 : 1,900,000원"
+          },
+          {
+            "field": "wage.amount",
+            "quote": "월급 : 1,900,000원"
+          },
+          {
+            "field": "wage.other_pay",
+            "quote": "상여금 : 없음"
+          },
+          {
+            "field": "schedule_fixed",
+            "quote": "근로일 : 매주 월요일부터 금요일까지 (주 5일)"
+          },
+          {
+            "field": "schedule[0].start",
+            "quote": "근로시간 : 09:00 ~ 18:00"
+          },
+          {
+            "field": "schedule[0].break_minutes",
+            "quote": "휴게시간 : 12:00 ~ 13:00"
+          },
+          {
+            "field": "weekly_holiday.day",
+            "quote": "주휴일 : 매주 일요일"
+          },
+          {
+            "field": "annual_leave_mentioned",
+            "quote": "연차유급휴가 : 근로기준법에서 정하는 바에 따라 부여함"
+          },
+          {
+            "field": "pay_method.payday",
+            "quote": "임금지급일 : 매월 10일 (휴일의 경우는 전일 지급)"
+          },
+          {
+            "field": "pay_method.method",
+            "quote": "지급방법 : 근로자 명의 예금통장에 입금"
+          }
+        ],
+        "low_confidence_fields": []
+      },
+      "verdicts": [
+        {
+          "id": "R1",
+          "status": "problem",
+          "summary": "월급 1,900,000원을 시간당으로 계산하면 9,090원으로, 2026년 최저시급 10,320원보다 낮아요."
+        },
+        {
+          "id": "R2",
+          "status": "ok",
+          "summary": "수습 감액이 없어요."
+        },
+        {
+          "id": "R3",
+          "status": "ok",
+          "summary": "주 40시간 일해서 주휴수당 대상이고, 월급에 들어 있다고 보고 계산했어요."
+        },
+        {
+          "id": "R4",
+          "status": "ok",
+          "summary": "휴게시간이 기준에 맞아요."
+        },
+        {
+          "id": "R5",
+          "status": "ok",
+          "summary": "꼭 들어가야 하는 항목이 모두 있어요."
+        }
+      ]
+    },
+    {
+      "id": "w3-monthly-meal",
+      "title": "월급, 기본급과 식대가 나뉘어 적힘 → 기본급만 보면 미달이지만 단정하지 않는다",
+      "pass": true,
+      "checks": [
+        {
+          "name": "급여 형태 monthly",
+          "pass": true,
+          "got": "monthly"
+        },
+        {
+          "name": "금액은 기본급 2,000,000원",
+          "pass": true,
+          "got": "2000000"
+        },
+        {
+          "name": "따로 받는 수당 있음",
+          "pass": true,
+          "got": "true"
+        },
+        {
+          "name": "연장근로수당 포함 아님",
+          "pass": true,
+          "got": "false"
+        },
+        {
+          "name": "R1 판정 check",
+          "pass": true,
+          "got": "check"
+        }
+      ],
+      "output": {
+        "is_contract": true,
+        "contract_period": {
+          "start": "2026-01-02",
+          "end": "2026-12-31",
+          "indefinite": false
+        },
+        "workplace": "새봄기획 사무실 (서울특별시 마포구 월드컵로 000)",
+        "job_description": "사무 보조 및 자료 정리",
+        "wage": {
+          "type": "monthly",
+          "amount": 2000000,
+          "weekly_holiday_pay": null,
+          "other_pay": true,
+          "overtime_included": false
+        },
+        "wage_components": "기본급 월 2,000,000원, 식대 월 200,000원(매월 지급), 상여금 없음, 월 지급액 합계 2,200,000원",
+        "probation": {
+          "exists": null,
+          "months": null,
+          "wage_rate": null
+        },
+        "schedule": [
+          {
+            "day": "월",
+            "start": "09:00",
+            "end": "18:00",
+            "break_minutes": 60
+          },
+          {
+            "day": "화",
+            "start": "09:00",
+            "end": "18:00",
+            "break_minutes": 60
+          },
+          {
+            "day": "수",
+            "start": "09:00",
+            "end": "18:00",
+            "break_minutes": 60
+          },
+          {
+            "day": "목",
+            "start": "09:00",
+            "end": "18:00",
+            "break_minutes": 60
+          },
+          {
+            "day": "금",
+            "start": "09:00",
+            "end": "18:00",
+            "break_minutes": 60
+          }
+        ],
+        "schedule_fixed": true,
+        "daily_work_hours": null,
+        "daily_schedule": null,
+        "weekly_holiday": {
+          "mentioned": true,
+          "day": "일"
+        },
+        "annual_leave_mentioned": true,
+        "pay_method": {
+          "payday": "매월 10일 (휴일의 경우 전일 지급)",
+          "method": "근로자 명의 예금통장에 입금"
+        },
+        "deduction_notes": [],
+        "evidence": [
+          {
+            "field": "contract_period.start",
+            "quote": "2026년 1월 2일부터"
+          },
+          {
+            "field": "contract_period.end",
+            "quote": "2026년 12월 31일까지"
+          },
+          {
+            "field": "workplace",
+            "quote": "새봄기획 사무실 (서울특별시 마포구 월드컵로 000)"
+          },
+          {
+            "field": "job_description",
+            "quote": "사무 보조 및 자료 정리"
+          },
+          {
+            "field": "wage.type",
+            "quote": "기본급 : 월 2,000,000원"
+          },
+          {
+            "field": "wage.amount",
+            "quote": "기본급 : 월 2,000,000원"
+          },
+          {
+            "field": "wage.other_pay",
+            "quote": "식대 : 월 200,000원 (매월 지급)"
+          },
+          {
+            "field": "wage.overtime_included",
+            "quote": "상여금 : 없음"
+          },
+          {
+            "field": "wage_components",
+            "quote": "기본급 : 월 2,000,000원 / 식대 : 월 200,000원 (매월 지급) / 상여금 : 없음 / 월 지급액 합계 : 2,200,000원"
+          },
+          {
+            "field": "schedule[0].day",
+            "quote": "근로일 : 매주 월요일부터 금요일까지 (주 5일)"
+          },
+          {
+            "field": "schedule[0].start",
+            "quote": "근로시간 : 09:00 ~ 18:00"
+          },
+          {
+            "field": "schedule[0].end",
+            "quote": "근로시간 : 09:00 ~ 18:00"
+          },
+          {
+            "field": "schedule[0].break_minutes",
+            "quote": "휴게시간 : 12:00 ~ 13:00"
+          },
+          {
+            "field": "weekly_holiday.day",
+            "quote": "주휴일 : 매주 일요일"
+          },
+          {
+            "field": "annual_leave_mentioned",
+            "quote": "연차유급휴가 : 근로기준법에서 정하는 바에 따라 부여함"
+          },
+          {
+            "field": "pay_method.payday",
+            "quote": "임금지급일 : 매월 10일 (휴일의 경우는 전일 지급)"
+          },
+          {
+            "field": "pay_method.method",
+            "quote": "지급방법 : 근로자 명의 예금통장에 입금"
+          }
+        ],
+        "low_confidence_fields": []
+      },
+      "verdicts": [
+        {
+          "id": "R1",
+          "status": "check",
+          "summary": "월급만 시간당으로 계산하면 9,569원으로 2026년 최저시급 10,320원보다 낮게 나와요."
+        },
+        {
+          "id": "R2",
+          "status": "ok",
+          "summary": "수습 감액이 없어요."
+        },
+        {
+          "id": "R3",
+          "status": "ok",
+          "summary": "주 40시간 일해서 주휴수당 대상이고, 월급에 들어 있다고 보고 계산했어요."
+        },
+        {
+          "id": "R4",
+          "status": "ok",
+          "summary": "휴게시간이 기준에 맞아요."
+        },
+        {
+          "id": "R5",
+          "status": "ok",
+          "summary": "꼭 들어가야 하는 항목이 모두 있어요."
+        }
+      ]
+    },
+    {
+      "id": "w4-monthly-inclusive",
+      "title": "월급, 연장·야간·휴일근로수당 포함(포괄임금) → 넘어도 단정하지 않는다",
+      "pass": true,
+      "checks": [
+        {
+          "name": "급여 형태 monthly",
+          "pass": true,
+          "got": "monthly"
+        },
+        {
+          "name": "월급 2,600,000원",
+          "pass": true,
+          "got": "2600000"
+        },
+        {
+          "name": "연장근로수당 포함",
+          "pass": true,
+          "got": "true"
+        },
+        {
+          "name": "R1 판정 check",
+          "pass": true,
+          "got": "check"
+        }
+      ],
+      "output": {
+        "is_contract": true,
+        "contract_period": {
+          "start": "2026-01-02",
+          "end": "2026-12-31",
+          "indefinite": false
+        },
+        "workplace": "새봄기획 사무실 (서울특별시 마포구 월드컵로 000)",
+        "job_description": "사무 보조 및 자료 정리",
+        "wage": {
+          "type": "monthly",
+          "amount": 2600000,
+          "weekly_holiday_pay": null,
+          "other_pay": false,
+          "overtime_included": true
+        },
+        "wage_components": "월 급여 2,600,000원, 연장·야간·휴일근로수당 등 제수당 포함(포괄임금), 상여금 없음",
+        "probation": {
+          "exists": null,
+          "months": null,
+          "wage_rate": null
+        },
+        "schedule": [
+          {
+            "day": "월",
+            "start": "09:00",
+            "end": "18:00",
+            "break_minutes": 60
+          },
+          {
+            "day": "화",
+            "start": "09:00",
+            "end": "18:00",
+            "break_minutes": 60
+          },
+          {
+            "day": "수",
+            "start": "09:00",
+            "end": "18:00",
+            "break_minutes": 60
+          },
+          {
+            "day": "목",
+            "start": "09:00",
+            "end": "18:00",
+            "break_minutes": 60
+          },
+          {
+            "day": "금",
+            "start": "09:00",
+            "end": "18:00",
+            "break_minutes": 60
+          }
+        ],
+        "schedule_fixed": true,
+        "daily_work_hours": null,
+        "daily_schedule": null,
+        "weekly_holiday": {
+          "mentioned": true,
+          "day": "일"
+        },
+        "annual_leave_mentioned": true,
+        "pay_method": {
+          "payday": "매월 10일 (휴일의 경우는 전일 지급)",
+          "method": "근로자 명의 예금통장에 입금"
+        },
+        "deduction_notes": [],
+        "evidence": [
+          {
+            "field": "contract_period.start",
+            "quote": "2026년 1월 2일부터"
+          },
+          {
+            "field": "contract_period.end",
+            "quote": "2026년 12월 31일까지"
+          },
+          {
+            "field": "workplace",
+            "quote": "새봄기획 사무실 (서울특별시 마포구 월드컵로 000)"
+          },
+          {
+            "field": "job_description",
+            "quote": "사무 보조 및 자료 정리"
+          },
+          {
+            "field": "wage.type",
+            "quote": "월 급여 : 2,600,000원"
+          },
+          {
+            "field": "wage.amount",
+            "quote": "월 급여 : 2,600,000원"
+          },
+          {
+            "field": "wage.overtime_included",
+            "quote": "위 월 급여에는 연장·야간·휴일근로수당 등 제수당이 포함되어 있으며, 근로자는 이에 동의한다. (포괄임금)"
+          },
+          {
+            "field": "schedule[0].day",
+            "quote": "근로일 : 매주 월요일부터 금요일까지 (주 5일)"
+          },
+          {
+            "field": "schedule[0].start",
+            "quote": "근로시간 : 09:00 ~ 18:00"
+          },
+          {
+            "field": "schedule[0].end",
+            "quote": "근로시간 : 09:00 ~ 18:00"
+          },
+          {
+            "field": "schedule[0].break_minutes",
+            "quote": "휴게시간 : 12:00 ~ 13:00"
+          },
+          {
+            "field": "weekly_holiday.day",
+            "quote": "주휴일 : 매주 일요일"
+          },
+          {
+            "field": "annual_leave_mentioned",
+            "quote": "7. 연차유급휴가 : 근로기준법에서 정하는 바에 따라 부여함"
+          },
+          {
+            "field": "pay_method.payday",
+            "quote": "임금지급일 : 매월 10일 (휴일의 경우는 전일 지급)"
+          },
+          {
+            "field": "pay_method.method",
+            "quote": "지급방법 : 근로자 명의 예금통장에 입금"
+          }
+        ],
+        "low_confidence_fields": []
+      },
+      "verdicts": [
+        {
+          "id": "R1",
+          "status": "check",
+          "summary": "월급을 시간당으로 계산하면 최저시급 이상인데, 확인이 더 필요해요."
+        },
+        {
+          "id": "R2",
+          "status": "ok",
+          "summary": "수습 감액이 없어요."
+        },
+        {
+          "id": "R3",
+          "status": "ok",
+          "summary": "주 40시간 일해서 주휴수당 대상이고, 월급에 들어 있다고 보고 계산했어요."
+        },
+        {
+          "id": "R4",
+          "status": "ok",
+          "summary": "휴게시간이 기준에 맞아요."
+        },
+        {
+          "id": "R5",
+          "status": "ok",
+          "summary": "꼭 들어가야 하는 항목이 모두 있어요."
+        }
+      ]
+    },
+    {
+      "id": "w5-daily-weekend",
+      "title": "일급, 요일·시간 정해짐, 최저임금 미달 (80,000원 ÷ 8시간 = 10,000원)",
+      "pass": true,
+      "checks": [
+        {
+          "name": "급여 형태 daily",
+          "pass": true,
+          "got": "daily"
+        },
+        {
+          "name": "일급 80,000원",
+          "pass": true,
+          "got": "80000"
+        },
+        {
+          "name": "따로 받는 수당 없음",
+          "pass": true,
+          "got": "false"
+        },
+        {
+          "name": "근무일 2일",
+          "pass": true,
+          "got": "2"
+        },
+        {
+          "name": "주휴수당 따로 지급",
+          "pass": true,
+          "got": "separate"
+        },
+        {
+          "name": "R1 판정 problem",
+          "pass": true,
+          "got": "problem"
+        },
+        {
+          "name": "R3 판정 ok",
+          "pass": true,
+          "got": "ok"
+        }
+      ],
+      "output": {
+        "is_contract": true,
+        "contract_period": {
+          "start": "2026-03-07",
+          "end": "2026-08-30",
+          "indefinite": false
+        },
+        "workplace": "한빛웨딩홀 (경기도 수원시 팔달구 효원로 000)",
+        "job_description": "예식 진행 보조 및 연회장 서빙",
+        "wage": {
+          "type": "daily",
+          "amount": 80000,
+          "weekly_holiday_pay": "separate",
+          "other_pay": false,
+          "overtime_included": false
+        },
+        "wage_components": "일급 80,000원, 주휴수당 별도 지급, 기타 수당 없음",
+        "probation": {
+          "exists": null,
+          "months": null,
+          "wage_rate": null
+        },
+        "schedule": [
+          {
+            "day": "토",
+            "start": "09:00",
+            "end": "18:00",
+            "break_minutes": 60
+          },
+          {
+            "day": "일",
+            "start": "09:00",
+            "end": "18:00",
+            "break_minutes": 60
+          }
+        ],
+        "schedule_fixed": true,
+        "daily_work_hours": null,
+        "daily_schedule": null,
+        "weekly_holiday": {
+          "mentioned": true,
+          "day": "월"
+        },
+        "annual_leave_mentioned": true,
+        "pay_method": {
+          "payday": "매월 10일 (휴일의 경우는 전일 지급)",
+          "method": "근로자 명의 예금통장에 입금"
+        },
+        "deduction_notes": [],
+        "evidence": [
+          {
+            "field": "contract_period.start",
+            "quote": "2026년 3월 7일부터"
+          },
+          {
+            "field": "contract_period.end",
+            "quote": "2026년 8월 30일까지"
+          },
+          {
+            "field": "workplace",
+            "quote": "한빛웨딩홀 (경기도 수원시 팔달구 효원로 000)"
+          },
+          {
+            "field": "job_description",
+            "quote": "예식 진행 보조 및 연회장 서빙"
+          },
+          {
+            "field": "wage.type",
+            "quote": "일급 : 80,000원"
+          },
+          {
+            "field": "wage.amount",
+            "quote": "일급 : 80,000원"
+          },
+          {
+            "field": "wage.weekly_holiday_pay",
+            "quote": "주휴수당 : 별도 지급"
+          },
+          {
+            "field": "wage.other_pay",
+            "quote": "기타 수당 : 없음"
+          },
+          {
+            "field": "schedule",
+            "quote": "근로일 : 매주 토요일, 일요일 / 근로시간 : 09:00 ~ 18:00 / 휴게시간 : 13:00 ~ 14:00"
+          },
+          {
+            "field": "schedule_fixed",
+            "quote": "근로일 : 매주 토요일, 일요일 / 근로시간 : 09:00 ~ 18:00"
+          },
+          {
+            "field": "weekly_holiday",
+            "quote": "주휴일 : 매주 월요일"
+          },
+          {
+            "field": "annual_leave_mentioned",
+            "quote": "연차유급휴가 : 근로기준법에서 정하는 바에 따라 부여함"
+          },
+          {
+            "field": "pay_method.payday",
+            "quote": "임금지급일 : 매월 10일 (휴일의 경우는 전일 지급)"
+          },
+          {
+            "field": "pay_method.method",
+            "quote": "지급방법 : 근로자 명의 예금통장에 입금"
+          }
+        ],
+        "low_confidence_fields": []
+      },
+      "verdicts": [
+        {
+          "id": "R1",
+          "status": "problem",
+          "summary": "일급 80,000원을 시간당으로 계산하면 10,000원으로, 2026년 최저시급 10,320원보다 낮아요."
+        },
+        {
+          "id": "R2",
+          "status": "ok",
+          "summary": "수습 감액이 없어요."
+        },
+        {
+          "id": "R3",
+          "status": "ok",
+          "summary": "주 16시간 일해서 주휴수당 대상이고, 따로 준다고 적혀 있어요."
+        },
+        {
+          "id": "R4",
+          "status": "ok",
+          "summary": "휴게시간이 기준에 맞아요."
+        },
+        {
+          "id": "R5",
+          "status": "ok",
+          "summary": "꼭 들어가야 하는 항목이 모두 있어요."
+        }
+      ]
+    },
+    {
+      "id": "w6-daily-no-days",
+      "title": "일급, 근무 요일 없이 하루 시간만 적힘 (100,000원 ÷ 8시간 = 12,500원)",
+      "pass": true,
+      "checks": [
+        {
+          "name": "급여 형태 daily",
+          "pass": true,
+          "got": "daily"
+        },
+        {
+          "name": "일급 100,000원",
+          "pass": true,
+          "got": "100000"
+        },
+        {
+          "name": "하루 근로시간 8시간",
+          "pass": true,
+          "got": "8"
+        },
+        {
+          "name": "요일별 일정은 비움",
+          "pass": true,
+          "got": "0"
+        },
+        {
+          "name": "하루 근무 시작 09:00",
+          "pass": true,
+          "got": "09:00"
+        },
+        {
+          "name": "하루 근무 종료 18:00",
+          "pass": true,
+          "got": "18:00"
+        },
+        {
+          "name": "휴게 60분",
+          "pass": true,
+          "got": "60"
+        },
+        {
+          "name": "주휴수당 포함",
+          "pass": true,
+          "got": "included"
+        },
+        {
+          "name": "R1 판정 ok",
+          "pass": true,
+          "got": "ok"
+        },
+        {
+          "name": "R4 판정 ok",
+          "pass": true,
+          "got": "ok"
+        },
+        {
+          "name": "R5 판정 ok",
+          "pass": true,
+          "got": "ok"
+        }
+      ],
+      "output": {
+        "is_contract": true,
+        "contract_period": {
+          "start": "2026-04-01",
+          "end": "2026-09-30",
+          "indefinite": false
+        },
+        "workplace": "푸른물류 김포센터 (경기도 김포시 고촌읍 아라육로 000)",
+        "job_description": "택배 상품 분류 및 포장",
+        "wage": {
+          "type": "daily",
+          "amount": 100000,
+          "weekly_holiday_pay": "included",
+          "other_pay": false,
+          "overtime_included": false
+        },
+        "wage_components": "일당 100,000원 (주휴수당 포함), 기타 수당 없음",
+        "probation": {
+          "exists": null,
+          "months": null,
+          "wage_rate": null
+        },
+        "schedule": [],
+        "schedule_fixed": false,
+        "daily_work_hours": 8,
+        "daily_schedule": {
+          "start": "09:00",
+          "end": "18:00",
+          "break_minutes": 60
+        },
+        "weekly_holiday": {
+          "mentioned": true,
+          "day": null
+        },
+        "annual_leave_mentioned": true,
+        "pay_method": {
+          "payday": "매월 10일 (휴일의 경우는 전일 지급)",
+          "method": "근로자 명의 예금통장에 입금"
+        },
+        "deduction_notes": [],
+        "evidence": [
+          {
+            "field": "contract_period.start",
+            "quote": "2026년 4월 1일부터"
+          },
+          {
+            "field": "contract_period.end",
+            "quote": "2026년 9월 30일까지"
+          },
+          {
+            "field": "workplace",
+            "quote": "푸른물류 김포센터 (경기도 김포시 고촌읍 아라육로 000)"
+          },
+          {
+            "field": "job_description",
+            "quote": "택배 상품 분류 및 포장"
+          },
+          {
+            "field": "wage.type",
+            "quote": "일당 : 100,000원 (주휴수당 포함)"
+          },
+          {
+            "field": "wage.amount",
+            "quote": "일당 : 100,000원 (주휴수당 포함)"
+          },
+          {
+            "field": "wage.weekly_holiday_pay",
+            "quote": "일당 : 100,000원 (주휴수당 포함)"
+          },
+          {
+            "field": "daily_schedule.start",
+            "quote": "근로시간 : 09:00 ~ 18:00 (1일 8시간)"
+          },
+          {
+            "field": "daily_schedule.end",
+            "quote": "근로시간 : 09:00 ~ 18:00 (1일 8시간)"
+          },
+          {
+            "field": "daily_schedule.break_minutes",
+            "quote": "휴게시간 : 12:00 ~ 13:00"
+          },
+          {
+            "field": "pay_method.payday",
+            "quote": "임금지급일 : 매월 10일 (휴일의 경우는 전일 지급)"
+          },
+          {
+            "field": "pay_method.method",
+            "quote": "지급방법 : 근로자 명의 예금통장에 입금"
+          }
+        ],
+        "low_confidence_fields": []
+      },
+      "verdicts": [
+        {
+          "id": "R3",
+          "status": "check",
+          "summary": "근무 시간이 정해져 있지 않아 주휴수당 대상인지 판단하기 어려워요."
+        },
+        {
+          "id": "R1",
+          "status": "ok",
+          "summary": "일급 100,000원은 시간당 12,500원으로, 2026년 최저시급 10,320원 이상이에요."
+        },
+        {
+          "id": "R2",
+          "status": "ok",
+          "summary": "수습 감액이 없어요."
+        },
+        {
+          "id": "R4",
+          "status": "ok",
+          "summary": "휴게시간이 기준에 맞아요."
+        },
+        {
+          "id": "R5",
+          "status": "ok",
+          "summary": "꼭 들어가야 하는 항목이 모두 있어요."
+        }
+      ]
+    }
+  ]
+}

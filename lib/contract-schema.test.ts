@@ -79,6 +79,25 @@ describe("점검·저장에 받는 계약 내용 검증", () => {
   });
 });
 
+describe("요일 없이 적힌 하루 근무 시각 검증", () => {
+  const ds = (d: Partial<NonNullable<ContractExtraction["daily_schedule"]>>) =>
+    messageOf({ schedule: [], daily_schedule: { start: "09:00", end: "18:00", break_minutes: 60, ...d } });
+
+  it("정상 값과 비어 있는 값은 받는다", () => {
+    expect(ds({})).toBeNull();
+    expect(ds({ start: null, end: null, break_minutes: null })).toBeNull();
+    expect(check({ daily_schedule: null }).success).toBe(true);
+    expect(check({}).success).toBe(true); // 예전에 저장한 계약에는 값이 없다
+  });
+
+  it("없는 시각, 같은 시작·종료, 말이 안 되는 휴게는 받지 않는다", () => {
+    expect(ds({ start: "25:00" })).toBe("하루 근무 시각을 다시 확인해 주세요.");
+    expect(ds({ end: "09:00" })).toBe("근무 시작과 종료 시각이 같아요. 다시 확인해 주세요.");
+    expect(ds({ break_minutes: -1 })).toBe("휴게시간을 다시 확인해 주세요.");
+    expect(ds({ break_minutes: 540 })).toBe("휴게시간이 근무시간보다 길어요. 다시 확인해 주세요.");
+  });
+});
+
 describe("AI가 읽은 값 정리", () => {
   it("형식이 틀린 날짜·시각은 못 읽은 것으로 돌린다", () => {
     const m = {
@@ -90,6 +109,7 @@ describe("AI가 읽은 값 정리", () => {
       // 모델은 월급·일급 점검에 쓰는 값도 꼭 채워서 보낸다
       wage: { ...contract().wage, other_pay: false, overtime_included: false },
       daily_work_hours: null,
+      daily_schedule: { start: "", end: "", break_minutes: null },
       schedule: [{ day: "월" as const, start: "09:75", end: "18:00", break_minutes: 60 }],
       pay_method: { payday: "", method: "" },
     };
@@ -97,5 +117,29 @@ describe("AI가 읽은 값 정리", () => {
     expect(c.contract_period.start).toBeNull();
     expect(c.schedule[0].start).toBeNull();
     expect(c.schedule[0].end).toBe("18:00");
+    expect(c.daily_schedule).toBeNull();
+  });
+
+  it("요일 없이 적힌 근무 시각은 그대로 두고, 요일별 일정을 읽었으면 버린다", () => {
+    const m = {
+      ...contract(),
+      contract_period: { start: "2026-04-01", end: "2026-09-30", indefinite: false },
+      workplace: "",
+      job_description: "",
+      wage_components: "",
+      wage: { ...contract().wage, other_pay: false, overtime_included: false },
+      daily_work_hours: 8,
+      daily_schedule: { start: "09:00", end: "18:00", break_minutes: 60 },
+      schedule: [],
+      pay_method: { payday: "", method: "" },
+    };
+    expect(fromModelExtraction(m).daily_schedule).toEqual({ start: "09:00", end: "18:00", break_minutes: 60 });
+    expect(fromModelExtraction({ ...m, daily_schedule: { start: "9시", end: "", break_minutes: 60 } }).daily_schedule).toEqual({
+      start: null,
+      end: null,
+      break_minutes: 60,
+    });
+    const withDays = { ...m, schedule: [{ day: "월" as const, start: "09:00", end: "18:00", break_minutes: 60 }] };
+    expect(fromModelExtraction(withDays).daily_schedule).toBeNull();
   });
 });

@@ -1,43 +1,45 @@
 // 테스트(vitest)에는 "@/" 경로 별칭이 없어서, 실행되는 import는 상대 경로로 쓴다.
 import type { ContractExtraction } from "../lib/contract-schema";
-import { formatDuration, netWorkMinutes, parseTime, spanMinutes } from "../rules/helpers";
+import { formatDuration, netWorkMinutes, parseTime, spanMinutes, type TimeRange } from "../rules/helpers";
 
 // 확인 화면이 근무 시간을 어떻게 읽었는지 보여 줄 때 쓴다.
 // 종료가 시작보다 이르면 자정을 넘긴 근무로 계산하는데(rules/helpers.ts), 화면에 그 말이 없으면
 // 오후 1시를 오전 1시로 잘못 넣어도 알아챌 수 없다(07:00–01:00은 6시간이 아니라 18시간이 된다).
 
 type Entry = ContractExtraction["schedule"][number];
+// 시각만 보는 함수는 요일 없이 적힌 하루 근무(daily_schedule)에도 쓴다
+type Times = TimeRange;
 
 // 머무는 시간이 이보다 길면 오전·오후를 맞게 넣었는지 확인받는다.
 // 오전·오후를 한 번 잘못 넣으면 12시간이 더해지니, 잘못 넣은 날은 12시간을 넘는다.
 export const LONG_DAY_MINUTES = 12 * 60;
 
 // 시작과 종료 시각이 같다. 계산하면 24시간이 되는데, 잘못 넣은 값으로 보고 다시 받는다 (서버도 받지 않는다).
-export function sameStartEnd(entry: Entry): boolean {
+export function sameStartEnd(entry: Times): boolean {
   const start = parseTime(entry.start);
   return start != null && start === parseTime(entry.end);
 }
 
 // 자정을 넘겨 다음 날 끝난다
-export function endsNextDay(entry: Entry): boolean {
+export function endsNextDay(entry: Times): boolean {
   const start = parseTime(entry.start);
   const end = parseTime(entry.end);
   return start != null && end != null && end < start;
 }
 
 // "07:00–다음 날 01:00"
-export function timeRangeText(entry: Entry): string {
+export function timeRangeText(entry: Times): string {
   return `${entry.start ?? "?"}–${endsNextDay(entry) ? "다음 날 " : ""}${entry.end ?? "?"}`;
 }
 
 // "하루 17시간 근무" (휴게시간 제외). 시간을 모르거나 계산할 수 없으면 null.
-export function dayWorkText(entry: Entry): string | null {
+export function dayWorkText(entry: Times): string | null {
   if (sameStartEnd(entry)) return null;
   const net = netWorkMinutes(entry);
   return net == null ? null : `하루 ${formatDuration(net)} 근무`;
 }
 
-export function isLongDay(entry: Entry): boolean {
+export function isLongDay(entry: Times): boolean {
   const span = spanMinutes(entry);
   return !sameStartEnd(entry) && span != null && span > LONG_DAY_MINUTES;
 }
