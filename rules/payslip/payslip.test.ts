@@ -340,3 +340,22 @@ describe("대조 API 입력 검사", () => {
     expect(CheckablePayslipSchema.safeParse({ ...payslip, pay_date: "2023-02-30" }).success).toBe(false);
   });
 });
+
+describe("법적 근거 페이지와 대조 결과 카드의 조문이 같다", () => {
+  it("조문마다 그 조문을 쓰는 대조 항목의 근거(PAYSLIP_BASIS)에 조 번호가 나온다", async () => {
+    const { PAYSLIP_LEGAL_SOURCES } = await import("./legal-sources");
+    const { PAYSLIP_BASIS } = await import("./standards");
+    for (const source of PAYSLIP_LEGAL_SOURCES) {
+      for (const a of source.articles) {
+        for (const r of a.rules) expect(PAYSLIP_BASIS[r], `${r}에 ${source.name} ${a.jo}`).toContain(a.jo);
+      }
+    }
+  });
+
+  it("모든 대조 항목에 근거 조문이 하나 이상 있고, 이름은 결과 카드 제목과 같다", async () => {
+    const { PAYSLIP_LEGAL_SOURCES, PAYSLIP_RULE_TITLES } = await import("./legal-sources");
+    const used = new Set(PAYSLIP_LEGAL_SOURCES.flatMap((s) => s.articles.flatMap((a) => a.rules)));
+    expect([...used].sort()).toEqual(["P1", "P2", "P3", "P4", "P5", "P6", "P7"]);
+    for (const r of checkPayslip({ contract, payslip }).results) expect(PAYSLIP_RULE_TITLES[r.id]).toBe(r.title);
+  });
+});

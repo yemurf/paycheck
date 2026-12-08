@@ -4,6 +4,7 @@ import { Plus, Trash2, TriangleAlert } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/api-client";
 import { formatMoneyText, moneyCaret } from "@/lib/money-input";
+import { formatWon } from "@/rules/helpers";
 import {
   EARNING_KINDS,
   type DeductionKind,
@@ -16,6 +17,7 @@ import { ErrorBox, PrimaryButton, ScreenHeader } from "./ui";
 type Props = {
   payslip: PayslipExtraction;
   contractLine: ReactNode; // 어떤 계약서와 견주는지 (PayslipFlow)
+  contractWage: number | null; // 저장한 계약서의 시급. 시급 계약이 아니거나 금액을 모르면 null
   onChange: (payslip: PayslipExtraction) => void;
   check: (payslip: PayslipExtraction) => Promise<PayslipCheckResult>;
   onChecked: (result: PayslipCheckResult) => void;
@@ -67,6 +69,8 @@ const groupOf = (kind: DeductionKind) => DEDUCTION_GROUPS.find((g) => g.kinds.in
 const inputClass =
   "min-h-11 w-full min-w-0 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-body outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
 const MISSING = "못 읽었어요. 명세서를 보고 입력해 주세요.";
+// 명세서에 없을 수 있는 값(시급, 근무시간, 지급일). 금액만 적어 주는 명세서가 흔하다. 비워 두면 대조 규칙이 계약서 값으로 어림한다.
+const OPTIONAL = "명세서에 없으면 비워 두세요.";
 const itemLabelClass = "block min-w-0 text-body-sm text-zinc-600";
 
 // 종류를 바꿀 때 이름도 맞춘다. 명세서에서 읽은 이름은 그대로 두고, 비어 있거나 종류 이름 그대로면 새 종류 이름으로 바꾼다.
@@ -94,9 +98,15 @@ function toNumber(value: string): number | null {
 }
 
 // AI가 읽은 급여명세서 값을 사용자가 확인하고 고친다. 대조는 여기서 확인한 값으로만 한다.
-export function PayslipConfirm({ payslip: p, contractLine, onChange, check, onChecked, onBack }: Props) {
+export function PayslipConfirm({ payslip: p, contractLine, contractWage, onChange, check, onChecked, onBack }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 명세서에 시급이 없으면 계약서의 시급을 칸에 미리 보여 준다(다시 적지 않게). 보여 주기만 하고 값(p.hourly_wage)은 비워 둔다.
+  // 대조 규칙은 명세서에 시급이 없으면 이미 계약서 시급으로 계산한다(rules/payslip/p1-wage.ts). 값까지 채우면
+  // "명세서에 시급이 적혀 있다"가 되어, 명세서에 계산방법이 빠진 것을 놓친다(p7-required-items.ts).
+  // 사용자가 칸을 고치면 그때부터는 고친 값을 명세서의 시급으로 본다.
+  const [wageEdited, setWageEdited] = useState(false);
+  const wageFromContract = p.hourly_wage == null && contractWage != null && !wageEdited;
   const set = (patch: Partial<PayslipExtraction>) => onChange({ ...p, ...patch });
 
   async function submit() {
@@ -151,14 +161,30 @@ export function PayslipConfirm({ payslip: p, contractLine, onChange, check, onCh
           </div>
           <p className="text-caption text-zinc-500">급여를 받은 달이 아니라 일한 달이에요. 12월에 받은 11월분이면 11을 넣어요.</p>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="시급 (원)" note={p.hourly_wage == null ? "명세서에 없으면 비워 두세요." : undefined}>
-              <NumberInput money placeholder="예: 10,320" value={p.hourly_wage} onChange={(hourly_wage) => set({ hourly_wage })} />
+            <Field label="시급 (원)" note={p.hourly_wage == null && !wageFromContract ? OPTIONAL : undefined}>
+              <NumberInput
+                money
+                placeholder="예: 10,320"
+                value={wageFromContract ? contractWage : p.hourly_wage}
+                onChange={(hourly_wage) => {
+                  setWageEdited(true);
+                  set({ hourly_wage });
+                }}
+              />
             </Field>
-            <Field label="총 근무시간" note={p.work_hours == null ? MISSING : undefined}>
+            <Field label="총 근무시간" note={p.work_hours == null ? OPTIONAL : undefined}>
               <NumberInput decimal placeholder="예: 76" value={p.work_hours} onChange={(work_hours) => set({ work_hours })} />
             </Field>
           </div>
-          <Field label="급여 지급일" note={p.pay_date == null ? "명세서에 없으면 비워 두세요." : undefined}>
+          {wageFromContract && (
+            <p className="text-caption text-zinc-500">
+              <span className="block text-balance">
+                명세서에 시급이 없어서 계약서의 시급 {formatWon(contractWage)}을 넣었어요.
+              </span>
+              <span className="block text-balance">명세서에 다른 시급이 적혀 있으면 고쳐 주세요.</span>
+            </p>
+          )}
+          <Field label="급여 지급일" note={p.pay_date == null ? OPTIONAL : undefined}>
             <input
               type="date"
               className={inputClass}

@@ -135,9 +135,12 @@ export function AuthArea({
         )}
       </span>
       {showMyLink && (
+        // 파란 글자만 있으면 버튼으로 안 보여서 연한 파랑 버튼으로 둔다(결과 카드의 "문장 복사하기"와 같은 색).
+        // 높이와 모서리는 로그인 전에 이 자리에 있는 카카오 로그인 버튼과 같다(44px, 12px). 이름과는 4px 더 띄운다(ml-1).
         <Link
           href="/my"
-          className="inline-flex min-h-11 shrink-0 items-center px-2 text-body-sm font-semibold text-blue-700 active:text-blue-800"
+          data-press
+          className="ml-1 inline-flex min-h-11 shrink-0 items-center rounded-xl bg-blue-50 [--press-color:rgb(36_87_197/0.16)] px-3 text-body-sm font-semibold text-blue-700 transition hover:bg-blue-100 active:scale-[0.98] active:bg-blue-100"
         >
           내 계약서
         </Link>

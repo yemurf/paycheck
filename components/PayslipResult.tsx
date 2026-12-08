@@ -62,7 +62,8 @@ export function PayslipResult({ result, contractLine, onEdit, onRestart }: Props
       <ul className="space-y-4">
         {result.results.map((r, i) => (
           <li key={r.id} className="animate-screen-in" style={{ animationDelay: `${i * 60}ms`, animationFillMode: "both" }}>
-            <ResultCard result={r} icon={PAYSLIP_ICON[r.id]} />
+            {/* 조문 원문은 /legal의 급여명세서 대조 구역에 있다 (rules/payslip/legal-sources.ts) */}
+            <ResultCard result={r} icon={PAYSLIP_ICON[r.id]} legalHref={`/legal#${r.id}`} />
           </li>
         ))}
       </ul>
