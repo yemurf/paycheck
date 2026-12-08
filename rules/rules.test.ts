@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ContractExtraction } from "../lib/contract-schema";
 import {
+  dailyWorkOf,
   formatDuration,
   formatPercent,
   isAtLeastOneYear,
@@ -1282,5 +1283,135 @@ describe("checkContract: 월급·일급", () => {
     const unknown = contract({ wage: { type: null, amount: 500_000, weekly_holiday_pay: null } });
     expect(wageBasisOf(other, 40 * 60, TODAY)).toBeNull();
     expect(wageBasisOf(unknown, 40 * 60, TODAY)).toBeNull();
+  });
+});
+
+// 일용직처럼 근무 요일 없이 "09:00~18:00, 휴게 12:00~13:00"만 적힌 계약
+describe("요일 없이 적힌 하루 근무 (일용직 등)", () => {
+  const dayLabor = (times: Partial<NonNullable<ContractExtraction["daily_schedule"]>> | null, extra: Partial<ContractExtraction> = {}) =>
+    contract({
+      schedule: [],
+      schedule_fixed: false,
+      daily_schedule: times && { start: "09:00", end: "18:00", break_minutes: 60, ...times },
+      ...extra,
+    });
+
+  it("시각이 있으면 시각으로 하루 근로시간을 계산하고, 없으면 적힌 하루 근로시간을 쓴다", () => {
+    expect(dailyWorkOf(dayLabor({}))?.workMinutes).toBe(8 * 60);
+    expect(dailyWorkOf(dayLabor({}, { daily_work_hours: 7 }))?.workMinutes).toBe(8 * 60);
+    const hoursOnly = dailyWorkOf(dayLabor({ start: null, end: null }, { daily_work_hours: 8 }));
+    expect(hoursOnly).toEqual({ times: null, workMinutes: 8 * 60, breakMinutes: 60, impossible: false });
+    expect(dailyWorkOf(dayLabor(null))).toBeNull();
+    expect(dailyWorkOf(dayLabor(null, { daily_work_hours: 8 }))?.workMinutes).toBe(8 * 60);
+  });
+
+  it("요일별 일정이 있으면 하루 근무 시각은 보지 않는다", () => {
+    expect(dailyWorkOf(dayLabor({}, { schedule: days(["월"], "09:00", "13:00", 0) }))).toBeNull();
+  });
+
+  describe("휴게시간", () => {
+    it("8시간에 휴게 60분 → 문제 없음", () => {
+      const r = checkBreak(dayLabor({}));
+      expect(r.status).toBe("ok");
+      expect(r.detail).toContain("하루 8시간 일하는데 휴게 60분");
+    });
+
+    it("휴게가 적혀 있지 않으면 확인 필요, 사장님께 보낼 문장도 준다", () => {
+      const r = checkBreak(dayLabor({ break_minutes: null }));
+      expect(r.status).toBe("check");
+      expect(r.summary).toBe("휴게시간이 적혀 있지 않아요.");
+      expect(r.detail).toContain("하루 9시간 일하는데");
+      expect(r.request).toBeDefined();
+    });
+
+    it("휴게가 짧으면 문제 있음", () => {
+      const r = checkBreak(dayLabor({ break_minutes: 30 }));
+      expect(r.status).toBe("problem");
+      expect(r.detail).toContain("휴게가 30분이에요(60분 필요)");
+    });
+
+    it("딱 4시간에 휴게가 짧으면 본인 요청 여부를 확인", () => {
+      const r = checkBreak(dayLabor({ start: "09:00", end: "13:00", break_minutes: 0 }));
+      expect(r.status).toBe("check");
+      expect(r.premise).toContain("2026년 12월 10일");
+    });
+
+    it("4시간 미만이면 휴게가 없어도 문제 없음", () => {
+      expect(checkBreak(dayLabor({ start: "09:00", end: "12:00", break_minutes: null })).status).toBe("ok");
+    });
+
+    it("시각 없이 하루 근로시간과 휴게만 적혀 있어도 판정한다", () => {
+      const r = checkBreak(dayLabor({ start: null, end: null, break_minutes: 60 }, { daily_work_hours: 8 }));
+      expect(r.status).toBe("ok");
+    });
+
+    it("휴게만 적혀 있고 근무 시간을 모르면 확인 필요", () => {
+      const r = checkBreak(dayLabor({ start: null, end: null, break_minutes: 60 }));
+      expect(r.status).toBe("check");
+      expect(r.summary).toContain("근무 시간이 적혀 있지 않아");
+    });
+  });
+
+  describe("필수 기재사항", () => {
+    it("근무 시각과 휴게가 적혀 있으면 빠진 항목이 아니고, 요일이 없다는 안내만 붙인다", () => {
+      const r = checkRequiredItems(dayLabor({}));
+      expect(r.status).toBe("ok");
+      expect(r.missing).toEqual([]);
+      expect(r.detail).toContain("일하는 요일은 정해져 있지 않아요");
+    });
+
+    it("하루 근로시간만 적혀 있으면 휴게시간만 빠진 항목", () => {
+      const r = checkRequiredItems(dayLabor(null, { daily_work_hours: 8 }));
+      expect(r.missing).toEqual(["휴게시간"]);
+    });
+
+    it("근무 시간이 하나도 없으면 예전처럼 둘 다 빠진 항목", () => {
+      expect(checkRequiredItems(dayLabor(null)).missing).toEqual(["근로일과 근로시간", "휴게시간"]);
+    });
+
+    it("요일별 일정이 있는 계약에는 요일 안내를 붙이지 않는다", () => {
+      expect(checkRequiredItems(contract()).detail).not.toContain("일하는 요일은");
+    });
+  });
+
+  describe("18세 미만", () => {
+    it("하루 8시간이면 합의가 필요하다고 알리고, 시각이 있으니 밤 근무도 확인한다", () => {
+      const r = checkMinor(dayLabor({}), null);
+      expect(r.status).toBe("check");
+      expect(r.detail).toContain("하루 8시간 일해요");
+      expect(r.detail).not.toContain("요일별 근무 시간은 몰라서");
+    });
+
+    it("밤 10시 이후 근무를 찾는다", () => {
+      const r = checkMinor(dayLabor({ start: "18:00", end: "23:00", break_minutes: 30 }), null);
+      expect(r.summary).toContain("밤 10시 이후");
+      expect(r.detail).toContain("18:00~23:00 근무가");
+    });
+
+    it("하루 7시간 안이면 확인한 범위를 알린다", () => {
+      const r = checkMinor(dayLabor({ start: "10:00", end: "16:00", break_minutes: 30 }), null);
+      expect(r.detail).toContain("하루 7시간 안에서 일하고, 밤 10시~오전 6시 근무도 없어요.");
+      expect(r.detail).toContain("일주일 근무시간 합계도 확인하지 못했어요.");
+    });
+
+    it("시각 없이 하루 근로시간만 알면 밤 근무는 확인하지 못했다고 말한다", () => {
+      const r = checkMinor(dayLabor(null, { daily_work_hours: 6 }), null);
+      expect(r.detail).toContain("하루 7시간 안에서 일해요.");
+      expect(r.detail).toContain("근무 시각은 몰라서 밤 10시~오전 6시에 일하는지는 확인하지 못했어요.");
+    });
+  });
+
+  it("일급은 근무 시각으로 계산한 하루 근로시간으로 나눈다", () => {
+    const c = dayLabor({ start: "09:00", end: "17:00" }, { ...daily(80_000), daily_work_hours: 8 }); // 7시간
+    const found = wageBasisOf(c, null, TODAY);
+    expect(found?.basis?.hours).toBe(7);
+    expect(found?.basis?.perHour).toBeCloseTo(11_428.57, 1);
+  });
+
+  it("일용근로계약서 전체 점검: 휴게시간·필수 기재사항이 '안 보여요'로 나오지 않는다", () => {
+    const c = dayLabor({}, { ...daily(100_000, { weekly_holiday_pay: "included" }), daily_work_hours: 8, ...period("2026-04-01", "2026-09-30") });
+    const { results } = checkContract({ contract: c, today: TODAY });
+    const status = Object.fromEntries(results.map((r) => [r.id, r.status]));
+    expect(status).toMatchObject({ R1: "ok", R4: "ok", R5: "ok" });
   });
 });
