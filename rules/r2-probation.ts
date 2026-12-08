@@ -2,7 +2,7 @@ import type { ContractExtraction } from "../lib/contract-schema";
 import { formatPercent, formatWon, isAtLeastOneYear, parseDate } from "./helpers";
 import { BASIS, BASIS_CONVERTED, minWageFor, PROBATION_MAX_MONTHS, PROBATION_MIN_PERCENT } from "./standards";
 import type { RuleResult } from "./types";
-import { WAGE_LABEL, wageBasisOf, wageKindOf } from "./wage-basis";
+import { perHourView, WAGE_LABEL, wageBasisOf, wageKindOf } from "./wage-basis";
 
 // 단순노무 직종인지는 업무 내용만으로 정하기 어렵고 통계청 직업분류로 확인해야 한다 (1350 상담, 2026-11-03)
 const SIMPLE_LABOR_NOTE =
@@ -71,14 +71,16 @@ export function checkProbation(c: ContractExtraction, today: Date, weeklyMinutes
 
   const startYear = (parseDate(c.contract_period.start) ?? today).getUTCFullYear();
   const min = minWageFor(startYear);
-  const reduced = (b.perHour * rate) / 10_000;
-  // 가장 유리하게 계산한 값. "기준과 달라요"는 이 값도 기준보다 낮을 때만 말한다 (시급 계약은 reduced와 같다)
-  const reducedBest = (b.perHourBest * rate) / 10_000;
+  const floor = (min * PROBATION_MIN_PERCENT) / 100;
+  // 줄인 금액을 최저시급, 최저시급의 90%와 견준다. 월급은 한 달 기준 시간의 소수점을 올려 나눈 값을 보여 주지만,
+  // 소수점까지 계산해 기준 이상이면 기준에 맞는 것으로 본다 (rules/wage-basis.ts의 perHourView. 시급·일급은 값이 하나다)
+  const v = perHourView(b, [(min * 10_000) / rate, (floor * 10_000) / rate]);
+  const reduced = (v.perHour * rate) / 10_000;
   // 판정은 reduced(소수 포함)로 하고, 화면에는 원 미만을 버려서 보여준다.
   // 반올림하면 9,287.6원이 "9,288원"으로 보여 "9,288원보다 낮아요"와 어긋난다.
   const shown = Math.floor(reduced);
   // 월급·일급은 계산 과정을 앞에 붙인다
-  const how = converted ? `${b.how} ` : "";
+  const how = converted ? `${v.how} ` : "";
   // "수습 중 시급을 90%(9,288원)로 줄이는 계약이에요." 월급·일급은 줄인 금액을 시간당으로 따로 말한다
   const reducing = converted
     ? `수습 중 ${label}을 ${percent}로 줄이는 계약이에요. 줄인 금액을 시간당으로 계산하면 ${formatWon(shown)}이에요.`
@@ -102,15 +104,13 @@ export function checkProbation(c: ContractExtraction, today: Date, weeklyMinutes
     };
   }
 
-  const floor = (min * PROBATION_MIN_PERCENT) / 100;
   const oneYear = isAtLeastOneYear(c.contract_period);
   const tooLong = p.months != null && p.months > PROBATION_MAX_MONTHS;
   const reasons: string[] = [];
-  // 감액 자체가 안 되는 계약이어도, 줄인 금액이 최저시급 이상이면 문제 삼지 않는다. 그래서 가장 유리한 값이 최저시급보다 낮을 때만 센다.
-  const belowMin = reducedBest < min;
-  if (belowMin && oneYear === false) reasons.push("계약기간이 1년 미만인데 수습 감액이 있어요.");
-  if (belowMin && tooLong) reasons.push(`감액 기간이 ${p.months}개월로 3개월을 넘어요.`);
-  if (reducedBest < floor) {
+  // 여기까지 왔으면 줄인 금액이 최저시급보다 낮다. 감액 자체가 안 되는 계약이어도 줄인 금액이 최저시급 이상이면 위에서 끝난다.
+  if (oneYear === false) reasons.push("계약기간이 1년 미만인데 수습 감액이 있어요.");
+  if (tooLong) reasons.push(`감액 기간이 ${p.months}개월로 3개월을 넘어요.`);
+  if (reduced < floor) {
     reasons.push(
       `수습 중 ${perHourName} ${formatWon(shown)}이 최저시급의 90%(${formatWon(floor)})보다 낮아요.`,
     );

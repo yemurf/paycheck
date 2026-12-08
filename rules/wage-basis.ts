@@ -26,11 +26,12 @@ export type WageBasis = {
   label: string; // 시급, 월급, 일급
   amount: number; // 계약서 금액 (원)
   hours: number; // 금액을 나눈 시간. 월급은 한 달 기준 시간(소수점 올림), 일급은 하루 소정근로시간, 시급은 1
-  perHour: number; // amount ÷ hours. "문제 없어요"는 이 값이 기준 이상일 때만 말한다
-  // 가장 유리하게 계산한 시간당 금액. 월급은 한 달 기준 시간의 소수점을 올리지 않고 나눈 값이다.
-  // "기준과 달라요"는 이 값도 기준보다 낮을 때만 말한다.
+  perHour: number; // amount ÷ hours. 화면에는 보통 이 값을 보여 준다
+  // 법의 계산식 그대로 나눈 시간당 금액. 월급은 한 달 기준 시간의 소수점을 올리지 않고 나눈 값이고, 판정은 이 값으로 한다.
+  // 판정할 때는 perHour와 이 값을 직접 견주지 말고 perHourView를 쓴다.
   perHourBest: number;
   how: string; // 계산 과정을 풀어 쓴 문장. 시급은 빈 문자열
+  howBest: string; // perHourBest를 어떻게 구했는지 how 뒤에 이어 붙이는 문장. perHour와 같으면 빈 문자열
   under: string[];
   over: string[];
   uniform: boolean; // 일급: 근무일마다 근로시간이 같은지. 다르면 주휴수당 금액을 계산하지 않는다
@@ -41,8 +42,9 @@ export type NoWageBasis = { basis: null; label: string; summary: string; detail:
 export type WageBasisResult = { basis: WageBasis } | NoWageBasis;
 
 // 1개월의 최저임금 적용기준 시간 수. 주 40시간이면 (40 + 8) × 365/7 ÷ 12 = 208.57…시간이다.
-// 고용노동부는 이를 209시간으로 올려 월 환산액을 고시한다. 단시간 근로자의 소수점 처리는 아직 확인하지 못해서(1350 문의 예정),
-// 올린 값(rounded)과 그대로인 값(exact)을 모두 돌려주고, 두 값 사이에 걸치는 월급은 "확인이 필요해요"로 둔다.
+// 고용노동부는 이를 209시간으로 올려 월 환산액을 고시한다. 법의 계산은 소수점까지 하는 것이고 올려서 계산해도 되며,
+// 버려서 근로자에게 불리하게 하는 것만 안 된다. 단시간 근로자도 같다 (1350 상담, 2026-12-08).
+// 그래서 올린 값(rounded)과 그대로인 값(exact)을 모두 돌려주고, 화면에는 올린 값을 보여 주되 판정은 그대로인 값으로 한다 (perHourView).
 export function monthlyBaseHours(weeklyMinutes: number): { exact: number; rounded: number; holidayMinutes: number } {
   const work = Math.min(weeklyMinutes, LEGAL_WEEKLY_MINUTES);
   const holidayMinutes =
@@ -102,7 +104,19 @@ export function wageBasisOf(c: ContractExtraction, weeklyMinutes: number | null,
   }
   if (kind === "hourly") {
     return {
-      basis: { kind, label, amount, hours: 1, perHour: amount, perHourBest: amount, how: "", under: [], over: [], uniform: true },
+      basis: {
+        kind,
+        label,
+        amount,
+        hours: 1,
+        perHour: amount,
+        perHourBest: amount,
+        how: "",
+        howBest: "",
+        under: [],
+        over: [],
+        uniform: true,
+      },
     };
   }
 
@@ -146,13 +160,18 @@ export function wageBasisOf(c: ContractExtraction, weeklyMinutes: number | null,
         perHour,
         perHourBest: amount / exact,
         how: `${hoursText} 월급 ${formatWon(amount)}을 ${rounded}시간으로 나누면 시간당 ${formatWon(Math.floor(perHour))}이에요.`,
+        howBest:
+          rounded - exact < 1e-9
+            ? ""
+            : `다만 ${rounded}시간은 소수점을 올린 값이고, 올리지 않은 약 ${exact.toFixed(2)}시간으로 나누면 시간당 ${formatWon(Math.floor(amount / exact))}이에요. 소수점까지 계산해도 되는 것이라서 이 금액으로 봤어요.`,
         ...caveats(c, kind, weeklyMinutes > LEGAL_WEEKLY_MINUTES || longest > LEGAL_DAILY_MINUTES),
         uniform: true,
       },
     };
   }
 
-  // 일급: 근무일마다 같은 금액을 받으니, 근로시간이 가장 긴 날의 시간당 금액이 가장 낮다. 그날을 기준으로 본다.
+  // 일급: 최저임금은 시간당 금액이라 8시간 일하는 날은 8시간분, 5시간 일하는 날은 5시간분 이상이어야 한다 (1350 상담, 2026-12-08).
+  // 근무일마다 같은 금액을 받으니, 근로시간이 가장 긴 날의 시간당 금액이 가장 낮다. 그날이 기준 이상이면 다른 날도 기준 이상이다.
   // 요일별 시간이 없으면 계약서에 적힌(또는 사용자가 입력한) 하루 근로시간을 쓴다.
   const statedMinutes =
     c.daily_work_hours != null && c.daily_work_hours > 0 ? Math.round(c.daily_work_hours * 60) : null;
@@ -184,6 +203,7 @@ export function wageBasisOf(c: ContractExtraction, weeklyMinutes: number | null,
       perHour,
       perHourBest: perHour,
       how: `일급 ${formatWon(amount)}을 ${which} ${formatDuration(dayMinutes)}${counted}으로 나누면 시간당 ${formatWon(Math.floor(perHour))}이에요.`,
+      howBest: "",
       under,
       over,
       uniform,
@@ -191,7 +211,16 @@ export function wageBasisOf(c: ContractExtraction, weeklyMinutes: number | null,
   };
 }
 
-// 이 근무 시간에서 최저임금을 맞추려면 받아야 하는 금액 (월급이면 한 달, 일급이면 하루)
+// 판정에 쓸 시간당 금액과 그 계산 과정. thresholds는 견줄 기준 금액(시간당)들이다.
+// 평소에는 화면에 보여 주는 값(perHour, 월급은 209시간처럼 올린 시간으로 나눈 값)을 그대로 쓴다. 두 값이 어느 기준에서도 같은 쪽에 있기 때문이다.
+// 올린 시간으로 나누면 기준에 못 미치는데 소수점까지 계산하면 기준 이상인 월급만, 소수점까지 계산한 값으로 보고 그렇게 계산했다고 알린다.
+export function perHourView(b: WageBasis, thresholds: number[]): { perHour: number; how: string } {
+  const between = thresholds.some((t) => b.perHour < t && b.perHourBest >= t);
+  return between ? { perHour: b.perHourBest, how: `${b.how} ${b.howBest}` } : { perHour: b.perHour, how: b.how };
+}
+
+// 이 근무 시간에서 최저임금을 맞추려면 받아야 하는 금액 (월급이면 한 달, 일급이면 하루).
+// 고용노동부가 안내하는 월 환산액처럼 한 달 기준 시간을 올린 값으로 계산한다.
 export function requiredAmount(basis: WageBasis, minWage: number): number {
   return Math.ceil(minWage * basis.hours - 1e-6);
 }

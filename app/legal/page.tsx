@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
-import { CONSULTATION_DATE, CONSULTATIONS, LEGAL_SOURCES, LEGAL_VERIFIED_ON, RULE_TITLES, lawUrl } from "@/rules/legal-sources";
+import { CONSULTATION_DATES, CONSULTATIONS, LEGAL_SOURCES, LEGAL_VERIFIED_ON, RULE_TITLES, lawUrl } from "@/rules/legal-sources";
 import { formatWon } from "@/rules/helpers";
 import { PAYSLIP_LEGAL_SOURCES, PAYSLIP_LEGAL_VERIFIED_DATE, PAYSLIP_RULE_TITLES, payslipLawUrl } from "@/rules/payslip/legal-sources";
 import type { PayslipRuleId } from "@/rules/payslip";
@@ -203,7 +203,7 @@ export default function LegalPage() {
         <h2 className="text-title3 text-zinc-900">고용노동부 상담센터에 확인한 내용</h2>
         <p className="mt-1 text-body-sm">
           법 조문만으로 정하기 어려운 부분은 고용노동부 고객상담센터(1350)에 전화로 물어보고 판정 기준에 반영했어요. (
-          {CONSULTATION_DATE} 상담)
+          {CONSULTATION_DATES.join(", ")} 상담)
         </p>
         <ul className="mt-3 space-y-2">
           {CONSULTATIONS.map((c) => (
@@ -216,6 +216,7 @@ export default function LegalPage() {
                     {RULE_TITLES[r]}
                   </span>
                 ))}
+                <span className="px-1 py-0.5 text-caption text-zinc-500">{koreanDate(c.on)} 상담</span>
               </p>
             </li>
           ))}
