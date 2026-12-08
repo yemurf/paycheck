@@ -2,7 +2,7 @@ import type { ContractExtraction } from "../lib/contract-schema";
 import { formatWon, parseDate } from "./helpers";
 import { BASIS, BASIS_CONVERTED, LATEST_MIN_WAGE_YEAR, minWageFor } from "./standards";
 import type { RuleResult } from "./types";
-import { requiredAmount, wageBasisOf, wageKindOf, type WageBasis } from "./wage-basis";
+import { perHourView, requiredAmount, wageBasisOf, wageKindOf, type WageBasis } from "./wage-basis";
 
 // UTC 날짜 → "2025년 6월 30일"
 const formatDate = (d: Date) => `${d.getUTCFullYear()}년 ${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`;
@@ -52,17 +52,19 @@ function checkConvertedMinWage(c: ContractExtraction, today: Date, weeklyMinutes
     : `계약 시작일을 몰라서 올해(${startYear}년) 기준으로 확인했어요. 시작일을 넣으면 그해 기준으로 다시 볼 수 있어요.`;
   const note = premise ? `${premise} ` : "";
   const base = { ...converted, ...(premise && { premise }) };
-  const shown = Math.floor(b.perHour);
+  // 월급은 한 달 기준 시간의 소수점을 올려 나눈 값을 보여 주지만, 소수점까지 계산해 최저시급 이상이면 기준에 맞는 것으로 본다
+  // (올려도 되고 소수점까지 계산해도 된다. 1350 상담, 2026-12-08)
+  const v = perHourView(b, [min]);
+  const shown = Math.floor(v.perHour);
   const need = requiredAmount(b, min);
 
-  // 가장 유리하게 계산해도 최저시급보다 낮다
-  if (b.perHourBest < min) {
+  if (v.perHour < min) {
     if (b.under.length > 0) {
       return {
         ...base,
         status: "check",
         summary: `${b.label}만 시간당으로 계산하면 ${formatWon(shown)}으로 ${startYear}년 최저시급 ${formatWon(min)}보다 낮게 나와요.`,
-        detail: `${note}${b.how} ${startYear}년 최저시급 ${formatWon(min)}보다 낮아요. 다만 이 계산만으로는 판단하기 어려워요. ${b.under.join(" ")} 사장님께 임금이 어떻게 구성되는지 확인해 보세요.`,
+        detail: `${note}${v.how} ${startYear}년 최저시급 ${formatWon(min)}보다 낮아요. 다만 이 계산만으로는 판단하기 어려워요. ${b.under.join(" ")} 사장님께 임금이 어떻게 구성되는지 확인해 보세요.`,
       };
     }
     return {
@@ -70,7 +72,7 @@ function checkConvertedMinWage(c: ContractExtraction, today: Date, weeklyMinutes
       status: "problem",
       summary: `${b.label} ${formatWon(b.amount)}을 시간당으로 계산하면 ${formatWon(shown)}으로, ${startYear}년 최저시급 ${formatWon(min)}보다 낮아요.`,
       detail: [
-        `${note}${b.how}`,
+        `${note}${v.how}`,
         `${startYear}년 최저시급은 ${formatWon(min)}이라서, 이 근무 시간이면 ${b.label}이 ${formatWon(need)} 이상이어야 해요.`,
         `계약서의 ${b.label}은 이보다 ${formatWon(need - b.amount)} 적어요.`,
         ...b.over,
@@ -80,34 +82,25 @@ function checkConvertedMinWage(c: ContractExtraction, today: Date, weeklyMinutes
     };
   }
 
-  // 한 달 기준 시간의 소수점을 올리면 낮고, 그대로 두면 최저시급 이상인 월급
-  if (b.perHour < min) {
-    return {
-      ...base,
-      status: "check",
-      summary: `${b.label}이 ${startYear}년 최저임금 기준에 아슬아슬하게 걸쳐 있어요.`,
-      detail: `${note}${b.how} ${startYear}년 최저시급 ${formatWon(min)}보다 조금 낮게 나오지만, 한 달 기준 시간의 소수점을 어떻게 처리하느냐에 따라 최저시급 이상이 될 수도 있어요. 소수점을 올려서 계산하면 ${b.label}이 ${formatWon(need)} 이상이어야 해요.`,
-    };
-  }
-
   // 여기부터는 계산으로는 최저시급 이상. 금액에 연장근로수당 등이 섞여 있을 수 있으면 "문제 없어요"라고 하지 않는다.
   if (b.over.length > 0) {
     return {
       ...base,
       status: "check",
       summary: `${b.label}을 시간당으로 계산하면 최저시급 이상인데, 확인이 더 필요해요.`,
-      detail: `${note}${b.how} ${startYear}년 최저시급 ${formatWon(min)} 이상이에요. 다만 ${b.over.join(" ")}`,
+      detail: `${note}${v.how} ${startYear}년 최저시급 ${formatWon(min)} 이상이에요. 다만 ${b.over.join(" ")}`,
     };
   }
 
-  const { shortYear, end } = firstShortYear(c, b.perHour, startYear);
+  // 다음 해 기준도 소수점까지 계산한 값으로 본다
+  const { shortYear, end } = firstShortYear(c, b.perHourBest, startYear);
   if (shortYear != null && end) {
     const needNext = requiredAmount(b, minWageFor(shortYear));
     return {
       ...base,
       status: "check",
       summary: `${shortYear}년 1월 1일부터는 ${b.label}이 ${formatWon(needNext)} 이상이어야 해요.`,
-      detail: `${note}${b.how} 계약이 ${formatDate(end)}까지라 ${shortYear}년 최저시급도 적용돼요. ${shortYear}년 최저시급은 ${formatWon(minWageFor(shortYear))}이라서, 그때부터는 ${b.label}이 ${formatWon(needNext - b.amount)} 올라야 해요. 인상 약속이 있는지 확인해 보세요.`,
+      detail: `${note}${v.how} 계약이 ${formatDate(end)}까지라 ${shortYear}년 최저시급도 적용돼요. ${shortYear}년 최저시급은 ${formatWon(minWageFor(shortYear))}이라서, 그때부터는 ${b.label}이 ${formatWon(needNext - b.amount)} 올라야 해요. 인상 약속이 있는지 확인해 보세요.`,
       amount: { label: `${shortYear}년부터 ${per} 올라야 할 금액`, value: needNext - b.amount },
     };
   }
@@ -124,8 +117,8 @@ function checkConvertedMinWage(c: ContractExtraction, today: Date, weeklyMinutes
         ? `지금도 일하고 있다면 ${b.label}이 ${formatWon(needNow)} 이상이어야 해요.`
         : `${shortYear}년 1월 1일부터는 ${b.label}이 ${formatWon(needNow)} 이상이어야 해요.`,
       detail: already
-        ? `${note}${b.how} ${why} 지금도 일하고 있다고 보고 확인했어요. ${year}년 최저시급은 ${formatWon(minWageFor(year))}이라 ${b.label}이 ${formatWon(needNow - b.amount)} 올라야 해요. 사장님께 ${b.label}을 올려 달라고 요청할 수 있어요.`
-        : `${note}${b.how} ${why} 계속 일한다고 보고 확인했어요. ${shortYear}년 최저시급은 ${formatWon(minWageFor(year))}이라서, 그때부터는 ${b.label}이 ${formatWon(needNow - b.amount)} 올라야 해요. 인상 약속이 있는지 확인해 보세요.`,
+        ? `${note}${v.how} ${why} 지금도 일하고 있다고 보고 확인했어요. ${year}년 최저시급은 ${formatWon(minWageFor(year))}이라 ${b.label}이 ${formatWon(needNow - b.amount)} 올라야 해요. 사장님께 ${b.label}을 올려 달라고 요청할 수 있어요.`
+        : `${note}${v.how} ${why} 계속 일한다고 보고 확인했어요. ${shortYear}년 최저시급은 ${formatWon(minWageFor(year))}이라서, 그때부터는 ${b.label}이 ${formatWon(needNow - b.amount)} 올라야 해요. 인상 약속이 있는지 확인해 보세요.`,
       amount: {
         label: already ? `${year}년 기준 ${per} 올라야 할 금액` : `${shortYear}년부터 ${per} 올라야 할 금액`,
         value: needNow - b.amount,
@@ -137,7 +130,7 @@ function checkConvertedMinWage(c: ContractExtraction, today: Date, weeklyMinutes
     ...base,
     status: "ok",
     summary: `${b.label} ${formatWon(b.amount)}은 시간당 ${formatWon(shown)}으로, ${startYear}년 최저시급 ${formatWon(min)} 이상이에요.`,
-    detail: `${note}${b.how} ${startYear}년 최저시급 ${formatWon(min)} 이상이에요.`,
+    detail: `${note}${v.how} ${startYear}년 최저시급 ${formatWon(min)} 이상이에요.`,
   };
 }
 

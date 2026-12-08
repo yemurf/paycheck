@@ -10,6 +10,19 @@ export function weeklyHolidayPay(weeklyMinutes: number, wage: number): number {
   return Math.round((minutes / WEEKLY_HOLIDAY_MAX_MINUTES) * 8 * wage);
 }
 
+// 주휴수당은 근로관계가 일주일(7일) 이상 이어질 때 생긴다. 하루만 일하고 끝나는 일용직은 대상이 아니지만,
+// 계약을 이어 가며 7일 이상 근로관계를 유지하고 주 15시간 이상, 정한 날에 결근 없이 일했다면 생긴다 (1350 상담, 2026-12-08).
+const WEEKLY_HOLIDAY_MIN_CONTRACT_DAYS = 7;
+
+// 계약기간이 며칠인지 (시작일과 종료일 포함). 기간을 정하지 않았거나 날짜를 모르면 null.
+function contractDays(period: ContractExtraction["contract_period"]): number | null {
+  if (period.indefinite) return null;
+  const start = parseDate(period.start);
+  const end = parseDate(period.end);
+  if (!start || !end || end < start) return null;
+  return Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+}
+
 // 시급에 주휴수당을 포함하려면, 포함한 시급이 최저시급에 주휴수당분까지 더한 금액 이상이어야 한다.
 // 주 15~40시간이면 주휴시간이 근로시간의 20%라서 최저시급 × 1.2가 된다.
 export function minWageWithHolidayPay(weeklyMinutes: number, minWage: number): number {
@@ -28,6 +41,30 @@ export function checkWeeklyHoliday(
   const label = WAGE_LABEL[kind];
   const base = { id: "R3", title: "주휴수당", basis: converted ? BASIS_CONVERTED.R3 : BASIS.R3 } as const;
 
+  if (weeklyMinutes != null && weeklyMinutes < WEEKLY_HOLIDAY_MIN_MINUTES) {
+    const hours = formatDuration(weeklyMinutes);
+    return {
+      ...base,
+      status: "ok",
+      summary: `주 ${hours}이라 주휴수당 대상이 아니에요.`,
+      detail: `주휴수당은 일주일에 15시간 이상 일할 때 받아요. 이 계약은 주 ${hours}이에요.`,
+    };
+  }
+
+  // 계약기간이 일주일이 안 되는 계약(하루 단위 일용직 등)은 이 계약만으로는 주휴수당이 생기지 않고, 계속 일하는지에 달려 있다.
+  // 계약서만으로는 알 수 없어서, 주휴수당이 없다고 적혀 있어도 "기준과 달라요"라고 하지 않는다.
+  // 따로 주거나 포함해서 준다고 적힌 계약은 아래에서 보통 계약처럼 본다.
+  const periodDays = contractDays(c.contract_period);
+  const pay = c.wage.weekly_holiday_pay;
+  if (periodDays != null && periodDays < WEEKLY_HOLIDAY_MIN_CONTRACT_DAYS && (pay === "none" || pay == null)) {
+    return {
+      ...base,
+      status: "check",
+      summary: `계약기간이 ${periodDays}일이라, 일주일 이상 계속 일할 때만 주휴수당이 생겨요.`,
+      detail: `주휴수당은 근로관계가 일주일(7일) 이상 이어질 때 생겨요. 이 계약은 기간이 ${periodDays}일이라 이 계약만으로는 주휴수당 대상이 아니에요. 다만 하루 단위로 계약하더라도 계약을 이어 가며 일주일 이상 계속 일하고, 일주일에 15시간 이상, 정한 날에 빠지지 않고 일했다면 주휴수당을 받아야 해요.`,
+    };
+  }
+
   if (weeklyMinutes == null) {
     return {
       ...base,
@@ -37,22 +74,13 @@ export function checkWeeklyHoliday(
         "4주 동안 평균해서 일주일에 15시간 이상(4주 합계 60시간 이상) 일하면 주휴수당을 받아요. 확인 화면에서 4주 평균 주 근무시간을 입력하면 다시 확인할 수 있어요.",
     };
   }
-
   const hours = formatDuration(weeklyMinutes);
-  if (weeklyMinutes < WEEKLY_HOLIDAY_MIN_MINUTES) {
-    return {
-      ...base,
-      status: "ok",
-      summary: `주 ${hours}이라 주휴수당 대상이 아니에요.`,
-      detail: `주휴수당은 일주일에 15시간 이상 일할 때 받아요. 이 계약은 주 ${hours}이에요.`,
-    };
-  }
 
   // 월급은 주휴시간까지 넣어 시간당 금액을 구하니(최저임금법 시행령 제5조 제1항 제3호), 주휴수당이 들어 있는지는 최저임금 항목이 함께 본다.
   // 여기서는 그렇게 계산했다는 것을 알리고, 계약서에 "주휴수당 없음"이라고 적혀 있을 때만 확인을 권한다.
-  // 월급에 주휴수당이 들어 있다고 보는 것은 아직 1350으로 확인하지 못했다 (문의 예정).
+  // 월급에는 주휴수당이 들어 있다: 주 40시간의 209시간, 주 20시간의 약 104시간이 주휴시간까지 포함한 시간이다 (1350 상담, 2026-12-08).
   if (kind === "monthly") {
-    if (c.wage.weekly_holiday_pay === "none") {
+    if (pay === "none") {
       return {
         ...base,
         status: "check",
@@ -61,7 +89,7 @@ export function checkWeeklyHoliday(
           "일주일에 15시간 이상 일하면 주휴수당을 받아야 해요. 월급은 보통 주휴수당까지 들어 있는 금액으로 보는데, 이 계약서에는 주휴수당이 없다고 적혀 있어요. 월급에 주휴수당이 들어 있는 것이 맞는지 사장님께 확인해 보세요.",
       };
     }
-    if (c.wage.weekly_holiday_pay === "separate") {
+    if (pay === "separate") {
       return {
         ...base,
         status: "ok",
@@ -85,11 +113,11 @@ export function checkWeeklyHoliday(
   const wage = b == null ? null : b.perHour;
   // "시급이 얼마 이상이어야 해요"에서 견주는 값의 이름
   const perHourName = converted ? `${label}을 시간당으로 계산한 금액` : "시급";
-  const pay = wage == null || (b != null && !b.uniform) ? null : weeklyHolidayPay(weeklyMinutes, wage);
-  const payText = pay == null ? "" : ` 이 계약이면 1주에 ${formatWon(pay)}이에요.`;
-  const amount = pay == null ? undefined : { label: "1주 주휴수당", value: pay };
+  const weekly = wage == null || (b != null && !b.uniform) ? null : weeklyHolidayPay(weeklyMinutes, wage);
+  const payText = weekly == null ? "" : ` 이 계약이면 1주에 ${formatWon(weekly)}이에요.`;
+  const amount = weekly == null ? undefined : { label: "1주 주휴수당", value: weekly };
 
-  switch (c.wage.weekly_holiday_pay) {
+  switch (pay) {
     case "none":
       return {
         ...base,
@@ -99,7 +127,8 @@ export function checkWeeklyHoliday(
         amount,
       };
     case "included": {
-      // 시급에 주휴수당을 포함하는 계약도 법적으로 문제는 없다 (1350, 2026-11-03). 다만 포함한 시급이 충분해야 한다.
+      // 주휴수당을 시급·일급에 포함하는 방식이 법에 정해져 있지는 않고, 사업장이 계산을 편하게 하려고 쓴다.
+      // 최저임금과 주휴수당을 계산한 금액 이상이면 문제 되지 않고, 모자라면 법 위반이 될 수 있다 (1350 상담, 2026-11-03, 2026-12-08).
       if (wage == null) {
         return {
           ...base,
@@ -129,7 +158,7 @@ export function checkWeeklyHoliday(
           ...base,
           status: "ok",
           summary: `주휴수당이 ${label}에 포함돼 있고, 포함해도 최저시급 기준을 넘어요.`,
-          detail: `${how}${label}에 주휴수당을 포함하는 계약도 법적으로 문제는 없어요. 포함하려면 ${perHourName}이 ${year}년 최저시급 ${formatWon(min)}에 주휴수당분을 더한 시간당 ${formatWon(required)} 이상이어야 하는데, 이 계약은 그 이상이에요.`,
+          detail: `${how}${label}에 주휴수당을 포함하는 방식이 법에 따로 정해져 있지는 않지만, 포함한 금액이 충분하면 문제 되지 않아요. 그러려면 ${perHourName}이 ${year}년 최저시급 ${formatWon(min)}에 주휴수당분을 더한 시간당 ${formatWon(required)} 이상이어야 하는데, 이 계약은 그 이상이에요.`,
         };
       }
       return {

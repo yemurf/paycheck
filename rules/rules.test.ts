@@ -866,11 +866,39 @@ describe("R1 최저임금: 월급", () => {
     expect(r.amount).toEqual({ label: "한 달에 부족한 금액", value: 156_880 });
   });
 
-  it("209시간으로는 모자라고 208.57시간으로는 넘는 월급 → 확인 필요 (소수점 처리에 따라 다름)", () => {
-    expect(r1(monthly(2_156_879)).status).toBe("check");
-    expect(r1(monthly(2_153_000)).status).toBe("check");
-    expect(r1(monthly(2_153_000)).summary).toContain("걸쳐 있어요");
-    expect(r1(monthly(2_152_000)).status).toBe("problem"); // 208.57시간으로 나눠도 10,320원 미만
+  // 법의 계산은 소수점까지 하는 것이고 올려서 계산해도 된다 (1350 상담, 2026-12-08)
+  it("209시간으로는 모자라도 소수점까지(208.57시간) 계산해 최저시급 이상이면 문제 없음", () => {
+    expect(r1(monthly(2_156_879)).status).toBe("ok");
+    const r = r1(monthly(2_153_000));
+    expect(r.status).toBe("ok");
+    expect(r.summary).toContain("시간당 10,322원"); // 2,153,000 ÷ 208.57…
+    expect(r.detail).toContain("209시간으로 나누면 시간당 10,301원");
+    expect(r.detail).toContain("약 208.57시간으로 나누면 시간당 10,322원");
+    expect(r1(monthly(2_152_458)).status).toBe("ok"); // 10,320원 × 208.57…시간 = 2,152,457.1원
+  });
+
+  it("소수점까지 계산해도 최저시급보다 낮으면 문제 있음, 금액은 209시간 기준으로 보여 준다", () => {
+    expect(r1(monthly(2_152_457)).status).toBe("problem");
+    const r = r1(monthly(2_152_000));
+    expect(r.status).toBe("problem");
+    expect(r.detail).toContain("2,156,880원 이상");
+    expect(r.detail).not.toContain("208.57");
+  });
+
+  it("단시간 근로자도 소수점까지 계산한다 (주 20시간: 105시간이 아니라 104.29시간)", () => {
+    const r = r1(monthly(1_080_000), 20 * 60); // 105시간이면 10,285원, 104.29시간이면 10,356원
+    expect(r.status).toBe("ok");
+    expect(r.detail).toContain("약 104.29시간");
+    expect(r1(monthly(1_076_000), 20 * 60).status).toBe("problem"); // 104.29시간으로 나눠도 10,317원
+  });
+
+  it("다음 해 최저시급도 소수점까지 계산한 값으로 본다", () => {
+    const until2027 = period("2026-01-01", "2027-12-31");
+    // 2027년 최저시급 10,700원: 209시간이면 10,684원, 208.57시간이면 10,706원
+    expect(r1({ ...monthly(2_233_000), ...until2027 }).status).toBe("ok");
+    const short = r1({ ...monthly(2_230_000), ...until2027 }); // 208.57시간으로 나눠도 10,691원
+    expect(short.status).toBe("check");
+    expect(short.summary).toContain("2027년 1월 1일부터는");
   });
 
   it("수당이 따로 적혀 있으면 낮게 나와도 문제 있음이라고 하지 않는다", () => {
@@ -1064,6 +1092,91 @@ describe("R2 수습 감액: 월급·일급", () => {
     );
     expect(r.status).toBe("check");
     expect(r.summary).toContain("계산하지 못했어요");
+  });
+});
+
+describe("R2 수습 감액: 월급의 한 달 기준 시간 소수점", () => {
+  const r2 = (amount: number) =>
+    checkProbation(contract({ ...YEAR_2026, schedule: FULL_TIME, ...probation(3, 0.9), ...monthly(amount) }), TODAY, 40 * 60);
+
+  it("줄인 금액이 209시간으로는 최저시급에 모자라도 소수점까지 계산해 넘으면 문제 없음", () => {
+    const r = r2(2_393_000); // 90%는 2,153,700원: 209시간이면 10,304원, 208.57시간이면 10,325원
+    expect(r.status).toBe("ok");
+    expect(r.summary).toContain("시간당 금액 10,325원");
+    expect(r.detail).toContain("약 208.57시간");
+  });
+
+  it("줄인 금액이 소수점까지 계산해 최저시급의 90% 이상이면 90% 미만이라고 하지 않는다", () => {
+    const r = r2(2_153_000); // 90%는 1,937,700원: 209시간이면 9,271원, 208.57시간이면 9,290원 (90% 기준 9,288원)
+    expect(r.status).toBe("check");
+    expect(r.summary).toContain("월급을 90%로 줄여요");
+    expect(r.detail).toContain("9,290원");
+  });
+
+  it("소수점까지 계산해도 90%보다 낮으면 문제 있음", () => {
+    expect(r2(2_150_000).status).toBe("problem"); // 1,935,000원 ÷ 208.57시간 = 9,277원
+  });
+});
+
+// 주휴수당은 근로관계가 일주일(7일) 이상 이어질 때 생긴다 (1350 상담, 2026-12-08)
+describe("R3 주휴수당: 계약기간이 일주일이 안 되는 계약", () => {
+  const ONE_DAY = period("2026-12-10", "2026-12-10");
+  const r3 = (overrides: Partial<ContractExtraction>, weeklyMinutes: number | null = 40 * 60) =>
+    checkWeeklyHoliday(contract({ schedule: FULL_TIME, ...overrides }), weeklyMinutes, TODAY);
+
+  it("하루 계약에 주휴수당이 없다고 적혀 있어도 문제 있음이라고 하지 않는다", () => {
+    const r = r3({ ...ONE_DAY, ...wage(10_320, "none") });
+    expect(r.status).toBe("check");
+    expect(r.summary).toContain("계약기간이 1일");
+    expect(r.detail).toContain("일주일 이상 계속 일하고");
+    expect(r.amount).toBeUndefined();
+  });
+
+  it("6일 계약은 확인 필요, 7일 계약은 보통 계약처럼 본다", () => {
+    expect(r3({ ...period("2026-12-07", "2026-12-12"), ...wage(10_320, "none") }).status).toBe("check");
+    const week = r3({ ...period("2026-12-07", "2026-12-13"), ...wage(10_320, "none") });
+    expect(week.status).toBe("problem");
+    expect(week.summary).toContain("주휴수당이 없다고 적혀 있어요");
+  });
+
+  it("주휴수당 언급이 없는 하루 계약도 계속 일할 때만 생긴다고 알린다", () => {
+    const r = r3({ ...ONE_DAY, ...wage(10_320, null) });
+    expect(r.status).toBe("check");
+    expect(r.summary).toContain("계속 일할 때만");
+  });
+
+  it("근무 시간을 몰라도 계약기간이 짧으면 그 이유를 먼저 알린다", () => {
+    const r = r3({ ...ONE_DAY, ...wage(10_320, "none"), schedule: [] }, null);
+    expect(r.status).toBe("check");
+    expect(r.summary).toContain("계약기간이 1일");
+  });
+
+  it("따로 준다고 적혀 있거나 주 15시간 미만이면 그대로 문제 없음", () => {
+    expect(r3({ ...ONE_DAY, ...wage(10_320, "separate") }).status).toBe("ok");
+    const few = r3({ ...ONE_DAY, ...wage(10_320, "none") }, 8 * 60);
+    expect(few.status).toBe("ok");
+    expect(few.summary).toContain("대상이 아니에요");
+  });
+
+  it("일용직 일급 계약도 같다", () => {
+    const r = r3({ ...ONE_DAY, ...daily(100_000, { weekly_holiday_pay: "none" }), schedule: [], daily_work_hours: 8 }, 24 * 60);
+    expect(r.status).toBe("check");
+    expect(r.summary).toContain("계약기간이 1일");
+  });
+
+  it("기간을 정하지 않았거나 끝나는 날을 모르면 계속 일하는 계약으로 본다", () => {
+    expect(r3({ ...period("2026-12-10", null), ...wage(10_320, "none") }).status).toBe("problem");
+    expect(r3({ ...period("2026-12-10", null, true), ...wage(10_320, "none") }).status).toBe("problem");
+  });
+});
+
+describe("1350 상담 기록", () => {
+  it("판정 기준 정보에는 가장 최근 상담일이 들어간다", async () => {
+    const { CONSULTATIONS, CONSULTATION_DATES } = await import("./legal-sources");
+    const { ruleset } = checkContract({ contract: contract(), today: TODAY });
+    expect(ruleset.consultedOn).toBe("2026-12-08");
+    expect(CONSULTATION_DATES).toEqual(["2026년 11월 3일", "2026년 12월 8일"]);
+    for (const c of CONSULTATIONS) expect(c.on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });
 
