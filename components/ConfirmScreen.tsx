@@ -20,6 +20,7 @@ import type { ContractExtraction } from "@/lib/contract-schema";
 import type { CheckResult } from "@/rules";
 import { formatPercent, formatWon } from "@/rules/helpers";
 import type { SaveInput } from "./saved-results-api";
+import { dayWorkText, needsTimeCheck, scheduleWarning, timeRangeText } from "./schedule-hours";
 import { ErrorBox, PrimaryButton, ScreenHeader, WorkingScreen } from "./ui";
 
 const CHECK_STEPS = [
@@ -140,10 +141,13 @@ function scheduleGroups(schedule: Schedule) {
   const groups = new Map<string, { days: string[]; time: string; rest: string }>();
   for (const e of sorted) {
     const key = `${e.start}|${e.end}|${e.break_minutes}`;
+    // 자정을 넘기면 "다음 날"을 붙이고, 그 시간을 하루 몇 시간으로 계산하는지도 보여 준다 (schedule-hours.ts)
     const group = groups.get(key) ?? {
       days: [],
-      time: `${e.start ?? "?"}–${e.end ?? "?"}`,
-      rest: e.break_minutes == null ? "휴게시간 적혀 있지 않음" : `휴게 ${e.break_minutes}분`,
+      time: timeRangeText(e),
+      rest: [e.break_minutes == null ? "휴게시간 적혀 있지 않음" : `휴게 ${e.break_minutes}분`, dayWorkText(e)]
+        .filter(Boolean)
+        .join(" · "),
     };
     group.days.push(e.day);
     groups.set(key, group);
@@ -168,6 +172,12 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
   const wageLabel = c.wage.type && c.wage.type !== "other" ? WAGE_TYPE[c.wage.type] : "급여";
   const BLURRY = "잘 안 보였어요. 계약서와 같은지 확인해 주세요.";
 
+  // 하루가 12시간을 넘거나 시작과 종료가 같은 근무일: 오전·오후를 잘못 넣었을 수 있어 확인받는다.
+  // 긴 근무가 맞다면 카드의 '완료'를 누를 때 거둔다. 그 뒤에 시간을 다시 바꾸면 key가 달라져 다시 뜬다.
+  const [confirmedTimes, setConfirmedTimes] = useState<string | null>(null);
+  const timeWarning = fixed ? scheduleWarning(c.schedule) : null;
+  const timeWarningShown = timeWarning != null && (timeWarning.mustFix || timeWarning.key !== confirmedTimes);
+
   // 카드마다 확인이 필요한 이유 (없으면 null)
   const attention: Record<CardKey, string | null> = {
     wage:
@@ -185,9 +195,11 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
         ? state.weeklyHours !== "" || (daily && c.daily_work_hours != null)
           ? null
           : "근무 요일과 시간을 못 찾았어요. 계약서에 있다면 추가해 주세요."
-        : isLow("schedule")
-          ? BLURRY
-          : null
+        : timeWarningShown
+          ? timeWarning.text
+          : isLow("schedule")
+            ? BLURRY
+            : null
       : state.weeklyHours === ""
         ? "근무 시간이 주마다 달라요. 4주 동안 평균 일주일에 몇 시간 일하는지 입력해 주세요."
         : null,
@@ -241,6 +253,7 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
       return next;
     });
     if (closing) set({ low_confidence_fields: lowWithout(k) });
+    if (closing && k === "schedule" && timeWarning && !timeWarning.mustFix) setConfirmedTimes(timeWarning.key);
   };
 
   async function submit() {
@@ -424,7 +437,8 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
             <span className="block space-y-1">
               {scheduleGroups(c.schedule).map((g) => (
                 <span key={g.days.join()} className="block">
-                  {g.days.join("·")} <span className="tabular-nums">{g.time}</span>
+                  {/* 좁은 화면에서 "다음 날"과 종료 시각이 줄을 달리하지 않게 시간은 통째로 넘긴다 */}
+                  {g.days.join("·")} <span className="whitespace-nowrap tabular-nums">{g.time}</span>
                   <span className="block text-body-sm text-zinc-500">{g.rest}</span>
                 </span>
               ))}
@@ -448,7 +462,9 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
                   <div
                     key={i}
                     className={`grid grid-cols-[3.5rem_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-x-1 gap-y-2 squircle-xl p-2 ${
-                      isLow(`schedule[${i}]`) ? "bg-amber-50 ring-1 ring-amber-300" : "bg-zinc-50"
+                      isLow(`schedule[${i}]`) || (timeWarningShown && needsTimeCheck(entry))
+                        ? "bg-amber-50 ring-1 ring-amber-300"
+                        : "bg-zinc-50"
                     }`}
                   >
                     <select

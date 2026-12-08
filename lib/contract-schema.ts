@@ -152,6 +152,11 @@ export const CheckableContractSchema = ContractExtractionSchema.superRefine((c, 
       issue(["schedule", i], `${entry.day}요일 근무 시간을 다시 확인해 주세요.`);
       return;
     }
+    // 시작과 종료가 같으면 자정을 넘긴 24시간 근무로 계산된다. 잘못 넣은 값으로 보고 다시 받는다.
+    if (entry.start != null && parseTime(entry.start) === parseTime(entry.end)) {
+      issue(["schedule", i], `${entry.day}요일 근무 시작과 종료 시각이 같아요. 다시 확인해 주세요.`);
+      return;
+    }
     const rest = entry.break_minutes;
     if (rest == null) return;
     const span = spanMinutes(entry);

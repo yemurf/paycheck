@@ -58,6 +58,9 @@ describe("점검·저장에 받는 계약 내용 검증", () => {
     expect(check({ contract_period: { start: "2026-02-30", end: null, indefinite: false } }).success).toBe(false);
     expect(check({ contract_period: { start: "2026-03-01", end: "내년", indefinite: false } }).success).toBe(false);
     expect(messageOf(schedule({ start: "09:75" }))).toContain("월요일 근무 시간");
+    // 시작과 종료가 같으면 24시간 근무로 계산되니 받지 않는다. 하루 종일(00:00~24:00)은 받는다.
+    expect(messageOf(schedule({ start: "09:00", end: "09:00", break_minutes: null }))).toContain("시작과 종료 시각이 같아요");
+    expect(check(schedule({ start: "00:00", end: "24:00", break_minutes: 60 })).success).toBe(true);
     expect(check(schedule({ end: "25:00" })).success).toBe(false);
   });
 
