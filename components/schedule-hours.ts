@@ -88,6 +88,24 @@ export function scheduleWarning(schedule: Entry[]): ScheduleWarning | null {
   };
 }
 
+// 요일 없이 적힌 하루 근무 시각(daily_schedule)의 확인 문구. 요일별 일정과 같은 기준으로 본다. 없으면 null.
+export function dailyTimesWarning(times: Times | null | undefined): ScheduleWarning | null {
+  if (times == null) return null;
+  if (sameStartEnd(times)) {
+    return {
+      text: "근무 시작과 종료 시각이 같아요. 근무 시간을 다시 넣어 주세요.",
+      mustFix: true,
+      key: `daily-same:${times.start}`,
+    };
+  }
+  if (!isLongDay(times)) return null;
+  return {
+    text: `${times.start}부터 ${endsNextDay(times) ? "다음 날 " : ""}${times.end}까지 ${formatDuration(spanMinutes(times)!)}이에요. 오전·오후를 맞게 넣었는지 확인해 주세요.`,
+    mustFix: false,
+    key: `daily-long:${times.start}|${times.end}`,
+  };
+}
+
 // 이 근무일이 위 경고에 걸린 날인지 (고치는 칸에서 그 줄을 노랗게 보여 준다)
 export function needsTimeCheck(entry: Entry): boolean {
   return sameStartEnd(entry) || isLongDay(entry);

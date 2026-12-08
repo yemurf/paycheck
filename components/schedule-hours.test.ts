@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { dayWorkText, endsNextDay, isLongDay, sameStartEnd, scheduleWarning, timeRangeText } from "./schedule-hours";
+import {
+  dailyTimesWarning,
+  dayWorkText,
+  endsNextDay,
+  isLongDay,
+  sameStartEnd,
+  scheduleWarning,
+  timeRangeText,
+} from "./schedule-hours";
 
 const day = (start: string | null, end: string | null, break_minutes: number | null = null, name = "월") => ({
   day: name as "월",
@@ -80,5 +88,28 @@ describe("근무 일정 카드의 확인 문구", () => {
     const w = scheduleWarning([day("09:00", "09:00"), day("07:00", "01:00", null, "화")])!;
     expect(w.text).toBe("월요일은 시작과 종료 시각이 같아요. 근무 시간을 다시 넣어 주세요.");
     expect(w.mustFix).toBe(true);
+  });
+});
+
+describe("요일 없이 적힌 하루 근무 시각의 확인 문구", () => {
+  const times = (start: string, end: string) => ({ start, end, break_minutes: 60 });
+
+  it("12시간 이하면 없다", () => {
+    expect(dailyTimesWarning(times("09:00", "18:00"))).toBeNull();
+    expect(dailyTimesWarning(null)).toBeNull();
+    expect(dailyTimesWarning(times("09:00", "21:00"))).toBeNull(); // 딱 12시간
+  });
+
+  it("12시간을 넘으면 오전·오후를 확인받는다", () => {
+    const w = dailyTimesWarning(times("09:00", "06:00"))!;
+    expect(w.text).toBe("09:00부터 다음 날 06:00까지 21시간이에요. 오전·오후를 맞게 넣었는지 확인해 주세요.");
+    expect(w.mustFix).toBe(false);
+    expect(dailyTimesWarning(times("09:00", "07:00"))!.key).not.toBe(w.key);
+  });
+
+  it("시작과 종료가 같으면 다시 넣어야 한다", () => {
+    const w = dailyTimesWarning(times("09:00", "09:00"))!;
+    expect(w.mustFix).toBe(true);
+    expect(w.text).toContain("시작과 종료 시각이 같아요");
   });
 });

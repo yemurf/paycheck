@@ -20,7 +20,7 @@ import type { ContractExtraction } from "@/lib/contract-schema";
 import type { CheckResult } from "@/rules";
 import { formatPercent, formatWon, spanMinutes } from "@/rules/helpers";
 import type { SaveInput } from "./saved-results-api";
-import { dayWorkText, needsTimeCheck, scheduleWarning, timeRangeText } from "./schedule-hours";
+import { dailyTimesWarning, dayWorkText, needsTimeCheck, scheduleWarning, timeRangeText } from "./schedule-hours";
 import { ErrorBox, PrimaryButton, ScreenHeader, WorkingScreen } from "./ui";
 
 const CHECK_STEPS = [
@@ -178,7 +178,9 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
   // 하루가 12시간을 넘거나 시작과 종료가 같은 근무일: 오전·오후를 잘못 넣었을 수 있어 확인받는다.
   // 긴 근무가 맞다면 카드의 '완료'를 누를 때 거둔다. 그 뒤에 시간을 다시 바꾸면 key가 달라져 다시 뜬다.
   const [confirmedTimes, setConfirmedTimes] = useState<string | null>(null);
-  const timeWarning = fixed ? scheduleWarning(c.schedule) : null;
+  // 요일별 일정이 없으면 요일 없이 적힌 하루 근무 시각을 같은 기준으로 본다
+  const timeWarning =
+    c.schedule.length === 0 ? dailyTimesWarning(c.daily_schedule) : fixed ? scheduleWarning(c.schedule) : null;
   const timeWarningShown = timeWarning != null && (timeWarning.mustFix || timeWarning.key !== confirmedTimes);
 
   // 카드마다 확인이 필요한 이유 (없으면 null)
@@ -193,7 +195,9 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
             : isLow("wage.amount") || isLow("wage.type") || isLow("wage.other_pay") || isLow("wage.overtime_included")
               ? BLURRY
               : null,
-    schedule: fixed
+    schedule: timeWarningShown
+      ? timeWarning.text
+      : fixed
       ? c.schedule.length === 0
         ? state.weeklyHours !== "" || dailyTimes != null || (daily && c.daily_work_hours != null)
           ? null
@@ -317,7 +321,7 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
       <p className="text-body-sm text-zinc-600">요일 없이 근무 시각만 적혀 있다면</p>
       <div
         className={`mt-1 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-1 gap-y-2 squircle-xl p-2 ${
-          isLow("daily_schedule") ? "bg-amber-50 ring-1 ring-amber-300" : "bg-zinc-50"
+          isLow("daily_schedule") || timeWarningShown ? "bg-amber-50 ring-1 ring-amber-300" : "bg-zinc-50"
         }`}
       >
         <input
