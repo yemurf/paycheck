@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-// 카카오 로그인 영역. 로그인은 선택 기능이라, 이 영역이 없어도 점검 흐름은 그대로 돌아간다.
-// 서버: GET /api/auth/me(로그인 여부), GET /api/auth/kakao/login?next=(카카오로 이동), POST /api/auth/logout
+// 로그인 영역(카카오, 구글). 로그인은 선택 기능이라, 이 영역이 없어도 점검 흐름은 그대로 돌아간다.
+// 서버: GET /api/auth/me(로그인 여부), GET /api/auth/kakao/login?next=(카카오로 이동),
+// GET /api/auth/google/login?next=(구글로 이동), POST /api/auth/logout
 
 export type User = { id: string; name: string | null };
 export type AuthState = { status: "loading" } | { status: "ready"; user: User | null };
@@ -60,6 +61,58 @@ function KakaoSymbol() {
   );
 }
 
+// 구글 로그인 브랜드 가이드(Sign in with Google, 밝은 테마): 배경 #FFFFFF, 테두리 #747775 1px, 글자 #1F1F1F,
+// 4색 G 로고는 모양·색을 바꾸지 않는다, 로고와 글자 사이 10px. 문구는 가이드의 한국어 "Google 계정으로 로그인".
+// 높이·모서리·글자 크기는 바로 옆 카카오 버튼에 맞춘다(44px, 12px, 15px).
+export function GoogleLoginButton({ next, onBeforeLeave }: { next: string; onBeforeLeave?: () => void }) {
+  return (
+    <a
+      href={`/api/auth/google/login?next=${encodeURIComponent(next)}`}
+      onClick={onBeforeLeave}
+      className="inline-flex h-11 shrink-0 items-center justify-center gap-2.5 rounded-[12px] border border-[#747775] bg-white px-4 font-[Roboto,system-ui,-apple-system,BlinkMacSystemFont,sans-serif] text-[15px] leading-none font-medium text-[#1F1F1F] transition active:bg-[#F2F2F2]"
+    >
+      <GoogleLogo />
+      Google 계정으로 로그인
+    </a>
+  );
+}
+
+// 구글 4색 G 로고 (Google Identity 버튼 리소스의 모양 그대로)
+function GoogleLogo() {
+  return (
+    <svg aria-hidden viewBox="0 0 48 48" className="size-[18px] shrink-0">
+      <path
+        fill="#EA4335"
+        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+      />
+      <path
+        fill="#4285F4"
+        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+      />
+      <path
+        fill="#34A853"
+        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+      />
+    </svg>
+  );
+}
+
+// 로그인 버튼 두 개(카카오, 구글)를 위아래로 같은 폭으로 둔다. 로그인이 필요한 카드·화면에서는 이것을 쓴다.
+// 나란히 두면 휴대폰 폭에서 줄이 바뀌어 버튼 폭이 들쭉날쭉해진다. 카카오를 위에 둔다(지금까지 쓰던 사람이 많다).
+// onBeforeLeave: 로그인하러 떠나기 직전에 할 일 (예: 저장할 결과를 잠시 맡겨 두기)
+export function LoginButtons({ next, onBeforeLeave }: { next: string; onBeforeLeave?: () => void }) {
+  return (
+    <div className="grid gap-2 [&>a]:w-full">
+      <KakaoLoginButton next={next} onBeforeLeave={onBeforeLeave} />
+      <GoogleLoginButton next={next} onBeforeLeave={onBeforeLeave} />
+    </div>
+  );
+}
+
 // 로그아웃은 GET이 막혀 있어서 form POST로 보낸다. 서버가 쿠키를 지우고 첫 화면(/)으로 보낸다.
 function LogoutButton() {
   return (
@@ -74,22 +127,22 @@ function LogoutButton() {
   );
 }
 
-// 랜딩 헤더에서만 쓰는 로그인 버튼 (DESIGN.md 7장의 예외). 카카오 공식 노란 버튼 대신 연파랑 "로그인"으로 둔다.
-// 누르면 노란 버튼과 똑같이 카카오 로그인으로 간다. 로그인 뒤 이 자리에 오는 "내 계약서" 버튼과 같은 모양(44px, 12px 모서리)이다.
-function LandingLoginButton({ next }: { next: string }) {
+// 랜딩 헤더에서만 쓰는 로그인 버튼 (DESIGN.md 7장의 예외). 카카오·구글 공식 버튼 대신 연파랑 "로그인"으로 둔다.
+// 누르면 카카오·구글 중 고르는 로그인 화면(/login)으로 간다. 로그인 뒤 이 자리에 오는 "내 계약서" 버튼과
+// 같은 모양(44px, 12px 모서리)이다. 로그인을 마치면 랜딩으로 돌아온다(app/login/page.tsx).
+function LandingLoginButton() {
   return (
-    <a
-      href={`/api/auth/kakao/login?next=${encodeURIComponent(next)}`}
-      aria-label="카카오로 로그인"
+    <Link
+      href="/login"
       data-press
       className="inline-flex min-h-11 shrink-0 items-center rounded-xl bg-blue-50 [--press-color:rgb(36_87_197/0.16)] px-4 text-body-sm font-semibold text-blue-700 transition hover:bg-blue-100 active:bg-blue-100 motion-safe:active:scale-[0.98]"
     >
       로그인
-    </a>
+    </Link>
   );
 }
 
-// header: 랜딩 헤더 오른쪽(카카오 공식 버튼). inline: /my 아래쪽(눈에 덜 띄게, 가운데 정렬)
+// header: 헤더 오른쪽. inline: /my 아래쪽(눈에 덜 띄게, 가운데 정렬). 로그인 전에는 둘 다 LoginButtons(카카오, 구글)
 // landing: 랜딩 헤더 오른쪽. 로그인 전에는 연파랑 "로그인"(LandingLoginButton), 로그인 뒤에는 header와 같다.
 // showMyLink: 로그인 후 '내 계약서'(/my) 링크. /my 화면 안에서는 끈다.
 export function AuthArea({
@@ -117,9 +170,14 @@ export function AuthArea({
     return (
       <div aria-hidden className="invisible">
         {hint}
-        <div className={`flex h-11 ${align}`}>
-          <span className={variant === "landing" ? "w-[72px]" : "w-[140px]"} />
-        </div>
+        {variant === "landing" ? (
+          <div className={`flex h-11 ${align}`}>
+            <span className="w-[72px]" />
+          </div>
+        ) : (
+          // LoginButtons 높이: 버튼 44px 두 개 + 사이 8px
+          <div className="h-24" />
+        )}
       </div>
     );
   }
@@ -128,9 +186,13 @@ export function AuthArea({
     return (
       <div>
         {hint}
-        <div className={`flex h-11 ${align}`}>
-          {variant === "landing" ? <LandingLoginButton next={next} /> : <KakaoLoginButton next={next} />}
-        </div>
+        {variant === "landing" ? (
+          <div className={`flex h-11 ${align}`}>
+            <LandingLoginButton />
+          </div>
+        ) : (
+          <LoginButtons next={next} />
+        )}
       </div>
     );
   }
@@ -167,15 +229,18 @@ export function AuthArea({
 }
 
 const LOGIN_MESSAGE: Record<string, string> = {
-  failed: "카카오 로그인을 하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  failed: "로그인을 하지 못했어요. 잠시 후 다시 시도해 주세요.",
   cancelled: "로그인을 취소했어요.",
-  // 탈퇴한 뒤 첫 화면으로 올 때 (MyContracts). still-linked: 결과는 지웠지만 카카오 연결은 끊지 못했을 때
+  // 탈퇴한 뒤 첫 화면으로 올 때 (MyContracts). still-linked: 결과는 지웠지만 카카오 연결은 끊지 못했을 때.
+  // google: 구글은 우리가 연결을 끊을 수 없어서(app/api/auth/withdraw) 직접 끊는 곳을 알린다
   withdrawn: "탈퇴했어요. 저장한 결과를 모두 지웠어요.",
   "withdrawn-still-linked":
     "탈퇴했어요. 저장한 결과를 모두 지웠어요. 카카오 연결은 끊지 못했어요. 카카오톡 설정 → 카카오계정 → 연결된 서비스 관리에서 끊어 주세요.",
+  "withdrawn-google":
+    "탈퇴했어요. 저장한 결과를 모두 지웠어요. 구글 계정과의 연결은 Google 계정 → 보안 → 서드 파티 앱 및 서비스에서 끊을 수 있어요.",
 };
 
-// 카카오에서 돌아올 때 붙는 ?login=failed|cancelled 안내, 탈퇴 뒤의 ?login=withdrawn 안내. 4초 동안 보여주고 사라지며
+// 카카오·구글에서 돌아올 때 붙는 ?login=failed|cancelled 안내, 탈퇴 뒤의 ?login=withdrawn 안내. 4초 동안 보여주고 사라지며
 // (읽을 것이 많은 긴 안내는 10초), 새로고침해도 다시 뜨지 않게 주소에서 login만 지운다(다른 파라미터와 #은 그대로).
 // onFailed: 로그인이 실패·취소됐을 때 할 일 (예: 맡겨 둔 저장 내용 지우기). 주소를 지우기 전에 부른다.
 export function LoginNotice({ onFailed }: { onFailed?: () => void } = {}) {

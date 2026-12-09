@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { StatsResponse } from "@/app/api/admin/stats/route";
 import { KRW_PER_USD, PRICE_CHECKED_ON } from "@/lib/ai-cost";
 import type { AiKind, DataEnv, Period } from "@/lib/dashboard";
-import { KakaoLoginButton, LoginNotice } from "./AuthArea";
+import { LoginButtons, LoginNotice } from "./AuthArea";
 import { STATUS_STYLE } from "./ResultScreen";
 import { ErrorBox } from "./ui";
 
@@ -158,7 +158,7 @@ export function AdminDashboard() {
     return (
       <Gate title="운영자만 볼 수 있어요" text="운영자 계정으로 로그인해 주세요.">
         <LoginNotice />
-        <KakaoLoginButton next="/admin" />
+        <LoginButtons next="/admin" />
       </Gate>
     );
   }

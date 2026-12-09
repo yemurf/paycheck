@@ -3,7 +3,7 @@
 import { BookmarkPlus, Check } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { KakaoLoginButton, useAuth } from "./AuthArea";
+import { LoginButtons, useAuth } from "./AuthArea";
 import { keepPendingSave, saveResult, type SaveInput } from "./saved-results-api";
 import { PrimaryButton } from "./ui";
 
@@ -14,7 +14,7 @@ type SaveState =
   | { status: "error"; message: string; preparing: boolean };
 
 // 결과 화면 아래쪽의 저장 카드. 로그인은 선택이라 저장하지 않아도 점검은 끝난 상태다.
-// 로그인 전이면 카카오에 다녀오는 동안 결과가 사라지므로, 저장할 값을 맡겨 두고 /my에서 저장한다.
+// 로그인 전이면 카카오·구글에 다녀오는 동안 결과가 사라지므로, 저장할 값을 맡겨 두고 /my에서 저장한다.
 export function SaveCard({ input }: { input: SaveInput }) {
   const auth = useAuth();
   const [state, setState] = useState<SaveState>({ status: "idle" });
@@ -59,7 +59,7 @@ export function SaveCard({ input }: { input: SaveInput }) {
           // 로그인 여부를 불러오는 동안 버튼 자리만 잡아 둔다
           <div aria-hidden className="h-11" />
         ) : !loggedIn ? (
-          <KakaoLoginButton next="/my" onBeforeLeave={() => keepPendingSave(input)} />
+          <LoginButtons next="/my" onBeforeLeave={() => keepPendingSave(input)} />
         ) : state.status === "saved" ? (
           <div className="flex min-h-11 items-center justify-between gap-2">
             <p role="status" className="flex items-center gap-2 text-body font-semibold text-zinc-900">

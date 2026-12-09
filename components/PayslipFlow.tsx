@@ -9,7 +9,7 @@ import type { PayslipExtraction } from "@/lib/payslip-schema";
 import { formatWon } from "@/rules/helpers";
 import type { PayslipCheckResult } from "@/rules/payslip";
 import { PAYSLIP_RULES_VERSION } from "@/rules/payslip/standards";
-import { KakaoLoginButton, useAuth } from "./AuthArea";
+import { LoginButtons, useAuth } from "./AuthArea";
 import { PayslipConfirm } from "./PayslipConfirm";
 import { clearPayslipProgress, loadPayslipProgress, savePayslipProgress } from "./payslip-progress";
 import { PayslipResult } from "./PayslipResult";
@@ -82,7 +82,7 @@ export function PayslipFlow({ contractId }: { contractId: string }) {
         <section className="squircle-3xl bg-zinc-50 p-4 ring-1 ring-zinc-200">
           <p className="text-body text-zinc-700">로그인하면 저장한 계약서를 기준으로 급여명세서를 대조할 수 있어요.</p>
           <div className="mt-4">
-            <KakaoLoginButton next="/my" />
+            <LoginButtons next="/my" />
           </div>
         </section>
       </>

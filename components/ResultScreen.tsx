@@ -174,7 +174,7 @@ function OwnContractCard({ onStart }: { onStart: () => void }) {
       </ul>
       {/* 로그인은 저장할 때만 필요하다는 것. 이미 로그인했으면 할 말이 없다. 연한 파랑 위에서는 zinc-500이 4.3:1이라 zinc-600을 쓴다 */}
       {!loggedIn && (
-        <p className="mt-3 text-body-sm text-zinc-600">점검은 로그인 없이 되고, 저장할 때만 카카오로 로그인해요.</p>
+        <p className="mt-3 text-body-sm text-zinc-600">점검은 로그인 없이 되고, 저장할 때만 카카오나 구글로 로그인해요.</p>
       )}
       <div className="mt-4">
         {/* 화살표 대신 문서 돋보기 아이콘을 글자 앞에 둔다(/my의 급여명세서 확인 버튼과 같은 아이콘). 마우스를 올리면 떠오른다(lift).

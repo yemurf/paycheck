@@ -3,7 +3,7 @@
 import { Check, FileSearch } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { AuthArea, KakaoLoginButton, LoginNotice, useAuth } from "./AuthArea";
+import { AuthArea, LoginButtons, LoginNotice, useAuth } from "./AuthArea";
 import { matchTerms } from "./match-terms";
 import {
   clearPendingSave,
@@ -102,7 +102,7 @@ export function MyContracts() {
               로그인하면 저장한 계약서를 볼 수 있어요. 급여명세서를 받을 때마다 저장한 계약서 기준으로 점검할 수 있어요.
             </p>
             <div className="mt-4">
-              <KakaoLoginButton next="/my" />
+              <LoginButtons next="/my" />
             </div>
           </section>
         ) : (
@@ -160,7 +160,10 @@ export function MyContracts() {
       {auth.status === "ready" && auth.user && (
         <div className="mt-8 border-t border-zinc-100 pt-4 pb-4">
           <AuthArea next="/my" variant="inline" showMyLink={false} />
-          <Withdraw savedCount={list.status === "ok" ? list.items.length : null} />
+          <Withdraw
+            savedCount={list.status === "ok" ? list.items.length : null}
+            google={auth.user.id.startsWith("google:")}
+          />
         </div>
       )}
     </div>
@@ -169,8 +172,10 @@ export function MyContracts() {
 
 // 회원 탈퇴. 실수로 누르지 않게 로그아웃 아래에 회색 글씨로 두고, 누르면 확인 상자를 연다('지우기'와 같은 모양).
 // 탈퇴하면 서버가 저장한 결과를 모두 지우고 카카오 연결을 끊고 로그아웃시킨다. 그 뒤 첫 화면에서 안내를 띄운다.
+// 구글로 로그인한 사람은 연결을 끊지 못해서, 첫 화면 안내에서 구글 계정 설정에서 끊는 곳을 알린다.
 // savedCount: 지워질 결과 개수. 목록을 못 불러왔으면 null이라 개수 없이 안내한다.
-function Withdraw({ savedCount }: { savedCount: number | null }) {
+// google: 구글로 로그인했으면 "카카오 연결도 끊어요"를 말하지 않는다.
+function Withdraw({ savedCount, google }: { savedCount: number | null; google: boolean }) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -187,7 +192,13 @@ function Withdraw({ savedCount }: { savedCount: number | null }) {
     clearPendingSave(); // 이 탭에 맡겨 둔 저장 대기 내용도 남기지 않는다
     // 페이지를 통째로 새로 연다(로그아웃과 같은 방식). cacheComponents가 켜져 있어 router로 이동하면
     // 전에 본 화면이 '로그인됨' 상태 그대로 되살아날 수 있다. replace라 뒤로 가기로 /my에 돌아오지 않는다.
-    window.location.replace(`/?login=${res.data.unlinked ? "withdrawn" : "withdrawn-still-linked"}`);
+    const notice =
+      res.data.provider === "google"
+        ? "withdrawn-google"
+        : res.data.unlinked
+          ? "withdrawn"
+          : "withdrawn-still-linked";
+    window.location.replace(`/?login=${notice}`);
   }
 
   // 목록은 최근 50개까지만 불러온다(lib/saved-results.ts의 listResults). 50개면 더 있을 수 있어서 개수를 말하지 않는다.
@@ -199,8 +210,8 @@ function Withdraw({ savedCount }: { savedCount: number | null }) {
       {confirming ? (
         <div className="rounded-xl bg-zinc-50 p-3 text-left">
           <p className="text-body-sm text-zinc-700">
-            탈퇴하면 {what} 모두 지워지고 되돌릴 수 없어요. 카카오 연결도 끊어요. 로그인하지 않아도 점검은 계속 쓸 수
-            있어요.
+            탈퇴하면 {what} 모두 지워지고 되돌릴 수 없어요. {google ? "" : "카카오 연결도 끊어요. "}로그인하지 않아도
+            점검은 계속 쓸 수 있어요.
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button
