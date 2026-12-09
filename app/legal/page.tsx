@@ -228,7 +228,7 @@ export default function LegalPage() {
       <section className="mt-8">
         <h2 className="text-title3 text-zinc-900">연도별 최저임금 (시간급)</h2>
         <p className="mt-1 text-body-sm">
-          최저임금액은 법 조문이 아니라 고용노동부 장관이 해마다 고시해요. 최저임금·수습 감액 점검은 아래 금액을 써요.{" "}
+          최저임금액은 법 조문이 아니라 고용노동부 장관이 해마다 고시해요. 최저임금·수습 기간 급여 점검은 아래 금액을 써요.{" "}
           <a href="https://www.minimumwage.go.kr" className="text-blue-700 underline underline-offset-2">
             최저임금위원회
           </a>

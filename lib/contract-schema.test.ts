@@ -71,7 +71,7 @@ describe("점검·저장에 받는 계약 내용 검증", () => {
   it("범위를 벗어난 숫자는 받지 않는다", () => {
     expect(messageOf({ wage: { type: "hourly", amount: -1, weekly_holiday_pay: null } })).toContain("급여");
     expect(check({ wage: { type: "hourly", amount: 10_000_000_000, weekly_holiday_pay: null } }).success).toBe(false);
-    // 90%를 0.9가 아니라 90으로 보내면 "감액 없음"으로 읽히니 막는다
+    // 90%를 0.9가 아니라 90으로 보내면 "급여 그대로"으로 읽히니 막는다
     expect(messageOf({ probation: { exists: true, months: 3, wage_rate: 90 } })).toContain("수습");
     expect(check({ probation: { exists: true, months: 3, wage_rate: -0.1 } }).success).toBe(false);
     expect(check({ probation: { exists: true, months: -1, wage_rate: 0.9 } }).success).toBe(false);

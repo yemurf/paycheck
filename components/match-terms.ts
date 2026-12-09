@@ -17,7 +17,7 @@ const HOLIDAY_PAY = { separate: "따로 지급", included: "시급에 포함", n
 
 function probationText(p: SavedSummary["probation"]): string {
   const months = p.months != null ? `${p.months}개월` : null;
-  const rate = p.wage_rate == null ? "급여 비율 모름" : p.wage_rate >= 1 ? "감액 없음" : `급여 ${formatPercent(p.wage_rate)}`;
+  const rate = p.wage_rate == null ? "급여 비율 모름" : p.wage_rate >= 1 ? "급여 그대로" : `급여 ${formatPercent(p.wage_rate)}`;
   return months ? `${months} · ${rate}` : rate;
 }
 

@@ -222,7 +222,7 @@ describe("R1 최저임금", () => {
   });
 });
 
-describe("R2 수습 감액", () => {
+describe("R2 수습 기간 급여", () => {
   const oneYear = period("2026-11-01", "2027-10-31");
 
   it("수습 없음 → 문제 없음", () => {
@@ -1040,7 +1040,7 @@ describe("R1 최저임금: 일급", () => {
   });
 });
 
-describe("R2 수습 감액: 월급·일급", () => {
+describe("R2 수습 기간 급여: 월급·일급", () => {
   const r2 = (overrides: Partial<ContractExtraction>) =>
     checkProbation(contract({ ...YEAR_2026, schedule: FULL_TIME, ...probation(3, 0.9), ...overrides }), TODAY, 40 * 60);
 
@@ -1096,7 +1096,7 @@ describe("R2 수습 감액: 월급·일급", () => {
   });
 });
 
-describe("R2 수습 감액: 월급의 한 달 기준 시간 소수점", () => {
+describe("R2 수습 기간 급여: 월급의 한 달 기준 시간 소수점", () => {
   const r2 = (amount: number) =>
     checkProbation(contract({ ...YEAR_2026, schedule: FULL_TIME, ...probation(3, 0.9), ...monthly(amount) }), TODAY, 40 * 60);
 

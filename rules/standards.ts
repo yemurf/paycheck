@@ -27,7 +27,7 @@ export function minWageFor(year: number): number {
   return MIN_WAGE_BY_YEAR[year];
 }
 
-// R2 수습 감액
+// R2 수습 기간 급여
 export const PROBATION_MIN_PERCENT = 90;
 export const PROBATION_MAX_MONTHS = 3;
 

@@ -69,9 +69,9 @@ export function checkPayslipWage({ contract, payslip }: PayslipCheckInput): Pays
         ...base,
         status: "check",
         premise,
-        summary: `명세서 시급 ${shown}이 ${year}년 최저시급 ${formatWon(min)}보다 낮아요. 수습 감액인지 확인이 필요해요.`,
+        summary: `명세서 시급 ${shown}이 ${year}년 최저시급 ${formatWon(min)}보다 낮아요. 수습 기간이라 줄인 시급인지 확인이 필요해요.`,
         detail: withPremise(
-          `계약서에 수습이 있어서 감액된 시급일 수 있어요. 다만 수습 감액은 1년 이상 계약일 때 처음 3개월 동안만, 최저시급의 ${PROBATION_MIN_PERCENT}%까지 가능해요. 계약서 점검 결과의 수습 항목과 같이 확인해 보세요.`,
+          `계약서에 수습이 있어서 줄인 시급일 수 있어요. 다만 수습 기간에 급여를 줄이는 건 1년 이상 계약일 때 처음 3개월 동안만, 최저시급의 ${PROBATION_MIN_PERCENT}%까지 가능해요. 계약서 점검 결과의 수습 항목과 같이 확인해 보세요.`,
         ),
       };
     }
@@ -101,8 +101,8 @@ export function checkPayslipWage({ contract, payslip }: PayslipCheckInput): Pays
         ...base,
         status: "check",
         premise,
-        summary: `명세서 시급 ${shown}이 계약서 시급 ${formatWon(contractWage)}보다 낮아요. 수습 감액인지 확인이 필요해요.`,
-        detail: withPremise("계약서에 수습 감액이 적혀 있어서 그 시급이 적용된 것으로 보여요. 수습 기간이 끝났는데도 계속 낮은 시급이라면 사장님께 확인해 보세요."),
+        summary: `명세서 시급 ${shown}이 계약서 시급 ${formatWon(contractWage)}보다 낮아요. 수습 기간이라 줄인 시급인지 확인이 필요해요.`,
+        detail: withPremise("계약서에 수습 기간에 급여를 줄인다고 적혀 있어서 그 시급이 적용된 것으로 보여요. 수습 기간이 끝났는데도 계속 낮은 시급이라면 사장님께 확인해 보세요."),
       };
     }
     const shortfall = monthShortfall(contractWage);

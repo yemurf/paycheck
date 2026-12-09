@@ -22,13 +22,13 @@ describe("내 계약서 카드의 급여명세서 대조 기준", () => {
     expect(terms.notes).toEqual([]);
   });
 
-  it("수습 감액이 있으면 수습 줄을 더한다", () => {
+  it("수습 중 급여를 줄이면 수습 줄을 더한다", () => {
     const terms = hourly({ probation: { exists: true, months: 3, wage_rate: 0.9 } });
     expect(terms.rows.at(-1)).toEqual({ label: "수습", value: "3개월 · 급여 90%" });
   });
 
-  it("수습은 있지만 급여를 줄이지 않으면 감액 없음, 비율을 모르면 모른다고 말한다", () => {
-    expect(hourly({ probation: { exists: true, months: 1, wage_rate: 1 } }).rows.at(-1)?.value).toBe("1개월 · 감액 없음");
+  it("수습은 있지만 급여를 줄이지 않으면 급여 그대로, 비율을 모르면 모른다고 말한다", () => {
+    expect(hourly({ probation: { exists: true, months: 1, wage_rate: 1 } }).rows.at(-1)?.value).toBe("1개월 · 급여 그대로");
     expect(hourly({ probation: { exists: true, months: null, wage_rate: null } }).rows.at(-1)?.value).toBe("급여 비율 모름");
   });
 
