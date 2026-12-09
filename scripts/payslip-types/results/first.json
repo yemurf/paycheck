@@ -1,0 +1,820 @@
+{
+  "model": "anthropic/claude-haiku-5.5",
+  "ranAt": "2026-12-09T03:46:40.025Z",
+  "usage": {
+    "inputTokens": 51174,
+    "outputTokens": 4353
+  },
+  "rows": [
+    {
+      "id": "p1-monthly-plain",
+      "title": "월급: 기본급만 있는 명세서. 근무시간 칸의 209시간은 월급 계산 기준 시간이다",
+      "pass": true,
+      "checks": [
+        {
+          "name": "일한 달 2026-6",
+          "pass": true,
+          "got": "2026-6"
+        },
+        {
+          "name": "기본급 2,200,000",
+          "pass": true,
+          "got": "2200000"
+        },
+        {
+          "name": "시급을 만들어 내지 않음",
+          "pass": true,
+          "got": "null"
+        },
+        {
+          "name": "일급을 만들어 내지 않음",
+          "pass": true,
+          "got": "null"
+        },
+        {
+          "name": "근무시간 209",
+          "pass": true,
+          "got": "209"
+        },
+        {
+          "name": "실지급액",
+          "pass": true,
+          "got": "1966870"
+        },
+        {
+          "name": "P1 판정 ok",
+          "pass": true,
+          "got": "ok"
+        },
+        {
+          "name": "P3 판정 ok",
+          "pass": true,
+          "got": "ok"
+        },
+        {
+          "name": "P4 판정 ok",
+          "pass": true,
+          "got": "ok"
+        },
+        {
+          "name": "P5 판정 ok",
+          "pass": true,
+          "got": "ok"
+        },
+        {
+          "name": "P7 판정 ok",
+          "pass": true,
+          "got": "ok"
+        },
+        {
+          "name": "덜 받은 금액 0",
+          "pass": true,
+          "got": "0"
+        }
+      ],
+      "output": {
+        "is_payslip": true,
+        "work_month": {
+          "year": 2026,
+          "month": 6
+        },
+        "pay_date": "2026-07-10",
+        "hourly_wage": null,
+        "daily_wage": null,
+        "work_hours": 209,
+        "work_days": null,
+        "earnings": [
+          {
+            "name": "기본급",
+            "kind": "base",
+            "amount": 2200000,
+            "hours": null
+          }
+        ],
+        "deductions": [
+          {
+            "name": "국민연금",
+            "kind": "national_pension",
+            "amount": 99000
+          },
+          {
+            "name": "건강보험",
+            "kind": "health_insurance",
+            "amount": 77990
+          },
+          {
+            "name": "장기요양보험",
+            "kind": "long_term_care",
+            "amount": 10090
+          },
+          {
+            "name": "고용보험",
+            "kind": "employment_insurance",
+            "amount": 19800
+          },
+          {
+            "name": "소득세",
+            "kind": "income_tax",
+            "amount": 23870
+          },
+          {
+            "name": "지방소득세",
+            "kind": "local_income_tax",
+            "amount": 2380
+          }
+        ],
+        "gross_total": 2200000,
+        "deduction_total": 233130,
+        "net_pay": 1966870,
+        "tax_notes": [],
+        "low_confidence_fields": []
+      },
+      "verdicts": [
+        {
+          "id": "P1",
+          "status": "ok",
+          "summary": "받은 월급은 계약서 월급과 2026년 최저임금 기준 이상이에요."
+        },
+        {
+          "id": "P3",
+          "status": "ok",
+          "summary": "주 40시간 일해서 주휴수당 대상이고, 월급에 들어 있다고 보고 계산했어요."
+        },
+        {
+          "id": "P4",
+          "status": "ok",
+          "summary": "명세서의 근무시간 209시간은 월급을 계산하는 한 달 기준 시간과 같아요."
+        },
+        {
+          "id": "P5",
+          "status": "ok",
+          "summary": "세금 떼기 전 월급에서 뗀 돈을 뺀 계산이 맞아요."
+        },
+        {
+          "id": "P6",
+          "status": "ok",
+          "summary": "4대보험료와 세금을 떼고 있어요."
+        },
+        {
+          "id": "P7",
+          "status": "ok",
+          "summary": "명세서에 꼭 들어가야 하는 항목이 모두 있어요."
+        }
+      ]
+    },
+    {
+      "id": "p2-monthly-meal",
+      "title": "월급: 기본급 2,000,000원 + 식대 200,000원. 식대를 더해야 계약서 월급과 최저임금 기준이 된다",
+      "pass": true,
+      "checks": [
+        {
+          "name": "기본급 2,000,000",
+          "pass": true,
+          "got": "2000000"
+        },
+        {
+          "name": "식대는 수당",
+          "pass": true,
+          "got": "200000"
+        },
+        {
+          "name": "시급을 만들어 내지 않음",
+          "pass": true,
+          "got": "null"
+        },
+        {
+          "name": "근무시간 없음",
+          "pass": true,
+          "got": "null"
+        },
+        {
+          "name": "지급 합계",
+          "pass": true,
+          "got": "2200000"
+        },
+        {
+          "name": "P1 판정 ok",
+          "pass": true,
+          "got": "ok"
+        },
+        {
+          "name": "P3 판정 ok",
+          "pass": true,
+          "got": "ok"
+        },
+        {
+          "name": "근무시간 항목 없음",
+          "pass": true,
+          "got": "false"
+        },
+        {
+          "name": "P7 판정 ok",
+          "pass": true,
+          "got": "ok"
+        },
+        {
+          "name": "덜 받은 금액 0",
+          "pass": true,
+          "got": "0"
+        }
+      ],
+      "output": {
+        "is_payslip": true,
+        "work_month": {
+          "year": 2026,
+          "month": 6
+        },
+        "pay_date": "2026-07-10",
+        "hourly_wage": null,
+        "daily_wage": null,
+        "work_hours": null,
+        "work_days": null,
+        "earnings": [
+          {
+            "name": "기본급",
+            "kind": "base",
+            "amount": 2000000,
+            "hours": null
+          },
+          {
+            "name": "식대",
+            "kind": "allowance",
+            "amount": 200000,
+            "hours": null
+          }
+        ],
+        "deductions": [
+          {
+            "name": "국민연금",
+            "kind": "national_pension",
+            "amount": 99000
+          },
+          {
+            "name": "건강보험",
+            "kind": "health_insurance",
+            "amount": 77990
+          },
+          {
+            "name": "장기요양보험",
+            "kind": "long_term_care",
+            "amount": 10090
+          },
+          {
+            "name": "고용보험",
+            "kind": "employment_insurance",
+            "amount": 19800
+          },
+          {
+            "name": "소득세",
+            "kind": "income_tax",
+            "amount": 23870
+          },
+          {
+            "name": "지방소득세",
+            "kind": "local_income_tax",
+            "amount": 2380
+          }
+        ],
+        "gross_total": 2200000,
+        "deduction_total": 233130,
+        "net_pay": 1966870,
+        "tax_notes": [],
+        "low_confidence_fields": []
+      },
+      "verdicts": [
+        {
+          "id": "P1",
+          "status": "ok",
+          "summary": "받은 월급은 계약서 월급과 2026년 최저임금 기준 이상이에요."
+        },
+        {
+          "id": "P3",
+          "status": "ok",
+          "summary": "주 40시간 일해서 주휴수당 대상이고, 월급에 들어 있다고 보고 계산했어요."
+        },
+        {
+          "id": "P5",
+          "status": "ok",
+          "summary": "세금 떼기 전 월급에서 뗀 돈을 뺀 계산이 맞아요."
+        },
+        {
+          "id": "P6",
+          "status": "ok",
+          "summary": "4대보험료와 세금을 떼고 있어요."
+        },
+        {
+          "id": "P7",
+          "status": "ok",
+          "summary": "명세서에 꼭 들어가야 하는 항목이 모두 있어요."
+        }
+      ]
+    },
+    {
+      "id": "p3-monthly-low",
+      "title": "월급: 계약서 월급보다 200,000원 적은 기본급 + 연장근로수당. 연장수당으로 메워지지 않는다",
+      "pass": true,
+      "checks": [
+        {
+          "name": "기본급 2,000,000",
+          "pass": true,
+          "got": "2000000"
+        },
+        {
+          "name": "연장근로수당은 연장수당",
+          "pass": true,
+          "got": "123840"
+        },
+        {
+          "name": "연장 8시간을 총 근무시간으로 적지 않음",
+          "pass": true,
+          "got": "null"
+        },
+        {
+          "name": "일급을 만들어 내지 않음",
+          "pass": true,
+          "got": "null"
+        },
+        {
+          "name": "P1 판정 problem",
+          "pass": true,
+          "got": "problem"
+        },
+        {
+          "name": "덜 받은 금액 200,000",
+          "pass": true,
+          "got": "200000"
+        }
+      ],
+      "output": {
+        "is_payslip": true,
+        "work_month": {
+          "year": 2026,
+          "month": 6
+        },
+        "pay_date": "2026-07-10",
+        "hourly_wage": null,
+        "daily_wage": null,
+        "work_hours": null,
+        "work_days": null,
+        "earnings": [
+          {
+            "name": "기본급",
+            "kind": "base",
+            "amount": 2000000,
+            "hours": null
+          },
+          {
+            "name": "연장근로수당",
+            "kind": "overtime",
+            "amount": 123840,
+            "hours": null
+          }
+        ],
+        "deductions": [
+          {
+            "name": "국민연금",
+            "kind": "national_pension",
+            "amount": 99000
+          },
+          {
+            "name": "건강보험",
+            "kind": "health_insurance",
+            "amount": 77990
+          },
+          {
+            "name": "장기요양보험",
+            "kind": "long_term_care",
+            "amount": 10090
+          },
+          {
+            "name": "고용보험",
+            "kind": "employment_insurance",
+            "amount": 19800
+          },
+          {
+            "name": "소득세",
+            "kind": "income_tax",
+            "amount": 23870
+          },
+          {
+            "name": "지방소득세",
+            "kind": "local_income_tax",
+            "amount": 2380
+          }
+        ],
+        "gross_total": 2123840,
+        "deduction_total": 233130,
+        "net_pay": 1890710,
+        "tax_notes": [],
+        "low_confidence_fields": []
+      },
+      "verdicts": [
+        {
+          "id": "P1",
+          "status": "problem",
+          "summary": "받은 월급이 계약서 월급보다 200,000원 적어요.",
+          "shortfall": 200000
+        },
+        {
+          "id": "P3",
+          "status": "ok",
+          "summary": "주 40시간 일해서 주휴수당 대상이고, 월급에 들어 있다고 보고 계산했어요."
+        },
+        {
+          "id": "P5",
+          "status": "ok",
+          "summary": "세금 떼기 전 월급에서 뗀 돈을 뺀 계산이 맞아요."
+        },
+        {
+          "id": "P6",
+          "status": "ok",
+          "summary": "4대보험료와 세금을 떼고 있어요."
+        },
+        {
+          "id": "P7",
+          "status": "ok",
+          "summary": "명세서에 꼭 들어가야 하는 항목이 모두 있어요."
+        }
+      ]
+    },
+    {
+      "id": "p4-daily-plain",
+      "title": "일급: 일급 100,000원 × 8일과 4주치 주휴수당이 맞게 들어 있다",
+      "pass": true,
+      "checks": [
+        {
+          "name": "일급 100,000",
+          "pass": true,
+          "got": "100000"
+        },
+        {
+          "name": "근무일수 8",
+          "pass": true,
+          "got": "8"
+        },
+        {
+          "name": "시급은 없거나 12,500",
+          "pass": true,
+          "got": "null"
+        },
+        {
+          "name": "기본급 800,000",
+          "pass": true,
+          "got": "800000"
+        },
+        {
+          "name": "주휴수당 160,000",
+          "pass": true,
+          "got": "160000"
+        },
+        {
+          "name": "P1 판정 ok",
+          "pass": true,
+          "got": "ok"
+        },
+        {
+          "name": "P2 판정 ok",
+          "pass": true,
+          "got": "ok"
+        },
+        {
+          "name": "P3 판정 ok",
+          "pass": true,
+          "got": "ok"
+        },
+        {
+          "name": "P4 판정 ok",
+          "pass": true,
+          "got": "ok"
+        },
+        {
+          "name": "P7 판정 ok",
+          "pass": true,
+          "got": "ok"
+        },
+        {
+          "name": "덜 받은 금액 0",
+          "pass": true,
+          "got": "0"
+        }
+      ],
+      "output": {
+        "is_payslip": true,
+        "work_month": {
+          "year": 2026,
+          "month": 6
+        },
+        "pay_date": "2026-07-05",
+        "hourly_wage": null,
+        "daily_wage": 100000,
+        "work_hours": null,
+        "work_days": 8,
+        "earnings": [
+          {
+            "name": "기본급",
+            "kind": "base",
+            "amount": 800000,
+            "hours": null
+          },
+          {
+            "name": "주휴수당",
+            "kind": "weekly_holiday",
+            "amount": 160000,
+            "hours": null
+          }
+        ],
+        "deductions": [
+          {
+            "name": "고용보험",
+            "kind": "employment_insurance",
+            "amount": 8640
+          }
+        ],
+        "gross_total": 960000,
+        "deduction_total": 8640,
+        "net_pay": 951360,
+        "tax_notes": [],
+        "low_confidence_fields": [
+          "work_month"
+        ]
+      },
+      "verdicts": [
+        {
+          "id": "P1",
+          "status": "ok",
+          "summary": "명세서 일급 100,000원은 계약서 일급과 2026년 최저시급 이상이에요."
+        },
+        {
+          "id": "P2",
+          "status": "ok",
+          "summary": "기본급이 일급 × 근무일수와 맞아요."
+        },
+        {
+          "id": "P3",
+          "status": "ok",
+          "summary": "주휴수당이 4주 기준 이상으로 들어 있어요."
+        },
+        {
+          "id": "P4",
+          "status": "ok",
+          "summary": "명세서 근무일수가 계약서 일정과 비슷해요."
+        },
+        {
+          "id": "P5",
+          "status": "ok",
+          "summary": "세금 떼기 전 월급에서 뗀 돈을 뺀 계산이 맞아요."
+        },
+        {
+          "id": "P6",
+          "status": "ok",
+          "summary": "4대보험료와 세금을 떼고 있어요."
+        },
+        {
+          "id": "P7",
+          "status": "ok",
+          "summary": "명세서에 꼭 들어가야 하는 항목이 모두 있어요."
+        }
+      ]
+    },
+    {
+      "id": "p5-daily-low",
+      "title": "일급: '일당 90,000원'으로 계약서 일급보다 낮고 주휴수당이 없다",
+      "pass": true,
+      "checks": [
+        {
+          "name": "일당을 일급으로 읽음",
+          "pass": true,
+          "got": "90000"
+        },
+        {
+          "name": "출근일수 8",
+          "pass": true,
+          "got": "8"
+        },
+        {
+          "name": "시급을 만들어 내지 않음",
+          "pass": true,
+          "got": "null"
+        },
+        {
+          "name": "일급여는 기본급",
+          "pass": true,
+          "got": "720000"
+        },
+        {
+          "name": "P1 판정 problem",
+          "pass": true,
+          "got": "problem"
+        },
+        {
+          "name": "P2 판정 ok",
+          "pass": true,
+          "got": "ok"
+        },
+        {
+          "name": "P3 판정 problem",
+          "pass": true,
+          "got": "problem"
+        },
+        {
+          "name": "덜 받은 금액 224,000",
+          "pass": true,
+          "got": "224000"
+        }
+      ],
+      "output": {
+        "is_payslip": true,
+        "work_month": {
+          "year": 2026,
+          "month": 6
+        },
+        "pay_date": "2026-07-05",
+        "hourly_wage": null,
+        "daily_wage": 90000,
+        "work_hours": null,
+        "work_days": 8,
+        "earnings": [
+          {
+            "name": "일급여",
+            "kind": "base",
+            "amount": 720000,
+            "hours": null
+          }
+        ],
+        "deductions": [
+          {
+            "name": "고용보험",
+            "kind": "employment_insurance",
+            "amount": 6480
+          }
+        ],
+        "gross_total": 720000,
+        "deduction_total": 6480,
+        "net_pay": 713520,
+        "tax_notes": [],
+        "low_confidence_fields": []
+      },
+      "verdicts": [
+        {
+          "id": "P1",
+          "status": "problem",
+          "summary": "명세서 일급 90,000원이 계약서 일급 100,000원보다 낮아요.",
+          "shortfall": 80000
+        },
+        {
+          "id": "P3",
+          "status": "problem",
+          "summary": "주 16시간 일하는데 명세서에 주휴수당이 없어요.",
+          "shortfall": 144000
+        },
+        {
+          "id": "P2",
+          "status": "ok",
+          "summary": "기본급이 일급 × 근무일수와 맞아요."
+        },
+        {
+          "id": "P4",
+          "status": "ok",
+          "summary": "명세서 근무일수가 계약서 일정과 비슷해요."
+        },
+        {
+          "id": "P5",
+          "status": "ok",
+          "summary": "세금 떼기 전 월급에서 뗀 돈을 뺀 계산이 맞아요."
+        },
+        {
+          "id": "P6",
+          "status": "ok",
+          "summary": "4대보험료와 세금을 떼고 있어요."
+        },
+        {
+          "id": "P7",
+          "status": "ok",
+          "summary": "명세서에 꼭 들어가야 하는 항목이 모두 있어요."
+        }
+      ]
+    },
+    {
+      "id": "p6-daily-labor",
+      "title": "일용직: 근로일수 1, 총 근무시간 0.00으로 적힌 하루치 명세서. 0시간을 일한 시간으로 계산하지 않는다",
+      "pass": true,
+      "checks": [
+        {
+          "name": "근로일수 1",
+          "pass": true,
+          "got": "1"
+        },
+        {
+          "name": "총 근무시간은 0이거나 없음",
+          "pass": true,
+          "got": "0"
+        },
+        {
+          "name": "정상근로는 기본급",
+          "pass": true,
+          "got": "78700"
+        },
+        {
+          "name": "시급을 만들어 내지 않음",
+          "pass": true,
+          "got": "null"
+        },
+        {
+          "name": "실지급액 78,000",
+          "pass": true,
+          "got": "78000"
+        },
+        {
+          "name": "P1 판정 problem",
+          "pass": true,
+          "got": "problem"
+        },
+        {
+          "name": "P3 판정 check",
+          "pass": true,
+          "got": "check"
+        },
+        {
+          "name": "P5 판정 ok",
+          "pass": true,
+          "got": "ok"
+        },
+        {
+          "name": "덜 받은 금액 3,860",
+          "pass": true,
+          "got": "3860"
+        }
+      ],
+      "output": {
+        "is_payslip": true,
+        "work_month": {
+          "year": 2026,
+          "month": 6
+        },
+        "pay_date": "2026-06-06",
+        "hourly_wage": null,
+        "daily_wage": null,
+        "work_hours": 0,
+        "work_days": 1,
+        "earnings": [
+          {
+            "name": "정상근로",
+            "kind": "base",
+            "amount": 78700,
+            "hours": null
+          }
+        ],
+        "deductions": [
+          {
+            "name": "고용보험",
+            "kind": "employment_insurance",
+            "amount": 700
+          }
+        ],
+        "gross_total": 78700,
+        "deduction_total": 700,
+        "net_pay": 78000,
+        "tax_notes": [],
+        "low_confidence_fields": []
+      },
+      "verdicts": [
+        {
+          "id": "P1",
+          "status": "problem",
+          "summary": "명세서 일급 78,700원은 시간당 9,837원으로, 2026년 최저시급 10,320원보다 낮아요.",
+          "shortfall": 3860
+        },
+        {
+          "id": "P2",
+          "status": "check",
+          "summary": "명세서에 일급이 안 보여서 계산을 확인하지 못했어요."
+        },
+        {
+          "id": "P3",
+          "status": "check",
+          "summary": "계약기간이 1일이라, 일주일 이상 계속 일했을 때만 주휴수당이 생겨요."
+        },
+        {
+          "id": "P4",
+          "status": "check",
+          "summary": "계약서에 근무 요일이 정해져 있지 않아 비교하지 못했어요."
+        },
+        {
+          "id": "P7",
+          "status": "check",
+          "summary": "명세서에 계산방법(일급과 근무일수) 항목이 안 보여요."
+        },
+        {
+          "id": "P5",
+          "status": "ok",
+          "summary": "세금 떼기 전 월급에서 뗀 돈을 뺀 계산이 맞아요."
+        },
+        {
+          "id": "P6",
+          "status": "ok",
+          "summary": "4대보험료와 세금을 떼고 있어요."
+        }
+      ]
+    }
+  ]
+}

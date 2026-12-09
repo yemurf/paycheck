@@ -34,6 +34,13 @@ const PAYSLIP_DOC: UploadDoc = {
   maskItems: "주민등록번호와 계좌번호",
 };
 
+// 명세서에서 보여야 하는 값(tips의 둘째 줄). 계약서의 임금 형태에 따라 대조에 쓰는 값이 다르다.
+const MUST_SHOW = {
+  hourly: PAYSLIP_DOC.tips[1][0],
+  daily: "일급, 근무일수, 항목별 금액, 실지급액(통장에 들어온 돈)이 보여야 해요",
+  monthly: "기본급·수당 같은 항목별 금액, 실지급액(통장에 들어온 돈)이 보여야 해요",
+} as const;
+
 type Step = "upload" | "confirm" | "result";
 type Contract = { status: "loading" } | { status: "ok"; item: SavedSummary } | { status: "error"; message: string };
 
@@ -142,6 +149,8 @@ function Steps({ contractId, item }: { contractId: string; item: SavedSummary })
     }
   }, [step, payslip, result, contractId]);
 
+  // 금액을 대조하는 계약(시급·월급·일급)의 형태. 그 밖의 계약과 형태를 모르는 계약은 null
+  const kind = item.wage.type === "hourly" || item.wage.type === "daily" || item.wage.type === "monthly" ? item.wage.type : null;
   const wage =
     item.wage.amount != null ? `${WAGE_TYPE[item.wage.type ?? "other"] ?? "급여"} ${formatWon(item.wage.amount)}` : "금액 모름";
   // 어떤 계약서와 견주는지 화면마다 위에 보여준다
@@ -163,15 +172,15 @@ function Steps({ contractId, item }: { contractId: string; item: SavedSummary })
             go("confirm");
           }}
           onBack={() => router.push("/my")}
-          doc={PAYSLIP_DOC}
+          doc={kind ? { ...PAYSLIP_DOC, tips: PAYSLIP_DOC.tips.map((tip, i) => (i === 1 ? [MUST_SHOW[kind]] : tip)) } : PAYSLIP_DOC}
         />
       )}
       {step === "confirm" && payslip && (
         <PayslipConfirm
           payslip={payslip}
           contractLine={contractLine}
-          // 시급 계약일 때만 계약서의 시급을 넘긴다. 명세서에 시급이 없으면 확인 화면의 시급 칸에 미리 보여 준다
-          contractWage={item.wage.type === "hourly" && item.wage.amount != null && item.wage.amount > 0 ? item.wage.amount : null}
+          // 계약서의 임금 형태에 맞는 칸을 보여 준다. 시급 계약은 명세서에 시급이 없으면 계약서의 시급을 시급 칸에 미리 보여 준다
+          contractPay={kind ? { kind, amount: item.wage.amount != null && item.wage.amount > 0 ? item.wage.amount : null } : null}
           onChange={setPayslip}
           check={(p) => checkPayslip(contractId, p)}
           onChecked={(r) => {

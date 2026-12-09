@@ -3,7 +3,7 @@
 // 맡기는 것은 글자뿐이다: AI가 읽은 명세서 값, 사용자가 고친 값, 대조 결과. 사진은 맡기지 않는다.
 // sessionStorage라서 탭을 닫으면 사라지고, 다른 탭이나 서버로는 가지 않는다.
 // 처리 방식을 바꾸면 개인정보처리방침(app/privacy)도 같이 고친다.
-import { PayslipExtractionSchema, type PayslipExtraction } from "../lib/payslip-schema";
+import { PayslipExtractionSchema, withPayslipDefaults, type PayslipExtraction } from "../lib/payslip-schema";
 import type { PayslipCheckResult } from "../rules/payslip/types";
 
 const KEY = "pc_payslip_progress";
@@ -35,7 +35,7 @@ export function parsePayslipProgress(raw: string | null, contractId: string, rul
   }
   if (!v || typeof v !== "object" || v.format !== FORMAT || v.contractId !== contractId) return null;
   if (v.step !== "confirm" && v.step !== "result") return null;
-  const payslip = PayslipExtractionSchema.safeParse(v.payslip);
+  const payslip = PayslipExtractionSchema.safeParse(withPayslipDefaults(v.payslip));
   if (!payslip.success) return null;
 
   const fresh = v.result?.version === rulesVersion && Array.isArray(v.result?.results);

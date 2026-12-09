@@ -13,6 +13,8 @@
     "injection-test": "tsx --env-file=.env.local scripts/injection/run.ts",
     "wage-type-images": "tsx scripts/wage-types/make-images.ts",
     "wage-type-test": "tsx --env-file=.env.local scripts/wage-types/run.ts",
+    "payslip-type-images": "tsx scripts/payslip-types/make-images.ts",
+    "payslip-type-test": "tsx --env-file=.env.local scripts/payslip-types/run.ts",
     "test": "vitest run"
   },
   "dependencies": {

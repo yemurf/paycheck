@@ -17,12 +17,23 @@ import { ErrorBox, PrimaryButton, ScreenHeader } from "./ui";
 type Props = {
   payslip: PayslipExtraction;
   contractLine: ReactNode; // 어떤 계약서와 견주는지 (PayslipFlow)
-  contractWage: number | null; // 저장한 계약서의 시급. 시급 계약이 아니거나 금액을 모르면 null
+  // 저장한 계약서의 임금 형태와 금액. 형태에 따라 맨 위 카드의 칸이 달라진다(시급: 시급·근무시간, 일급: 일급·근무일수, 월급: 근무시간).
+  // 그 밖의 계약이거나 형태를 모르면 null이고, 시급 계약과 같은 칸을 보여 준다.
+  contractPay: ContractPay | null;
   onChange: (payslip: PayslipExtraction) => void;
   check: (payslip: PayslipExtraction) => Promise<PayslipCheckResult>;
   onChecked: (result: PayslipCheckResult) => void;
   onBack: () => void;
 };
+
+export type ContractPay = { kind: "hourly" | "daily" | "monthly"; amount: number | null };
+
+// 맨 위 카드의 제목과 기본급의 뜻. 기본급은 임금 형태마다 계산이 달라서 뜻도 달리 붙인다 (DESIGN.md 6장).
+const PAY_TEXT = {
+  hourly: { title: "일한 달과 시급", base: "기본급 (시급 × 일한 시간)" },
+  daily: { title: "일한 달과 일급", base: "기본급 (일급 × 일한 날)" },
+  monthly: { title: "일한 달과 근무시간", base: "기본급 (매달 정해진 금액)" },
+} as const;
 
 // 종류의 짧은 이름. 직접 추가한 항목은 명세서에서 읽은 이름이 없어서 이 이름을 쓴다.
 const EARNING_NAME: Record<EarningKind, string> = {
@@ -38,7 +49,7 @@ const EARNING_NAME: Record<EarningKind, string> = {
 
 // 드롭다운에 보이는 글자. 명세서에 적힌 말은 그대로 두고 뜻을 옆에 붙인다 (DESIGN.md 6장).
 const EARNING_LABEL: Record<EarningKind, string> = {
-  base: "기본급 (시급 × 일한 시간)",
+  base: "기본급", // 시급·일급·월급 계약은 PAY_TEXT의 뜻을 붙인다
   weekly_holiday: "주휴수당",
   overtime: "연장수당 (정해진 시간보다 더 일함)",
   night: "야간수당 (밤 10시~새벽 6시)",
@@ -98,9 +109,15 @@ function toNumber(value: string): number | null {
 }
 
 // AI가 읽은 급여명세서 값을 사용자가 확인하고 고친다. 대조는 여기서 확인한 값으로만 한다.
-export function PayslipConfirm({ payslip: p, contractLine, contractWage, onChange, check, onChecked, onBack }: Props) {
+export function PayslipConfirm({ payslip: p, contractLine, contractPay, onChange, check, onChecked, onBack }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const kind = contractPay?.kind ?? "hourly";
+  const contractWage = contractPay?.kind === "hourly" ? contractPay.amount : null;
+  // 일급·월급 계약의 명세서에도 시급(통상시급)이 적혀 있을 수 있다. AI가 읽어 온 값이 있을 때만 시급 칸을 보여 준다.
+  // 읽은 값은 사용자가 모두 확인할 수 있어야 한다. 칸을 비워도 사라지지 않게 처음 값으로만 정한다.
+  const [hadHourlyWage] = useState(p.hourly_wage != null);
+  const showHourlyWage = kind === "hourly" || hadHourlyWage;
   // 명세서에 시급이 없으면 계약서의 시급을 칸에 미리 보여 준다(다시 적지 않게). 보여 주기만 하고 값(p.hourly_wage)은 비워 둔다.
   // 대조 규칙은 명세서에 시급이 없으면 이미 계약서 시급으로 계산한다(rules/payslip/p1-wage.ts). 값까지 채우면
   // "명세서에 시급이 적혀 있다"가 되어, 명세서에 계산방법이 빠진 것을 놓친다(p7-required-items.ts).
@@ -142,7 +159,7 @@ export function PayslipConfirm({ payslip: p, contractLine, contractWage, onChang
       )}
 
       <div className="mt-6 flex-1 space-y-4">
-        <Card title="일한 달과 시급">
+        <Card title={PAY_TEXT[kind].title}>
           <div className="grid grid-cols-2 gap-3">
             <Field label="일한 연도" note={p.work_month.year == null ? MISSING : undefined}>
               <NumberInput
@@ -160,22 +177,48 @@ export function PayslipConfirm({ payslip: p, contractLine, contractWage, onChang
             </Field>
           </div>
           <p className="text-caption text-zinc-500">급여를 받은 달이 아니라 일한 달이에요. 12월에 받은 11월분이면 11을 넣어요.</p>
+          {kind === "daily" && (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="일급 (원)" note={p.daily_wage == null ? OPTIONAL : undefined}>
+                  <NumberInput money placeholder="예: 100,000" value={p.daily_wage} onChange={(daily_wage) => set({ daily_wage })} />
+                </Field>
+                <Field label="근무일수" note={p.work_days == null ? OPTIONAL : undefined}>
+                  <NumberInput decimal placeholder="예: 8" value={p.work_days} onChange={(work_days) => set({ work_days })} />
+                </Field>
+              </div>
+              {/* 계약서의 일급은 칸에 넣지 않고 알려만 준다. 명세서에 일급이 없으면 대조 규칙이 기본급 ÷ 근무일수로 구한다(rules/payslip/p1-daily.ts) */}
+              {p.daily_wage == null && contractPay?.amount != null && (
+                <p className="text-caption text-zinc-500">
+                  <span className="block text-balance">계약서의 일급은 {formatWon(contractPay.amount)}이에요.</span>
+                  <span className="block text-balance">명세서에 일급이 적혀 있을 때만 넣어 주세요.</span>
+                </p>
+              )}
+            </>
+          )}
           <div className="grid grid-cols-2 gap-3">
-            <Field label="시급 (원)" note={p.hourly_wage == null && !wageFromContract ? OPTIONAL : undefined}>
-              <NumberInput
-                money
-                placeholder="예: 10,320"
-                value={wageFromContract ? contractWage : p.hourly_wage}
-                onChange={(hourly_wage) => {
-                  setWageEdited(true);
-                  set({ hourly_wage });
-                }}
-              />
-            </Field>
+            {showHourlyWage && (
+              <Field label="시급 (원)" note={p.hourly_wage == null && !wageFromContract ? OPTIONAL : undefined}>
+                <NumberInput
+                  money
+                  placeholder="예: 10,320"
+                  value={wageFromContract ? contractWage : p.hourly_wage}
+                  onChange={(hourly_wage) => {
+                    setWageEdited(true);
+                    set({ hourly_wage });
+                  }}
+                />
+              </Field>
+            )}
             <Field label="총 근무시간" note={p.work_hours == null ? OPTIONAL : undefined}>
-              <NumberInput decimal placeholder="예: 76" value={p.work_hours} onChange={(work_hours) => set({ work_hours })} />
+              <NumberInput decimal placeholder={kind === "monthly" ? "예: 209" : "예: 76"} value={p.work_hours} onChange={(work_hours) => set({ work_hours })} />
             </Field>
           </div>
+          {kind === "monthly" && (
+            <p className="text-caption text-zinc-500">
+              월급 명세서에는 근무시간이 없어도 괜찮아요. 209시간처럼 월급을 계산하는 기준 시간이 적혀 있으면 그대로 넣어 주세요.
+            </p>
+          )}
           {wageFromContract && (
             <p className="text-caption text-zinc-500">
               <span className="block text-balance">
@@ -214,7 +257,7 @@ export function PayslipConfirm({ payslip: p, contractLine, contractWage, onChang
                   >
                     {EARNING_KINDS.map((k) => (
                       <option key={k} value={k}>
-                        {EARNING_LABEL[k]}
+                        {k === "base" && contractPay ? PAY_TEXT[contractPay.kind].base : EARNING_LABEL[k]}
                       </option>
                     ))}
                   </select>

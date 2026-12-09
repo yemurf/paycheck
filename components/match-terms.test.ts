@@ -41,29 +41,35 @@ describe("내 계약서 카드의 급여명세서 대조 기준", () => {
     expect(hourly({ weeklyMinutes: 15 * 60 + 30 }).rows[1].value).toBe("15시간 30분");
   });
 
-  it("월급·일급 계약은 금액을 대조하지 않는다고 미리 알린다", () => {
+  it("월급·일급 계약도 시급 계약처럼 대조 기준을 보여준다", () => {
     const monthly = matchTerms({
       wage: { type: "monthly", amount: 2_156_880, weekly_holiday_pay: null },
       weeklyMinutes: 40 * 60,
       probation: noProbation,
     });
-    expect(monthly.title).toBe("계약 내용");
-    expect(monthly.rows).toEqual([{ label: "월급", value: "2,156,880원" }]);
-    expect(monthly.notes).toEqual([
-      "월급 계약이라서 합계, 공제, 필수 기재사항만 확인해요.",
-      "계약한 금액대로 받았는지는 시급 계약만 확인할 수 있어요.",
+    expect(monthly.title).toBe("이 조건대로 받았는지 확인해요");
+    expect(monthly.rows).toEqual([
+      { label: "월급", value: "2,156,880원" },
+      { label: "주 근로시간", value: "40시간" },
+      // 월급은 계약서에 따로 적지 않아도 주휴수당이 들어 있는 금액으로 보고 대조한다
+      { label: "주휴수당", value: "월급에 포함으로 계산" },
     ]);
+    expect(monthly.notes).toEqual([]);
 
     const daily = matchTerms({
-      wage: { type: "daily", amount: 90_000, weekly_holiday_pay: null },
+      wage: { type: "daily", amount: 90_000, weekly_holiday_pay: "included" },
       weeklyMinutes: null,
       probation: noProbation,
     });
-    expect(daily.rows).toEqual([{ label: "일급", value: "90,000원" }]);
-    expect(daily.notes[0]).toContain("일급 계약이라서");
+    expect(daily.rows).toEqual([
+      { label: "일급", value: "90,000원" },
+      { label: "주 근로시간", value: "모름" },
+      { label: "주휴수당", value: "일급에 포함" },
+    ]);
+    expect(daily.notes).toEqual([]);
   });
 
-  it("급여 형태를 모르거나 기타이면 그 이유로 알린다", () => {
+  it("급여 형태를 모르거나 기타이면 금액을 대조하지 않는다고 그 이유와 함께 미리 알린다", () => {
     const unknown = matchTerms({
       wage: { type: null, amount: 50_000, weekly_holiday_pay: null },
       weeklyMinutes: null,
@@ -77,7 +83,11 @@ describe("내 계약서 카드의 급여명세서 대조 기준", () => {
       weeklyMinutes: null,
       probation: noProbation,
     });
+    expect(other.title).toBe("계약 내용");
     expect(other.rows).toEqual([{ label: "급여", value: "모름" }]);
-    expect(other.notes[0]).toContain("시급 계약이 아니라서");
+    expect(other.notes).toEqual([
+      "시급·월급·일급 계약이 아니라서 합계, 공제, 필수 기재사항만 확인해요.",
+      "계약한 금액대로 받았는지는 확인하지 못해요.",
+    ]);
   });
 });

@@ -10,6 +10,7 @@ export const MOCK_PAYSLIP: PayslipExtraction = {
   work_month: { year: 2023, month: 8 },
   pay_date: null,
   hourly_wage: 9620,
+  daily_wage: null,
   work_hours: 76,
   work_days: null,
   earnings: [
