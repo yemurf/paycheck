@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>페이체크 — 랜딩 시안</title>
+<!--
+  페이체크 랜딩 시안 (순수 HTML + CSS)
+  ─────────────────────────────────────────────
+  기준 시안: landing-desktop.png (1280) / landing-mobile.png (390)
+  실제 구현: app/page.tsx (Next.js 16 + Tailwind v4)
+
+  ※ 이 파일의 CSS를 그대로 옮기지 말고 globals.css 토큰으로 다시 구현할 것.
+    :root 변수 이름을 DESIGN.md 토큰에 맞춰 두었으니 1:1로 바꾸면 됨.
+
+  실제로는 React 컴포넌트가 들어가는 자리 (여기서는 모양만)
+    - .btn-login        → <AuthArea />
+    - [data-copy]       → <MockCopyButton />  (아래 짧은 스크립트는 동작 확인용)
+    - [data-press]      → <PressGlow />       (여기서는 scale 0.98만 적용)
+
+  마스코트 매핑 (mascot/ 원본, 확장자는 실제 파일에 맞춰 수정)
+    히어로 wave · 통계 thinking · 짚어 줘요 alert · 문장 hello
+    판정 document · 대조 smile · 마지막 CTA wave
+
+  DESIGN.md에서 확인할 가정값
+    --text-caption 14 / --text-footnote 13, 회색·빨강·초록 계열 색, float 주기
+-->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root {
+    /* color */
+    --color-primary: #2457C5;
+    --color-primary-hover: #1E4BAD;
+    --color-primary-weak: #EAF0FB;
+    --color-tint: #F2F6FD;
+    --color-text: #191F28;
+    --color-text-sub: #4E5968;
+    --color-text-mute: #8B95A1;
+    --color-line: #E5E8EB;
+    --color-surface: #F4F5F7;
+    --color-danger: #D6453D;
+    --color-danger-weak: #FDEEEC;
+    --color-danger-line: #F2C6C0;
+    --color-success: #1E8A4B;
+    --color-success-weak: #E7F5EC;
+    --color-success-line: #BFE3CC;
+    --color-footer: #353841;
+
+    /* type: display 34/48 · title1 24/36 · lead 18 · body 16 */
+    --text-display: 34px;
+    --text-title1: 24px;
+    --text-lead: 18px;
+    --text-body: 16px;
+    --text-caption: 14px;   /* 가정 */
+    --text-footnote: 13px;  /* 가정 */
+
+    /* radius: 카드 24 · 버튼 16 · 작은 요소 12 */
+    --radius-card: 24px;
+    --radius-button: 16px;
+    --radius-sm: 12px;
+
+    /* layout: max-w-5xl + px-5, 구역 여백 64/96 */
+    --container: 1024px;
+    --gutter: 20px;
+    --section-y: 64px;
+  }
+  @media (min-width: 768px)  { :root { --section-y: 96px; } }
+  @media (min-width: 1024px) { :root { --text-display: 48px; --text-title1: 36px; } }
+
+  /* ── base ── */
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+                 "Apple SD Gothic Neo", system-ui, sans-serif;
+    font-size: var(--text-body);
+    line-height: 1.6;
+    color: var(--color-text);
+    background: #fff;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, p { margin: 0; }
+  a { color: inherit; text-decoration: none; }
+  img { display: block; max-width: 100%; height: auto; }
+  .icon { width: 18px; height: 18px; flex: none; }
+  .container {
+    width: 100%;
+    max-width: var(--container);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+  .br-md { display: none; }
+  @media (min-width: 768px) { .br-md { display: inline; } }
+
+  /* ── header ── */
+  .header { border-bottom: 1px solid var(--color-line); }
+  .header .container {
+    display: flex; align-items: center; justify-content: space-between; height: 60px;
+  }
+  .logo {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+    font-size: var(--text-lead); font-weight: 700; color: var(--color-primary);
+  }
+  .logo img { width: 24px; height: 24px; }
+  .btn-login {
+    position: relative; display: inline-flex; align-items: center;
+    height: 36px; padding: 0 14px;
+    border-radius: var(--radius-sm);
+    background: var(--color-primary-weak); color: var(--color-primary);
+    font-size: var(--text-caption); font-weight: 600;
+  }
+  .btn-login::before { content: ""; position: absolute; inset: -4px 0; } /* 누르는 영역 44px */
+
+  /* ── buttons & links ── */
+  .btn {
+    position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 52px; padding: 0 24px;
+    border: 0; border-radius: var(--radius-button);
+    font: inherit; font-size: var(--text-body); font-weight: 600;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: transform .2s ease, background-color .2s ease;
+  }
+  .btn-primary { background: var(--color-primary); color: #fff; box-shadow: 0 4px 12px rgba(36, 87, 197, .22); }
+  .btn .icon { transition: transform .2s ease; }
+  [data-press] { -webkit-tap-highlight-color: transparent; }
+  [data-press]:active { transform: scale(.98); }
+  @media (hover: hover) {
+    .btn-primary:hover { background: var(--color-primary-hover); transform: translateY(-2px); }
+    .btn-primary:hover .icon { transform: translateX(3px); }
+    .btn-primary:active { transform: scale(.98); }
+  }
+  .link-sub {
+    display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+    min-height: 44px; padding: 0 8px;
+    font-size: var(--text-caption); color: var(--color-text-sub);
+  }
+  .link-sub .icon, .link-primary .icon { width: 16px; height: 16px; }
+  .link-primary {
+    display: inline-flex; align-items: center; gap: 2px; min-height: 44px;
+    color: var(--color-primary); font-weight: 600;
+  }
+
+  /* ── hero ── */
+  .hero { padding-block: 40px var(--section-y); }
+  .hero-grid { display: grid; gap: 28px; justify-items: center; text-align: center; }
+  .hero h1 { font-size: var(--text-display); line-height: 1.3; font-weight: 700; letter-spacing: -0.02em; }
+  .hero-actions { margin-top: 28px; display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%; }
+  .hero-text { width: 100%; }
+  .hero-art { order: -1; position: relative; width: min(210px, 56vw); aspect-ratio: 4 / 5; margin: 12px 0 8px; }
+  .hero-doc {
+    position: absolute; inset: 0; overflow: hidden;
+    background: #F1F5FD;
+    border: 2px solid var(--color-primary); border-radius: var(--radius-card);
+    box-shadow: 8px 10px 0 var(--color-primary);
+    transform: rotate(-8deg);
+  }
+  .hero-doc img { position: absolute; left: 50%; top: 9%; width: 64%; translate: -50% 0; }
+  .hero-lines { position: absolute; left: 14%; right: 14%; bottom: 17%; display: flex; flex-direction: column; gap: 9px; }
+  .hero-lines span { height: 7px; border-radius: 4px; background: #B9CCF0; }
+  .hero-lines span:nth-child(2) { width: 82%; }
+  .hero-lines span:nth-child(3) { width: 64%; }
+  .hero-check {
+    position: absolute; right: -8%; bottom: 8%;
+    display: grid; place-items: center; width: 52px; height: 52px;
+    border-radius: 50%; border: 4px solid #fff;
+    background: var(--color-primary); color: #fff;
+    box-shadow: 0 4px 10px rgba(36, 87, 197, .3);
+  }
+  .hero-check .icon { width: 22px; height: 22px; stroke-width: 3; }
+  .divider { height: 1px; background: var(--color-line); }
+
+  @media (min-width: 768px) {
+    .hero { padding-block: var(--section-y); }
+    .hero-grid { grid-template-columns: 1.15fr 1fr; align-items: center; justify-items: start; text-align: left; gap: 40px; }
+    .hero-actions { flex-direction: row; align-items: center; width: auto; gap: 12px; }
+    .hero-art { order: 0; justify-self: center; width: 260px; margin: 0; }
+  }
+  @media (min-width: 1024px) { .hero-art { width: 290px; } }
+
+  /* ── feature sections ── */
+  .feature { padding-block: var(--section-y); }
+  .feature + .feature { padding-top: 0; }
+  .feature-grid { display: grid; gap: 32px; }
+  .feature h2 { font-size: var(--text-title1); line-height: 1.35; font-weight: 700; letter-spacing: -0.02em; }
+  .feature-text p { margin-top: 16px; color: var(--color-text-sub); }
+  .feature-text .note { margin-top: 12px; font-size: var(--text-caption); color: var(--color-text-mute); }
+  .feature-text .link-primary { margin-top: 8px; }
+  @media (min-width: 768px) {
+    .feature-grid { grid-template-columns: 1fr 1fr; align-items: center; gap: 56px; }
+    .feature--reverse .feature-text { order: 2; }
+  }
+
+  .card {
+    position: relative; z-index: 1;
+    background: #fff; border: 1px solid var(--color-line); border-radius: var(--radius-card);
+    box-shadow: 0 3px 0 #EEF0F3, 0 8px 20px rgba(25, 31, 40, .05);
+  }
+
+  /* 카드 위로 고개를 내민 마스코트 (카드가 아래쪽을 가림) */
+  .peek { position: relative; z-index: 0; display: flex; justify-content: flex-end; padding-inline: 24px; margin-bottom: -18px; }
+  .peek img { width: 116px; }
+
+  /* 1) 통계 */
+  .stats { display: grid; gap: 10px; }
+  .stats-mascot { justify-self: center; width: 170px; margin-bottom: 14px; }
+  .stat {
+    display: flex; align-items: center; gap: 16px;
+    padding: 16px 20px;
+    border-radius: var(--radius-sm);
+  }
+  .stat-num { min-width: 64px; font-size: 22px; font-weight: 700; color: var(--color-primary); font-variant-numeric: tabular-nums; }
+  .stat-label { font-size: var(--text-caption); color: var(--color-text-sub); }
+  @media (min-width: 768px) {
+    .stats { position: relative; display: block; height: 360px; }
+    .stats-mascot { position: absolute; left: 50%; bottom: 0; width: 230px; margin: 0; translate: -50% 0; }
+    .stat { position: absolute; flex-direction: column; align-items: flex-start; gap: 0; padding: 12px 18px; z-index: 2; }
+    .stat-num { font-size: 22px; }
+    .stat-label { font-size: var(--text-footnote); }
+    .stat--a { left: 0; top: 56px; }
+    .stat--b { right: 6%; top: 0; }
+    .stat--c { right: 0; top: 148px; }
+  }
+  @media (min-width: 1024px) { .stats-mascot { width: 250px; } }
+
+  /* 2) 짚어 줘요 */
+  .issue-card {
+    padding: 22px 24px;
+    border: 1.5px solid var(--color-danger-line);
+    box-shadow: 0 4px 0 var(--color-danger-weak), 0 8px 20px rgba(25, 31, 40, .04);
+  }
+  .issue-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .issue-head h3 { font-size: var(--text-body); font-weight: 700; }
+  .badge {
+    flex: none; padding: 3px 10px; border-radius: var(--radius-sm);
+    background: var(--color-danger-weak); color: var(--color-danger);
+    font-size: var(--text-footnote); font-weight: 600;
+  }
+  .issue-body { margin-top: 10px; font-size: var(--text-caption); color: var(--color-text); line-height: 1.7; }
+  .issue-body b { font-weight: 700; }
+  .issue-ref { margin-top: 14px; font-size: var(--text-footnote); color: var(--color-text-mute); }
+  .issue-ref a { color: var(--color-primary); text-decoration: underline; text-underline-offset: 2px; padding-block: 12px; }
+  @media (min-width: 768px) { .issue .peek { padding-right: 18%; } }
+
+  /* 3) 사장님께 보낼 문장 */
+  .msg { position: relative; }
+  .msg .peek { justify-content: flex-start; z-index: 2; margin-bottom: -20px; padding-inline: 12px; }
+  .msg .peek img { width: 104px; }
+  .msg-card { padding: 22px 24px 24px; }
+  .msg-card h3 { font-size: var(--text-body); font-weight: 700; }
+  .msg-quote {
+    margin-top: 14px; padding: 14px 16px;
+    border-radius: var(--radius-sm); background: var(--color-surface);
+    font-size: var(--text-caption); line-height: 1.7; color: var(--color-text-sub);
+  }
+  .copy-btn {
+    margin-top: 12px; width: 100%; min-height: 44px;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    border: 0; border-radius: var(--radius-sm);
+    background: var(--color-primary-weak); color: var(--color-primary);
+    font: inherit; font-size: var(--text-caption); font-weight: 600;
+    cursor: pointer; transition: transform .2s ease, background-color .2s ease, color .2s ease;
+  }
+  .copy-btn .icon { width: 16px; height: 16px; }
+  .copy-btn .i-done, .copy-btn.is-copied .i-copy { display: none; }
+  .copy-btn.is-copied .i-done { display: block; }
+  .copy-btn.is-copied { background: var(--color-surface); color: var(--color-text-mute); }
+  @media (min-width: 768px) {
+    .msg .peek { position: absolute; left: -84px; bottom: -2px; margin: 0; padding: 0; }
+    .msg .peek img { width: 96px; }
+    .msg-card .copy-btn { margin-left: 24px; width: calc(100% - 24px); }
+  }
+
+  /* 4) 판정은 코드가 */
+  .judge { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+  .judge img { width: 190px; }
+  .chips { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 36px; padding: 0 14px;
+    border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: #fff;
+    box-shadow: 0 2px 0 #EEF0F3;
+    font-size: var(--text-footnote); font-weight: 600;
+  }
+  .chip .icon { width: 14px; height: 14px; color: var(--color-primary); stroke-width: 2.5; }
+  @media (min-width: 768px) {
+    .judge img { width: 220px; }
+    .chips { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+  }
+
+  /* 5) 급여명세서 대조 */
+  .compare { position: relative; }
+  .compare-card {
+    padding: 18px 24px 22px;
+    border: 1.5px solid var(--color-success-line);
+    box-shadow: 0 4px 0 var(--color-success-weak), 0 8px 20px rgba(25, 31, 40, .04);
+  }
+  .compare table { width: 100%; border-collapse: collapse; font-size: var(--text-caption); font-variant-numeric: tabular-nums; }
+  .compare th { padding: 4px 0 10px; text-align: left; font-size: var(--text-footnote); font-weight: 400; color: var(--color-text-mute); }
+  .compare td { padding: 12px 0; }
+  .compare td:first-child { font-weight: 700; }
+  .compare .ok { color: var(--color-success); font-weight: 700; }
+  @media (min-width: 768px) {
+    .compare { margin-right: 40px; }
+    .compare .peek { position: absolute; right: -56px; bottom: -40px; z-index: 2; margin: 0; padding: 0; }
+    .compare-card { padding-bottom: 44px; }
+  }
+
+  /* ── steps ── */
+  .steps { padding-block: var(--section-y); background: var(--color-tint); }
+  .steps h2 { text-align: center; font-size: var(--text-title1); line-height: 1.35; font-weight: 700; letter-spacing: -0.02em; }
+  .steps-grid { margin-top: 32px; display: grid; gap: 12px; }
+  .step {
+    padding: 24px;
+    background: #fff; border: 1px solid #DCE5F5; border-radius: var(--radius-card);
+    box-shadow: 0 3px 0 #E3EAF7;
+  }
+  .step-num { font-size: var(--text-lead); font-weight: 700; color: var(--color-primary); }
+  .step h3 { margin-top: 6px; font-size: var(--text-lead); font-weight: 700; }
+  .step p { margin-top: 8px; font-size: var(--text-caption); color: var(--color-text-sub); }
+  .steps-foot { margin-top: 28px; display: flex; flex-direction: column; align-items: center; gap: 0; text-align: center; }
+  .privacy { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: var(--text-caption); font-weight: 600; color: var(--color-text-sub); }
+  .privacy .icon { width: 16px; height: 16px; }
+  .steps-foot .link-primary { font-size: var(--text-caption); }
+  @media (min-width: 768px) {
+    .steps-grid { margin-top: 48px; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .steps-foot { margin-top: 40px; flex-direction: row; justify-content: center; gap: 24px; }
+  }
+
+  /* ── final CTA ── */
+  .cta { padding-block: var(--section-y); text-align: center; }
+  .cta img { width: 170px; margin-inline: auto; }
+  .cta h2 { margin-top: 24px; font-size: var(--text-title1); line-height: 1.35; font-weight: 700; letter-spacing: -0.02em; }
+  .cta-actions { margin-top: 28px; display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+  @media (min-width: 768px) {
+    .cta img { width: 200px; }
+    .cta-actions { align-items: center; }
+  }
+
+  /* ── footer ── */
+  .footer { padding-block: 48px 40px; background: var(--color-footer); color: #C9CDD4; font-size: var(--text-caption); }
+  .footer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px 24px; }
+  .footer-team { grid-column: 1 / -1; }
+  .footer-title { margin-bottom: 6px; font-size: var(--text-body); font-weight: 700; color: #fff; }
+  .footer ul { list-style: none; margin: 0; padding: 0; }
+  .footer li { display: flex; align-items: center; min-height: 32px; }
+  .footer a { display: inline-flex; align-items: center; min-height: 44px; }
+  @media (pointer: fine) { .footer a { min-height: 32px; } }
+  @media (hover: hover) { .footer a:hover { color: #fff; } }
+  .footer-note { margin-top: 40px; padding-top: 24px; border-top: 1px solid rgba(255, 255, 255, .12); font-size: var(--text-footnote); color: #A3A9B3; }
+  @media (min-width: 768px) {
+    .footer-grid { grid-template-columns: repeat(3, 1fr); }
+    .footer-team { grid-column: auto; }
+  }
+
+  /* ── motion (모두 0.6초 이하, 동작 줄이기 시 끔) ── */
+  @keyframes screen-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  .animate-screen-in { animation: screen-in .28s ease-out both; }
+  .animate-float { animation: float 3s ease-in-out infinite; } /* globals.css animate-float 값으로 교체 */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .btn-primary:hover, .btn-primary:hover .icon, [data-press]:active { transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 아이콘: lucide 선 아이콘 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+</svg>
+
+<header class="header">
+  <div class="container">
+    <a class="logo" href="/">
+      <img src="public/icons/icon.svg" alt="" width="24" height="24">
+      페이체크
+    </a>
+    <!-- AuthArea -->
+    <a class="btn-login" href="/login" data-press>로그인</a>
+  </div>
+</header>
+
+<main>
+  <!-- 히어로 -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-text animate-screen-in">
+        <h1>사인하기 전에<br>30초만 확인하세요</h1>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="/check" data-press>
+            내 계약서
+            <svg class="icon"><use href="#i-arrow-right"/></svg>
+          </a>
+          <a class="link-sub" href="/sample">
+            샘플 계약서로 먼저 해볼게요
+            <svg class="icon"><use href="#i-chevron-right"/></svg>
+          </a>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="hero-doc">
+          <img class="animate-float" src="mascot/wave.png" alt="" width="400" height="400">
+          <div class="hero-lines"><span></span><span></span><span></span></div>
+        </div>
+        <div class="hero-check"><svg class="icon"><use href="#i-check"/></svg></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="container"><div class="divider"></div></div>
+
+  <!-- 보기 어려운 계약서 -->
+  <section class="feature">
+    <div class="container feature-grid">
+      <div class="feature-text">
+        <h2>보기 어려운 계약서,<br>같이 봐요</h2>
+        <p>알바생 2명 중 1명은 주휴수당을 늦게 받거나 덜 받은 적이 있어요.<br class="br-md">
+          그냥 넘어간 사람 10명 중 4명은<br class="br-md">
+          어떻게 대응해야 할지 몰랐다고 해요.</p>
+      </div>
+      <div class="stats">
+        <div class="stats-mascot" aria-hidden="true">
+          <img class="animate-float" src="mascot/thinking.png" alt="" width="400" height="400">
+        </div>
+        <div class="stat stat--a card"><span class="stat-num">48%</span><span class="stat-label">늦게·덜 받은 적 있어요</span></div>
+        <div class="stat stat--b card"><span class="stat-num">31.9%</span><span class="stat-label">최저시급보다 적게 받았어요</span></div>
+        <div class="stat stat--c card"><span class="stat-num">38.5%</span><span class="stat-label">대응법을 몰라 넘어갔어요</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 어디가, 왜 다른지 -->
+  <section class="feature feature--reverse">
+    <div class="container feature-grid">
+      <div class="feature-text">
+        <h2>어디가, 왜 다른지<br>짚어 줘요</h2>
+        <p>금액만 알려주지 않아요.<br class="br-md">
+          근로기준법·최저임금법 기준과 다른 조항을 찾고,<br class="br-md">
+          조항마다 근거 조문과 쉬운 설명을 같이 보여줘요.</p>
+      </div>
+      <div class="issue">
+        <div class="peek" aria-hidden="true"><img src="mascot/alert.png" alt="" width="400" height="400"></div>
+        <div class="card issue-card">
+          <div class="issue-head">
+            <h3>수습 감액</h3>
+            <span class="badge">기준과 달라요</span>
+          </div>
+          <p class="issue-body">계약기간이 1년 미만인데 수습 감액이 있어요.<br>
+            수습 중 최저시급보다 시간당 적은 금액 <b>1,032원</b></p>
+          <p class="issue-ref">근거: 최저임금법 제5조 제2항 · <a href="#">조문 원문 보기</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 사장님께 보낼 문장 -->
+  <section class="feature">
+    <div class="container feature-grid">
+      <div class="feature-text">
+        <h2>사장님께<br class="br-md"> 보낼 문장까지<br>써 드려요</h2>
+        <p>문제를 알아도 말 꺼내기가 제일 어렵죠.<br class="br-md">
+          부드럽게 물어볼 수 있는 문장을 복사해서 바로 보내요.</p>
+      </div>
+      <div class="msg">
+        <div class="peek" aria-hidden="true"><img src="mascot/hello.png" alt="" width="400" height="400"></div>
+        <div class="card msg-card">
+          <h3>사장님께 이렇게 말해 보세요</h3>
+          <p class="msg-quote">사장님, 수습 기간 급여를 찾아보니 이 계약에서는 지금처럼 줄이기 어려울 수 있다고 해서요. 수습 기간 시급을 한 번 같이 확인해 주실 수 있을까요? 감사합니다!</p>
+          <!-- MockCopyButton -->
+          <button class="copy-btn" type="button" data-copy data-press>
+            <svg class="icon i-copy"><use href="#i-copy"/></svg>
+            <svg class="icon i-done"><use href="#i-check"/></svg>
+            <span>문장 복사하기</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 판정은 코드가 -->
+  <section class="feature feature--reverse">
+    <div class="container feature-grid">
+      <div class="feature-text">
+        <h2>판정은 코드가,<br>설명은 AI가 해요</h2>
+        <p>법 기준에 맞는지는 미리 정해 둔 규칙 코드가 판정해요.<br class="br-md">
+          AI는 계약서를 읽고 쉬운 말로 풀어 쓰기만 하고,<br class="br-md">
+          판정에 없는 숫자를 말하면 그 설명은 버려요.</p>
+        <a class="link-primary" href="/rules">
+          법적 근거 전체 보기
+          <svg class="icon"><use href="#i-chevron-right"/></svg>
+        </a>
+      </div>
+      <div class="judge">
+        <img class="animate-float" src="mascot/document.png" alt="" width="400" height="400" aria-hidden="true">
+        <div class="chips">
+          <span class="chip"><svg class="icon"><use href="#i-check"/></svg>숫자는 코드가 계산한 것만</span>
+          <span class="chip"><svg class="icon"><use href="#i-check"/></svg>근거 조문을 함께</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 급여명세서 대조 -->
+  <section class="feature">
+    <div class="container feature-grid">
+      <div class="feature-text">
+        <h2>저장하면<br>급여명세서도 대조해요</h2>
+        <p>점검 결과를 저장해 두면, 급여명세서를 받을 때마다<br class="br-md">
+          시급·주휴수당·뗀 돈(세금·보험료)까지<br class="br-md">
+          계약서대로 받았는지 확인해요.</p>
+        <p class="note">점검은 로그인 없이, 저장할 때만 로그인해요.</p>
+      </div>
+      <div class="compare">
+        <div class="peek" aria-hidden="true"><img src="mascot/smile.png" alt="" width="400" height="400"></div>
+        <div class="card compare-card">
+          <table>
+            <thead><tr><th>항목 (예시)</th><th>계약서</th><th>명세서</th></tr></thead>
+            <tbody>
+              <tr><td>시급</td><td>10,320원</td><td class="ok">10,320원</td></tr>
+              <tr><td>주휴수당</td><td>주 30,960원</td><td class="ok">주 30,960원</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 사용 순서 -->
+  <section class="steps">
+    <div class="container">
+      <h2>계약서 사진만 있으면 돼요</h2>
+      <ol class="steps-grid" style="list-style:none;padding:0">
+        <li class="step">
+          <div class="step-num">1</div>
+          <h3>가린 사진 올리기</h3>
+          <p>주민등록번호, 계좌번호, 주소, 연락처, 서명, 사업주 정보를 가리고 사진이나 PDF를 골라요. 30장까지 돼요.</p>
+        </li>
+        <li class="step">
+          <div class="step-num">2</div>
+          <h3>읽은 내용 확인</h3>
+          <p>AI가 읽은 시급, 근무시간, 계약기간을 보고 다른 곳만 고쳐요.</p>
+        </li>
+        <li class="step">
+          <div class="step-num">3</div>
+          <h3>결과와 요청 문장</h3>
+          <p>기준과 다른 조항, 근거 조문, 쉬운 설명과 사장님께 보낼 문장까지 받아요.</p>
+        </li>
+      </ol>
+      <div class="steps-foot">
+        <span class="privacy"><svg class="icon"><use href="#i-lock"/></svg>사진은 남기지 않아요</span>
+        <a class="link-primary" href="/request">
+          계약서를 아직 못 받았나요? 요청 문장 보기
+          <svg class="icon"><use href="#i-chevron-right"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 마지막 CTA -->
+  <section class="cta">
+    <div class="container">
+      <img class="animate-float" src="mascot/wave.png" alt="" width="400" height="400" aria-hidden="true">
+      <h2>사인하기 전에,<br>30초만 확인해 보세요</h2>
+      <div class="cta-actions">
+        <a class="btn btn-primary" href="/check" data-press>
+          내 계약서
+          <svg class="icon"><use href="#i-arrow-right"/></svg>
+        </a>
+        <a class="link-sub" href="/sample">
+          샘플 계약서로 먼저 해볼게요
+          <svg class="icon"><use href="#i-chevron-right"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <h2 class="footer-title">서비스</h2>
+        <ul>
+          <li><a href="/check">내 계약서 점검</a></li>
+          <li><a href="/sample">샘플 계약서 체험</a></li>
+          <li><a href="/request">계약서를 못 받았어요</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="footer-title">안내</h2>
+        <ul>
+          <li><a href="/rules">법적 근거</a></li>
+          <li><a href="/privacy">개인정보처리방침</a></li>
+          <li><a href="#">GitHub</a></li>
+        </ul>
+      </div>
+      <div class="footer-team">
+        <h2 class="footer-title">만든 사람들</h2>
+        <ul>
+          <li>페이체크 · 내돈내놔 팀</li>
+          <li>AI:ON 2026 출품작</li>
+        </ul>
+      </div>
+    </div>
+    <p class="footer-note">페이체크의 결과는 참고용 점검이며 법률 판단이 아니에요. 정확한 확인은 고용노동부 고객상담센터(국번 없이 1350)에 문의해 주세요.</p>
+  </div>
+</footer>
+
+<script>
+  // 시안 확인용 — 실제는 <MockCopyButton />
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    var label = btn.querySelector('span');
+    var text = btn.closest('.msg-card').querySelector('.msg-quote').textContent;
+    btn.addEventListener('click', function () {
+      try { navigator.clipboard && navigator.clipboard.writeText(text); } catch (e) {}
+      btn.classList.add('is-copied');
+      label.textContent = '복사했어요';
+      clearTimeout(btn._t);
+      btn._t = setTimeout(function () {
+        btn.classList.remove('is-copied');
+        label.textContent = '문장 복사하기';
+      }, 2000);
+    });
+  });
+</script>
+</body>
+</html>

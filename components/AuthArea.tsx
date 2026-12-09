@@ -74,7 +74,23 @@ function LogoutButton() {
   );
 }
 
-// header: 랜딩 헤더 오른쪽. inline: /check 첫 화면 아래쪽(눈에 덜 띄게, 가운데 정렬)
+// 랜딩 헤더에서만 쓰는 로그인 버튼 (DESIGN.md 7장의 예외). 카카오 공식 노란 버튼 대신 연파랑 "로그인"으로 둔다.
+// 누르면 노란 버튼과 똑같이 카카오 로그인으로 간다. 로그인 뒤 이 자리에 오는 "내 계약서" 버튼과 같은 모양(44px, 12px 모서리)이다.
+function LandingLoginButton({ next }: { next: string }) {
+  return (
+    <a
+      href={`/api/auth/kakao/login?next=${encodeURIComponent(next)}`}
+      aria-label="카카오로 로그인"
+      data-press
+      className="inline-flex min-h-11 shrink-0 items-center rounded-xl bg-blue-50 [--press-color:rgb(36_87_197/0.16)] px-4 text-body-sm font-semibold text-blue-700 transition hover:bg-blue-100 active:bg-blue-100 motion-safe:active:scale-[0.98]"
+    >
+      로그인
+    </a>
+  );
+}
+
+// header: 랜딩 헤더 오른쪽(카카오 공식 버튼). inline: /my 아래쪽(눈에 덜 띄게, 가운데 정렬)
+// landing: 랜딩 헤더 오른쪽. 로그인 전에는 연파랑 "로그인"(LandingLoginButton), 로그인 뒤에는 header와 같다.
 // showMyLink: 로그인 후 '내 계약서'(/my) 링크. /my 화면 안에서는 끈다.
 export function AuthArea({
   next,
@@ -82,11 +98,11 @@ export function AuthArea({
   showMyLink = true,
 }: {
   next: string;
-  variant: "header" | "inline";
+  variant: "header" | "inline" | "landing";
   showMyLink?: boolean;
 }) {
   const auth = useAuth();
-  const align = variant === "header" ? "justify-end" : "justify-center";
+  const align = variant === "inline" ? "justify-center" : "justify-end";
 
   // inline에서는 로그인이 필수처럼 보이지 않게 버튼 위에 안내를 붙인다.
   // 로그인이 필요한 기능(결과 저장, 급여명세서 대조)이 있으니 "안 해도 다 된다"고 쓰지 않는다
@@ -102,7 +118,7 @@ export function AuthArea({
       <div aria-hidden className="invisible">
         {hint}
         <div className={`flex h-11 ${align}`}>
-          <span className="w-[140px]" />
+          <span className={variant === "landing" ? "w-[72px]" : "w-[140px]"} />
         </div>
       </div>
     );
@@ -113,7 +129,7 @@ export function AuthArea({
       <div>
         {hint}
         <div className={`flex h-11 ${align}`}>
-          <KakaoLoginButton next={next} />
+          {variant === "landing" ? <LandingLoginButton next={next} /> : <KakaoLoginButton next={next} />}
         </div>
       </div>
     );

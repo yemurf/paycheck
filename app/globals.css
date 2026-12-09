@@ -21,7 +21,7 @@
     - 여러 줄 본문은 1.6, 제목은 1.25~1.4, 한 줄 버튼·카드 제목은 1.3.
     - 자간은 18px 이상 제목만 좁힌다. 본문·캡션은 0으로 명시해서 제목 안에 들어가도 물려받지 않게 한다.
     - 굵기는 400(본문) / 600(headline·버튼) / 700(제목) 세 단계. font-semibold, font-bold로 덮어쓸 수 있다.
-    - display-lg, title1-lg는 랜딩 데스크톱(md:)에서만 쓴다.
+    - display-lg, title1-lg는 랜딩 데스크톱(1024px부터, lg:)에서만 쓴다.
   */
   --text-display: 34px;
   --text-display--line-height: 1.25;
@@ -69,14 +69,18 @@
   --text-caption--font-weight: 400;
 
   /*
-    간격은 Tailwind 기본 4px 단위에서 아래 값만 쓴다 (랜딩 목업은 실제 화면을 줄인 것이라 예외).
+    간격은 Tailwind 기본 4px 단위에서 아래 값만 쓴다.
     1(4) 라벨-값 · 2(8) 제목-본문, 아이콘-글자 · 3(12) 카드 안 묶음 · 4(16) 카드 안쪽, 카드 사이
     5(20) 화면 좌우 여백만 · 6(24) 하단 버튼 위, 요약-목록 · 8(32) 구역 사이 · 12(48) 큰 구역
     0.5(2)는 알약 배지의 세로 안쪽에만 쓴다 (4px면 배지가 카드 제목 줄보다 높아진다).
   */
 
   --animate-screen-in: screen-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
-  --animate-float: float 2.4s ease-in-out infinite;
+  --animate-float: float 2.4s ease-in-out infinite; /* 점검 중 기다리는 화면의 아이콘 */
+  /* 랜딩 강아지: 화면에 들어올 때 한 번만 (components/landing/Reveal.tsx) */
+  --animate-wave: wave 1.1s ease-in-out both;
+  --animate-tilt: tilt 1.3s ease-in-out both;
+  --animate-hop: hop 0.8s cubic-bezier(0.3, 0.7, 0.4, 1) both;
   --animate-scan: scan 1.8s ease-in-out infinite;
   --animate-pop: pop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -170,6 +174,55 @@
   }
   50% {
     transform: translateY(-8px);
+  }
+}
+
+/* 손 흔드는 강아지(wave): 발끝을 축으로 좌우로 두 번 흔들고 제자리 */
+@keyframes wave {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: rotate(-6deg);
+  }
+  40% {
+    transform: rotate(6deg);
+  }
+  60% {
+    transform: rotate(-5deg);
+  }
+  80% {
+    transform: rotate(3deg);
+  }
+}
+
+/* 고민하는 강아지(thinking): 고개를 갸웃한 채 잠깐 멈췄다가 제자리 */
+@keyframes tilt {
+  0%,
+  100% {
+    transform: none;
+  }
+  25%,
+  70% {
+    transform: rotate(-7deg);
+  }
+}
+
+/* 문서 든 강아지(document): 두 번 들썩, 두 번째는 낮게 */
+@keyframes hop {
+  0%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(-14px);
+  }
+  55% {
+    transform: none;
+  }
+  75% {
+    transform: translateY(-6px);
   }
 }
 
