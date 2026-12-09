@@ -6,7 +6,7 @@ import { perHourView, WAGE_LABEL, wageBasisOf, wageKindOf } from "./wage-basis";
 
 // 단순노무 직종인지는 업무 내용만으로 정하기 어렵고 통계청 직업분류로 확인해야 한다 (1350 상담, 2026-11-03)
 const SIMPLE_LABOR_NOTE =
-  "다만 단순노무 직종이면 수습이어도 감액할 수 없어요. 단순노무인지는 업무 내용만으로 정하기 어려워서 통계청 한국표준직업분류로 확인해야 해요.";
+  "다만 단순노무 직종이면 수습 기간이어도 급여를 줄일 수 없어요. 단순노무인지는 업무 내용만으로 정하기 어려워서 통계청 한국표준직업분류로 확인해야 해요.";
 
 const WAGE_CLAIM_NOTE = "받아야 할 임금보다 적게 받았다면 임금체불로 고용노동부에 신고할 수 있어요.";
 
@@ -17,7 +17,7 @@ export function checkProbation(c: ContractExtraction, today: Date, weeklyMinutes
   const converted = kind !== "hourly";
   const label = WAGE_LABEL[kind]; // 줄이는 임금: 시급, 월급, 일급
   const perHourName = converted ? "시간당 금액" : "시급"; // 최저시급과 견주는 값
-  const base = { id: "R2", title: "수습 감액", basis: converted ? BASIS_CONVERTED.R2 : BASIS.R2 } as const;
+  const base = { id: "R2", title: "수습 기간 급여", basis: converted ? BASIS_CONVERTED.R2 : BASIS.R2 } as const;
 
   const p = c.probation;
   const hasProbation = p.exists === true || p.months != null || p.wage_rate != null;
@@ -25,8 +25,8 @@ export function checkProbation(c: ContractExtraction, today: Date, weeklyMinutes
     return {
       ...base,
       status: "ok",
-      summary: "수습 감액이 없어요.",
-      detail: "계약서에 수습 기간 중 급여를 줄인다는 내용이 없어요.",
+      summary: "수습 기간에 급여를 줄인다는 내용이 없어요.",
+      detail: "계약서에 수습 기간이나 수습 중 급여가 따로 적혀 있지 않아요.",
     };
   }
 
@@ -107,9 +107,9 @@ export function checkProbation(c: ContractExtraction, today: Date, weeklyMinutes
   const oneYear = isAtLeastOneYear(c.contract_period);
   const tooLong = p.months != null && p.months > PROBATION_MAX_MONTHS;
   const reasons: string[] = [];
-  // 여기까지 왔으면 줄인 금액이 최저시급보다 낮다. 감액 자체가 안 되는 계약이어도 줄인 금액이 최저시급 이상이면 위에서 끝난다.
-  if (oneYear === false) reasons.push("계약기간이 1년 미만인데 수습 감액이 있어요.");
-  if (tooLong) reasons.push(`감액 기간이 ${p.months}개월로 3개월을 넘어요.`);
+  // 여기까지 왔으면 줄인 금액이 최저시급보다 낮다. 급여를 줄일 수 없는 계약이어도 줄인 금액이 최저시급 이상이면 위에서 끝난다.
+  if (oneYear === false) reasons.push("계약기간이 1년 미만인데 수습 기간에 급여를 줄여요.");
+  if (tooLong) reasons.push(`급여를 줄이는 기간이 ${p.months}개월로 3개월을 넘어요.`);
   if (reduced < floor) {
     reasons.push(
       `수습 중 ${perHourName} ${formatWon(shown)}이 최저시급의 90%(${formatWon(floor)})보다 낮아요.`,
@@ -123,10 +123,10 @@ export function checkProbation(c: ContractExtraction, today: Date, weeklyMinutes
         ...base,
         status: "check",
         summary: `수습 중 ${label}만 계산하면 기준보다 낮게 나와요.`,
-        detail: `${how}${reducing} ${reasons.join(" ")} 다만 이 계산만으로는 판단하기 어려워요. ${b.under.join(" ")} 수습 감액은 1년 이상 계약에서 처음 3개월까지, 최저시급의 90%까지만 가능해요.`,
+        detail: `${how}${reducing} ${reasons.join(" ")} 다만 이 계산만으로는 판단하기 어려워요. ${b.under.join(" ")} 수습 기간에 급여를 줄이는 건 1년 이상 계약에서 처음 3개월까지, 최저시급의 90%까지만 가능해요.`,
       };
     }
-    // 감액 자체가 안 되는 경우는 최저시급 전액과, 그 외에는 90% 기준과 비교한다.
+    // 급여를 줄일 수 없는 경우는 최저시급 전액과, 그 외에는 90% 기준과 비교한다.
     const amount =
       oneYear === false || tooLong
         ? { label: "수습 중 최저시급보다 시간당 적은 금액", value: min - shown }
@@ -135,18 +135,18 @@ export function checkProbation(c: ContractExtraction, today: Date, weeklyMinutes
       ...base,
       status: "problem",
       summary: reasons[0],
-      detail: `${how}${reducing} ${reasons.join(" ")} 수습 감액은 1년 이상 계약에서 처음 3개월까지, 최저시급의 90%까지만 가능해요. ${WAGE_CLAIM_NOTE}`,
+      detail: `${how}${reducing} ${reasons.join(" ")} 수습 기간에 급여를 줄이는 건 1년 이상 계약에서 처음 3개월까지, 최저시급의 90%까지만 가능해요. ${WAGE_CLAIM_NOTE}`,
       amount,
     };
   }
 
   const notes: string[] = [];
   if (oneYear === null) notes.push("계약기간을 확인할 수 없어 1년 이상인지 판단하지 못했어요.");
-  if (p.months == null) notes.push("감액 기간이 적혀 있지 않아요. 3개월 이내인지 확인해 보세요.");
+  if (p.months == null) notes.push("급여를 줄이는 기간이 적혀 있지 않아요. 3개월 이내인지 확인해 보세요.");
   return {
     ...base,
     status: "check",
-    summary: `수습 중 ${label}을 ${percent}로 줄여요. 업무에 따라 감액할 수 없을 수 있어요.`,
+    summary: `수습 중 ${label}을 ${percent}로 줄여요. 업무에 따라서는 줄일 수 없어요.`,
     detail: [
       converted ? `${how}${reducing}` : `수습 기간에 시급을 ${percent}(${formatWon(shown)})로 줄이는 계약이에요.`,
       ...notes,

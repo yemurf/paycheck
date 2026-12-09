@@ -3,7 +3,7 @@
 
 // 흰 카드(통계 카드, 문장 카드)
 export const CARD = "border border-zinc-200 bg-white shadow-[0_3px_0_var(--color-zinc-200),0_8px_20px_rgb(24_24_27/0.05)]";
-// 수습 감액 결과 카드: 실제 결과 카드처럼 빨간 테두리 ("기준과 달라요")
+// 수습 기간 급여 결과 카드: 실제 결과 카드처럼 빨간 테두리 ("기준과 달라요")
 export const CARD_PROBLEM = "border-[1.5px] border-red-200 bg-white shadow-[0_4px_0_var(--color-red-100),0_8px_20px_rgb(24_24_27/0.04)]";
 // 급여명세서 대조표: 계약서와 같다는 뜻의 초록 테두리
 export const CARD_MATCH = "border-[1.5px] border-green-200 bg-white shadow-[0_4px_0_var(--color-green-100),0_8px_20px_rgb(24_24_27/0.04)]";

@@ -39,7 +39,7 @@ export function StartScreen({ onStart, onNoContract }: Props) {
           사인하기 전에 확인해 보세요
         </h1>
         <p className="mt-3 text-body text-zinc-600">
-          최저임금, 수습 감액, 주휴수당, 휴게시간, 필수 항목이 근로기준법·최저임금법에 맞는지 확인해 드려요.
+          최저임금, 수습 기간 급여, 주휴수당, 휴게시간, 필수 항목이 근로기준법·최저임금법에 맞는지 확인해 드려요.
         </p>
 
         <p className="mt-4 text-body-sm text-zinc-500">{BADGES.join(" · ")}</p>

@@ -5,8 +5,8 @@ import { Peek } from "./Peek";
 import { CARD } from "./styles";
 
 // ③ "사장님께 보낼 문장까지 써 드려요"의 그림: 문장 카드 + 손 흔드는 강아지(hello).
-// 문장은 실제 결과에서 수습 감액(R2, 시급 계약)에 나가는 문장을 그대로 가져온다.
-const EXAMPLE: RuleResult = { id: "R2", title: "수습 감액", status: "problem", summary: "", detail: "", basis: "" };
+// 문장은 실제 결과에서 수습 기간 급여(R2, 시급 계약)에 나가는 문장을 그대로 가져온다.
+const EXAMPLE: RuleResult = { id: "R2", title: "수습 기간 급여", status: "problem", summary: "", detail: "", basis: "" };
 const MESSAGE = correctionRequest(EXAMPLE, "hourly") ?? "";
 
 // 강아지 자리

@@ -148,7 +148,7 @@ export const CheckableContractSchema = ContractExtractionSchema.superRefine((c, 
   if (months != null && (months < 0 || months > MAX_PROBATION_MONTHS)) {
     issue(["probation", "months"], "수습 기간을 다시 확인해 주세요.");
   }
-  // 비율은 0.9처럼 0~1로 받는다. 90이 들어오면 "감액 없음"으로 읽힌다.
+  // 비율은 0.9처럼 0~1로 받는다. 90이 들어오면 "급여 그대로"으로 읽힌다.
   if (wage_rate != null && (wage_rate < 0 || wage_rate > 1)) {
     issue(["probation", "wage_rate"], "수습 중 급여 비율은 0~100% 사이로 입력해 주세요.");
   }

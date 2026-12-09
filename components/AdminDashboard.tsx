@@ -52,7 +52,7 @@ const OUTCOME_LABEL: Record<string, string> = {
 // 규칙 이름 (rules/r*.ts, rules/payslip/p*.ts의 title)
 const RULE_TITLE: Record<string, string> = {
   R1: "최저임금",
-  R2: "수습 감액",
+  R2: "수습 기간 급여",
   R3: "주휴수당",
   R4: "휴게시간",
   R5: "필수 기재사항",
