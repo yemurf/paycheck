@@ -168,7 +168,7 @@ function OwnContractCard({ onStart }: { onStart: () => void }) {
         <li>결과를 언제든 다시 봐요</li>
         <li>
           {/* 괄호 안에서 줄이 바뀌지 않게 묶는다 */}
-          급여명세서를 받을 때마다 시급·주휴수당·<span className="whitespace-nowrap">뗀 돈(세금·보험료)이</span> 계약서대로인지
+          급여명세서를 받을 때마다 급여·주휴수당·<span className="whitespace-nowrap">뗀 돈(세금·보험료)이</span> 계약서대로인지
           대조해요
         </li>
       </ul>

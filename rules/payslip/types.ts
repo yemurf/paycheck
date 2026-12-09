@@ -10,9 +10,10 @@ export type PayslipRuleId = "P1" | "P2" | "P3" | "P4" | "P5" | "P6" | "P7";
 export type PayslipRuleResult = Omit<RuleResult, "id"> & { id: PayslipRuleId; shortfall?: number };
 
 // 대조에 쓰는 계약 내용. 저장한 계약(근거 문장 없음)을 그대로 넣을 수 있게 필요한 부분만 받는다.
+// daily_work_hours, daily_schedule: 일급을 시간당 금액으로 바꿀 때 쓰는 하루 근로시간 (예전에 저장한 계약에는 없다)
 export type ContractForPayslip = Pick<
   ContractExtraction,
-  "contract_period" | "wage" | "probation" | "schedule" | "schedule_fixed"
+  "contract_period" | "wage" | "probation" | "schedule" | "schedule_fixed" | "daily_work_hours" | "daily_schedule"
 >;
 
 export type PayslipCheckInput = {
