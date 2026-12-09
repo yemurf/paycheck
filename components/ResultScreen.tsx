@@ -7,6 +7,7 @@ import { formatWon } from "@/rules/helpers";
 import { useAuth } from "./AuthArea";
 import { RULE_ICON } from "./rule-icons";
 import type { ReactNode } from "react";
+import { CallConsult } from "./CallConsult";
 import { CountUp } from "./CountUp";
 import { SaveCard } from "./SaveCard";
 import type { SaveInput } from "./saved-results-api";
@@ -111,9 +112,12 @@ export function ResultScreen({
           <OwnContractCard onStart={onRestart} />
         </div>
       ) : (
-        saveInput && (
-          <div className="mt-8">
-            <SaveCard input={saveInput} />
+        (checks > 0 || saveInput) && (
+          <div className="mt-8 space-y-4">
+            {/* "확인이 필요해요"는 앱이 판정하지 못해 사용자가 직접 확인해야 하는 항목이라, 어디에 물어보는지 알려 준다.
+                샘플 계약서의 결과에는 띄우지 않는다(내 계약서가 아니다) */}
+            {checks > 0 && <CallConsult title="확인이 필요한 항목은 물어볼 수 있어요" />}
+            {saveInput && <SaveCard input={saveInput} />}
           </div>
         )
       )}

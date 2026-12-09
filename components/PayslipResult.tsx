@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { formatWon } from "@/rules/helpers";
 import type { PayslipCheckResult } from "@/rules/payslip";
 import type { Status } from "@/rules";
+import { CallConsult } from "./CallConsult";
 import { CountUp } from "./CountUp";
 import { ResultCard, STATUS_STYLE } from "./ResultScreen";
 import { PAYSLIP_ICON } from "./rule-icons";
@@ -67,6 +68,9 @@ export function PayslipResult({ result, contractLine, onEdit, onRestart }: Props
           </li>
         ))}
       </ul>
+
+      {/* 덜 받은 금액을 본 사람이 다음에 할 일. 받는 방법(임금체불 신고 등)은 1350에서 안내한다 */}
+      {result.shortfall > 0 && <CallConsult title="덜 받은 돈, 어떻게 받는지 물어볼 수 있어요" className="mt-8" />}
 
       <div className="mt-8 space-y-3">
         <SecondaryButton onClick={onEdit}>입력한 내용 고치기</SecondaryButton>
