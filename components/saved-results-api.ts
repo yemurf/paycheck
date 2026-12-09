@@ -53,15 +53,16 @@ export const deleteResult = (id: string) =>
   call<{ deleted: true }>(`/api/results/${encodeURIComponent(id)}`, { method: "DELETE" });
 
 // 탈퇴: 저장한 결과를 모두 지우고 카카오 연결을 끊고 로그아웃한다 (app/api/auth/withdraw).
-// confirm을 JSON으로 보내야만 서버가 받는다. unlinked가 false면 카카오 연결은 끊지 못한 것이다.
+// confirm을 JSON으로 보내야만 서버가 받는다. unlinked가 false면 연결은 끊지 못한 것이다.
+// 구글로 로그인한 사람은 서버가 연결을 끊을 수 없어서 늘 provider: "google", unlinked: false다.
 export const withdraw = () =>
-  call<{ withdrawn: true; deleted: number; unlinked: boolean }>("/api/auth/withdraw", {
+  call<{ withdrawn: true; deleted: number; provider: "kakao" | "google" | null; unlinked: boolean }>("/api/auth/withdraw", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ confirm: true }),
   });
 
-// 로그인하러 카카오에 다녀오면 페이지가 새로 열려 결과가 사라진다.
+// 로그인하러 카카오·구글에 다녀오면 페이지가 새로 열려 결과가 사라진다.
 // 그래서 떠나기 전에 저장할 값을 이 탭에만 잠깐 맡겨 두고, /my에서 꺼내 서버에 저장한 뒤 지운다.
 // sessionStorage는 탭을 닫으면 사라진다. 사생활 보호 모드 등에서는 쓰기가 막힐 수 있어 실패해도 넘어간다.
 const PENDING_KEY = "pc_pending_save";

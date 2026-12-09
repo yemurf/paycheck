@@ -4,10 +4,14 @@ import { unlinkKakaoUser } from "@/lib/kakao";
 import { deleteMember } from "@/lib/members";
 import { clientIp, isRateLimited } from "@/lib/rate-limit";
 import { dbFailure, deleteAllResults } from "@/lib/saved-results";
-import { getSessionUser, SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
+import { getSessionUser, loginProvider, SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
 
-// POST /api/auth/withdraw  { "confirm": true } → { data: { withdrawn: true, deleted: N, unlinked: boolean } }
+// POST /api/auth/withdraw  { "confirm": true }
+//   → { data: { withdrawn: true, deleted: N, provider: "kakao" | "google" | null, unlinked: boolean } }
 // 탈퇴: ① 저장한 결과와 회원 표의 내 줄(회원번호, 가입한 때)을 지우고 ② 카카오 연결을 끊고 ③ 로그인 쿠키를 지운다.
+// 구글로 로그인한 사람은 ②를 하지 못한다. 구글은 연결을 끊을 때 그 사람의 토큰이 있어야 하는데(카카오의 어드민 키 같은
+// 방법이 없다) 토큰을 저장하지 않기 때문이다. 받은 정보가 회원번호와 이름뿐이라, 화면에서 구글 계정 설정에서
+// 직접 끊는 방법을 안내한다(provider: "google", unlinked: false).
 //
 // 본문을 JSON으로만 받는다. 다른 사이트는 미리 묻는 요청(CORS preflight) 없이 JSON을 보낼 수 없어서,
 // 몰래 탈퇴시키는 요청(CSRF)을 쿠키의 sameSite: lax와 함께 두 겹으로 막는다.
@@ -40,16 +44,19 @@ export async function POST(request: Request) {
   }
 
   // 끊지 못했으면 화면이 "카카오 설정에서 직접 끊어 주세요"라고 안내하게 알려 준다 (unlinked: false)
-  let unlinked = true;
-  try {
-    await unlinkKakaoUser(user.id);
-  } catch (e) {
-    console.error("kakao unlink", e);
-    unlinked = false;
+  const provider = loginProvider(user.id);
+  let unlinked = false;
+  if (provider === "kakao") {
+    try {
+      await unlinkKakaoUser(user.id);
+      unlinked = true;
+    } catch (e) {
+      console.error("kakao unlink", e);
+    }
   }
 
   const response = NextResponse.json(
-    { data: { withdrawn: true, deleted, unlinked } },
+    { data: { withdrawn: true, deleted, provider, unlinked } },
     { headers: { "Cache-Control": "no-store" } },
   );
   response.cookies.set(SESSION_COOKIE, "", { ...sessionCookieOptions, maxAge: 0 });

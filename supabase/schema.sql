@@ -3,7 +3,7 @@
 
 create table if not exists public.check_results (
   id uuid primary key default gen_random_uuid(),
-  user_id text not null,                      -- "kakao:12345" (lib/session.ts의 SessionUser.id)
+  user_id text not null,                      -- "kakao:12345" 또는 "google:12345" (lib/session.ts의 SessionUser.id)
   created_at timestamptz not null default now(),
   rules_version text not null,                -- 판정 기준 버전 (rules/version.ts)
   contract jsonb not null,                    -- 사용자가 확인한 계약 내용. 근거 문장(evidence)은 빼고 저장
@@ -46,7 +46,7 @@ alter table public.usage_events enable row level security;
 -- 회원번호와 가입한 때만 둔다. 닉네임은 넣지 않는다. 탈퇴하면 지운다.
 -- 이 표가 없어도 로그인은 되지만 신규 가입이 세지지 않으니, 배포하기 전에 먼저 만든다.
 create table if not exists public.members (
-  user_id text primary key,                   -- "kakao:12345" (lib/session.ts의 SessionUser.id)
+  user_id text primary key,                   -- "kakao:12345" 또는 "google:12345" (lib/session.ts의 SessionUser.id)
   created_at timestamptz not null default now()
 );
 

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApiError, checkContract } from "@/lib/api-client";
 import type { CheckResult } from "@/rules";
-import { KakaoLoginButton, useAuth } from "./AuthArea";
+import { LoginButtons, useAuth } from "./AuthArea";
 import { ConfirmScreen, type ConfirmState, type ConfirmText } from "./ConfirmScreen";
 import { ResultScreen } from "./ResultScreen";
 import { toConfirmState } from "./saved-edit";
@@ -72,7 +72,7 @@ function Loader({ contractId }: { contractId: string }) {
         <section className="squircle-3xl bg-zinc-50 p-4 ring-1 ring-zinc-200">
           <p className="text-body text-zinc-700">로그인하면 저장한 계약 내용을 고칠 수 있어요.</p>
           <div className="mt-4">
-            <KakaoLoginButton next="/my" />
+            <LoginButtons next="/my" />
           </div>
         </section>
       </>

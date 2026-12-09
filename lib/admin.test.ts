@@ -22,4 +22,11 @@ describe("운영자 확인", () => {
     expect(isAdmin(user("kakao:11"), "kakao:111")).toBe(false);
     expect(isAdmin(user("kakao:1111"), "kakao:111")).toBe(false);
   });
+
+  it("구글 회원번호도 적을 수 있고, 숫자만 같은 카카오 번호와는 다른 사람이다", () => {
+    expect(adminIds("google:109876543210987654321, kakao:1")).toEqual(["google:109876543210987654321", "kakao:1"]);
+    expect(isAdmin(user("google:999"), "google:999")).toBe(true);
+    expect(isAdmin(user("google:999"), "999")).toBe(false);
+    expect(isAdmin(user("kakao:999"), "google:999")).toBe(false);
+  });
 });
