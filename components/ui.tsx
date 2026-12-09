@@ -193,8 +193,12 @@ export function Disclaimer({ note }: { note?: ReactNode }) {
     <div className="mt-8 border-t border-zinc-200 pt-4 text-caption text-zinc-500">
       {note && <p className="mb-1">{note}</p>}
       <p>
-        참고용 점검이며 법률 판단이 아니에요. 정확한 확인은 고용노동부 고객상담센터(국번 없이 1350)에
-        문의해 주세요.{" "}
+        참고용 점검이며 법률 판단이 아니에요. 정확한 확인은 고용노동부 고객상담센터(국번 없이{" "}
+        {/* 휴대폰에서 누르면 전화 앱이 열린다 */}
+        <a href="tel:1350" className="underline underline-offset-2">
+          1350
+        </a>
+        )에 문의해 주세요.{" "}
         <a href="/privacy" target="_blank" className="underline underline-offset-2">
           개인정보처리방침
         </a>

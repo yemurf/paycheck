@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
+import { CallConsult } from "@/components/CallConsult";
 import { CONSULTATION_DATES, CONSULTATIONS, LEGAL_SOURCES, LEGAL_VERIFIED_ON, RULE_TITLES, lawUrl } from "@/rules/legal-sources";
 import { formatWon } from "@/rules/helpers";
 import { PAYSLIP_LEGAL_SOURCES, PAYSLIP_LEGAL_VERIFIED_DATE, PAYSLIP_RULE_TITLES, payslipLawUrl } from "@/rules/payslip/legal-sources";
@@ -202,7 +203,7 @@ export default function LegalPage() {
       <section className="mt-8">
         <h2 className="text-title3 text-zinc-900">고용노동부 상담센터에 확인한 내용</h2>
         <p className="mt-1 text-body-sm">
-          법 조문만으로 정하기 어려운 부분은 고용노동부 고객상담센터(1350)에 전화로 물어보고 판정 기준에 반영했어요. (
+          법 조문만으로 정하기 어려운 부분은 고용노동부 고객상담센터(<Tel1350 />)에 전화로 물어보고 판정 기준에 반영했어요. (
           {CONSULTATION_DATES.join(", ")} 상담)
         </p>
         <ul className="mt-3 space-y-2">
@@ -222,6 +223,7 @@ export default function LegalPage() {
           ))}
         </ul>
         <p className="mt-2 text-caption text-zinc-500">전화 상담 답변은 일반적인 안내라서, 개별 사안은 다르게 판단될 수 있어요.</p>
+        <CallConsult title="내 상황은 직접 물어볼 수 있어요" tone="primary" heading="h3" className="mt-4" />
       </section>
 
       {/* 최저임금액 */}
@@ -253,13 +255,22 @@ export default function LegalPage() {
 
       <p className="mt-8 border-t border-zinc-200 pt-4 text-caption text-zinc-500">
         페이체크의 결과는 참고용 점검이며 법률 판단이 아니에요. 법령은 바뀔 수 있으니 정확한 확인은 고용노동부
-        고객상담센터(국번 없이 1350)에 문의해 주세요.
+        고객상담센터(국번 없이 <Tel1350 />)에 문의해 주세요.
       </p>
     </main>
   );
 }
 
 const LAW_HOME = "https://www.law.go.kr";
+
+// 글 속의 "1350". 휴대폰에서 누르면 바로 전화 앱이 열린다
+function Tel1350() {
+  return (
+    <a href="tel:1350" className="text-blue-700 underline underline-offset-2">
+      1350
+    </a>
+  );
+}
 
 // 조문 원문 카드의 위치 이름. 같은 조문이 계약서 구역과 급여명세서 구역에 따로 있어서 앞에 구역을 붙인다.
 // 예: contract-근로기준법-제55조제1항, payslip-근로기준법-제43조제1항

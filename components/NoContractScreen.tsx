@@ -1,5 +1,6 @@
 "use client";
 
+import { CallConsult } from "./CallConsult";
 import { CopyMessage, Disclaimer, ScreenHeader } from "./ui";
 
 // F10: AI 없이 고정 문구
@@ -21,6 +22,8 @@ export function NoContractScreen({ onBack }: { onBack: () => void }) {
       <p className="mt-6 text-caption text-zinc-500">
         근거: 근로기준법 제17조(근로조건의 명시), 기간제법 제17조(근로조건의 서면명시)
       </p>
+
+      <CallConsult title="요청해도 못 받았다면 물어볼 수 있어요" className="mt-8" />
       <Disclaimer />
     </div>
   );
