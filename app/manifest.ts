@@ -9,7 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "ko",
     start_url: "/check", // 홈 화면 아이콘은 랜딩을 건너뛰고 바로 앱으로
     display: "standalone",
-    background_color: "#ffffff",
+    background_color: "#2457C5",
     theme_color: "#ffffff",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
