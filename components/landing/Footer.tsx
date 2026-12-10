@@ -47,7 +47,7 @@ export function Footer() {
             </li>
           </FooterGroup>
           <FooterGroup title="만든 사람들" className="col-span-2 md:col-span-1">
-            <li className="flex min-h-8 items-center">페이체크 · 내돈내놔 팀</li>
+            <li className="flex min-h-8 items-center">페이체크, 내돈내놔 팀</li>
             <li className="flex min-h-8 items-center">AI:ON 2026 출품작</li>
           </FooterGroup>
         </div>

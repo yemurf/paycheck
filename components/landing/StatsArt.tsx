@@ -12,7 +12,7 @@ import { CARD } from "./styles";
 //   2026년 6월: 알바천국, 알바 경험 회원 1,804명. 최저시급 미달 경험 31.9%, 그중 근로계약서 미작성 49%.
 //     https://www.hankyung.com/article/202606196471g
 const STATS = [
-  { value: 48, decimals: 0, label: "늦게·덜 받은 적 있어요", place: "lg:top-14 lg:left-0" },
+  { value: 48, decimals: 0, label: "늦게 받거나 덜 받은 적 있어요", place: "lg:top-14 lg:left-0" },
   { value: 31.9, decimals: 1, label: "최저시급보다 적게 받았어요", place: "lg:top-0 lg:right-[6%]" },
   { value: 38.5, decimals: 1, label: "대응법을 몰라 넘어갔어요", place: "lg:top-37 lg:right-0" },
 ];

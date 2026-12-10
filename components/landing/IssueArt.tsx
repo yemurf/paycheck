@@ -26,7 +26,8 @@ export function IssueArt() {
           수습 중 최저시급보다 시간당 적은 금액 <strong className="font-bold">{SHORT.toLocaleString("ko-KR")}원</strong>
         </p>
         <p className="mt-3 text-caption text-zinc-500">
-          근거: 최저임금법 제5조 제2항 ·{" "}
+          {/* 랜딩 예시 카드는 "근거:" 라벨 없이 조문만 적고, 링크와는 띄어쓰기만 둔다(DESIGN.md 9장). 실제 결과 카드에는 아직 "근거:"가 있다 */}
+          최저임금법 제5조 제2항{" "}
           {/* 실제 결과 카드와 같은 주소. 글줄 높이는 그대로 두고 누르는 영역만 위아래로 넓힌다(44px 이상) */}
           <Link
             href="/legal#R2"
