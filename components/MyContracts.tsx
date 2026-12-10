@@ -332,7 +332,7 @@ function SavedItem({
   return (
     <article className="squircle-3xl bg-white p-4 ring-1 ring-zinc-200">
       <div className="flex items-start justify-between gap-2">
-        <h2 className="min-w-0 truncate text-headline">{item.workplace ?? "근무 장소 모름"}</h2>
+        <h2 className="min-w-0 truncate text-title3">{item.workplace ?? "근무 장소 모름"}</h2>
         {!confirming && (
           // 누르는 영역은 44px로 두고, 제목 줄 높이를 넘지 않게 위아래로 겹친다
           <button
@@ -353,7 +353,24 @@ function SavedItem({
 
       {/* 급여명세서를 무엇과 대조하는지(components/match-terms.ts). 카드(24px, 안쪽 16px) 안의 상자라 동심원 규칙대로 8px */}
       <section className="mt-3 rounded-lg bg-zinc-50 p-3">
-        <h3 className="text-body-sm font-semibold text-zinc-700">{terms.title}</h3>
+        {/* 저장한 값이 계약서와 다르면 사진부터 다시 올리지 않고 여기서 고친다 (/my/:id/edit). 고치면 다시 점검해서 저장한다.
+            고치는 값(이 상자) 바로 옆에 두고, 확인 화면의 "수정"과 같은 알약 모양을 쓴다. 회색 상자(zinc-50) 위라 알약은 한 단계 진한 회색(zinc-200/70)으로 채우고 테두리는 두지 않는다(흰 바탕에 테두리는 지우기보다 너무 눈에 띄었다).
+            보이는 알약은 30px, 누르는 영역은 바깥 8px씩 더해 46px. 제목 첫 줄이 알약 가운데에 오게 제목을 4px 내린다(제목이 두 줄이어도 첫 줄에 맞게).
+            지울지 묻는 동안에는 감춘다 */}
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="min-w-0 pt-1 text-body-sm font-semibold text-zinc-700">{terms.title}</h3>
+          {!confirming && (
+            <Link
+              href={`/my/${item.id}/edit`}
+              aria-label="계약 내용 고치기"
+              className="group -mt-2 -mr-2 -mb-3 shrink-0 p-2"
+            >
+              <span className="block rounded-full bg-zinc-200/70 px-3 py-1 text-body-sm font-semibold text-zinc-700 transition group-active:scale-95">
+                수정
+              </span>
+            </Link>
+          )}
+        </div>
         <dl className="mt-2 space-y-1 text-body-sm">
           {terms.rows.map((row) => (
             <div key={row.label} className="flex gap-2">
@@ -412,11 +429,12 @@ function SavedItem({
         </Link>
       )}
 
-      {/* 계약서 점검 결과. 이름을 윗줄에 따로 두어 개수 세 개가 좁은 화면에서도 한 줄에 들어가게 한다. 줄이 바뀌더라도 · 에서만.
+      {/* 계약서 점검 결과. 이름(라벨)은 위 대조 상자의 '시급' 같은 라벨처럼 개수와 같은 14px에 색(zinc-500)으로만 구분한다.
+          이름을 윗줄에 따로 두어 개수 세 개가 좁은 화면에서도 한 줄에 들어가게 한다. 줄이 바뀌더라도 · 에서만.
           지울지 묻는 동안에는 감춘다: 지우려는 결과의 개수가 확인 상자 아래에 그대로 남아 보이지 않게 */}
       {!confirming && (
         <>
-          <p className="mt-4 text-caption text-zinc-500">계약서 점검 결과</p>
+          <p className="mt-4 text-body-sm text-zinc-500">계약서 점검 결과</p>
           <p className="mt-1 text-body-sm text-zinc-600">
             {COUNTS.map((c, i) => {
               const n = item.counts[c.key];
@@ -436,16 +454,6 @@ function SavedItem({
         <p role="alert" className="mt-2 text-body-sm text-red-700">
           {error}
         </p>
-      )}
-      {/* 저장한 값이 계약서와 다르면 사진부터 다시 올리지 않고 여기서 고친다 (/my/:id/edit). 고치면 다시 점검해서 저장한다.
-          '지우기'와 같은 무게의 글씨 버튼. 누르는 영역은 44px로 두고 카드 아래 여백과 겹친다 */}
-      {!confirming && (
-        <Link
-          href={`/my/${item.id}/edit`}
-          className="mt-1 -mb-3 inline-flex min-h-11 items-center text-body-sm text-zinc-500 underline underline-offset-2 active:text-zinc-700"
-        >
-          계약 내용 고치기
-        </Link>
       )}
     </article>
   );
