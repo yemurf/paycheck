@@ -1,12 +1,10 @@
 // 랜딩에서만 쓰는 단색 그림자 (DESIGN.md 9장). 카드 아래에 얇은 두께를 주는 장식이라 globals.css 공통 토큰으로 올리지 않는다.
 // 다른 화면에는 쓰지 않는다. 모서리는 쓰는 곳에서 squircle-*·rounded-*로 따로 정한다.
 
-// 흰 카드(통계 카드, 문장 카드)
+// 흰 카드(통계 카드, 문장 카드, 급여명세서 대조 카드)
 export const CARD = "border border-zinc-200 bg-white shadow-[0_3px_0_var(--color-zinc-200),0_8px_20px_rgb(24_24_27/0.05)]";
 // 수습 기간 급여 결과 카드: 실제 결과 카드처럼 빨간 테두리 ("기준과 달라요")
 export const CARD_PROBLEM = "border-[1.5px] border-red-200 bg-white shadow-[0_4px_0_var(--color-red-100),0_8px_20px_rgb(24_24_27/0.04)]";
-// 급여명세서 대조표: 계약서와 같다는 뜻의 초록 테두리
-export const CARD_MATCH = "border-[1.5px] border-green-200 bg-white shadow-[0_4px_0_var(--color-green-100),0_8px_20px_rgb(24_24_27/0.04)]";
 // 연파랑 띠 위의 단계 카드
 export const CARD_STEP = "border border-blue-100 bg-white shadow-[0_3px_0_var(--color-blue-100)]";
 // 판정 칩
