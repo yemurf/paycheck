@@ -38,18 +38,19 @@ export function CompareArt() {
         <table className="mt-4 w-full text-left text-body-sm tabular-nums">
           <thead>
             {/* 칸 제목도 값과 같은 14px. 표 칸 제목은 보통 12px(DESIGN.md 1장)이지만 랜딩 카드에서는 너무 작아 보였다. 색(zinc-500)과 굵기로 값과 가른다.
-                줄 위아래 여백은 8px(py-2). 행간이 1.6이라 12px로 두면 줄 사이가 넉넉해 보였다 */}
+                줄 위아래 여백은 8px(py-2). 행간이 1.6이라 12px로 두면 줄 사이가 넉넉해 보였다.
+                항목은 왼쪽, 계약서·명세서·결과는 오른쪽 정렬이다(DESIGN.md 8장: 숫자는 오른쪽). 칸 사이 여백은 오른쪽 칸의 왼쪽(pl-2)에 둔다 */}
             <tr className="text-zinc-500">
-              <th scope="col" className="pb-2 pr-2 font-normal whitespace-nowrap">
+              <th scope="col" className="pb-2 font-normal whitespace-nowrap">
                 항목
               </th>
-              <th scope="col" className="pb-2 pr-2 font-normal whitespace-nowrap">
+              <th scope="col" className="pb-2 pl-2 text-right font-normal whitespace-nowrap">
                 계약서
               </th>
-              <th scope="col" className="pb-2 pr-2 font-normal whitespace-nowrap">
+              <th scope="col" className="pb-2 pl-2 text-right font-normal whitespace-nowrap">
                 명세서
               </th>
-              <th scope="col" className="pb-2 text-right font-normal whitespace-nowrap">
+              <th scope="col" className="pb-2 pl-2 text-right font-normal whitespace-nowrap">
                 결과
               </th>
             </tr>
@@ -57,15 +58,15 @@ export function CompareArt() {
           <tbody>
             {ROWS.map((r) => (
               <tr key={r.item} className="border-t border-zinc-100">
-                <th scope="row" className="py-2 pr-2 font-semibold whitespace-nowrap">
+                <th scope="row" className="py-2 font-semibold whitespace-nowrap">
                   {r.item}
                 </th>
-                <td className="py-2 pr-2 whitespace-nowrap text-zinc-700">{won(r.contract)}</td>
-                <td className="py-2 pr-2 whitespace-nowrap text-zinc-700">{won(r.payslip)}</td>
+                <td className="py-2 pl-2 text-right whitespace-nowrap text-zinc-700">{won(r.contract)}</td>
+                <td className="py-2 pl-2 text-right whitespace-nowrap text-zinc-700">{won(r.payslip)}</td>
                 {r.payslip < r.contract ? (
-                  <td className="py-2 text-right font-bold whitespace-nowrap text-red-600">−{won(r.contract - r.payslip)}</td>
+                  <td className="py-2 pl-2 text-right font-bold whitespace-nowrap text-red-600">−{won(r.contract - r.payslip)}</td>
                 ) : (
-                  <td className="py-2 text-right font-bold whitespace-nowrap text-green-700">맞아요</td>
+                  <td className="py-2 pl-2 text-right font-bold whitespace-nowrap text-green-700">맞아요</td>
                 )}
               </tr>
             ))}
