@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import robots from "../app/robots";
 import sitemap from "../app/sitemap";
+import { NEWS } from "./news";
 import { PUBLIC_PATHS, SITE_URL } from "./site";
 
 const pageFile = (path: string) => join(__dirname, "..", "app", path, "page.tsx");
@@ -17,6 +18,8 @@ describe("검색 노출 설정", () => {
       `${SITE_URL}/no-contract`,
       `${SITE_URL}/legal`,
       `${SITE_URL}/privacy`,
+      `${SITE_URL}/news`,
+      ...NEWS.map((item) => `${SITE_URL}/news/${item.slug}`),
     ]);
   });
 
