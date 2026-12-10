@@ -10,7 +10,7 @@ const hourly = (over: Partial<Parameters<typeof matchTerms>[0]> = {}) =>
     ...over,
   });
 
-describe("내 계약서 카드의 급여명세서 대조 기준", () => {
+describe("내 계약서 화면의 급여명세서 대조 기준", () => {
   it("시급 계약은 시급, 주 근로시간, 주휴수당을 보여준다", () => {
     const terms = hourly();
     expect(terms.title).toBe("이 조건대로 받았는지 확인해요");
