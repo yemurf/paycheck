@@ -8,6 +8,7 @@ import { ApiError, checkContract } from "@/lib/api-client";
 import type { CheckResult } from "@/rules";
 import { LoginButtons, useAuth } from "./AuthArea";
 import { ConfirmScreen, type ConfirmState, type ConfirmText } from "./ConfirmScreen";
+import { startFresh } from "./progress-store";
 import { ResultScreen } from "./ResultScreen";
 import { toConfirmState } from "./saved-edit";
 import { getSavedDetail, updateResult, type SavedDetail, type SaveInput } from "./saved-results-api";
@@ -148,7 +149,11 @@ function Steps({ contractId, item }: { contractId: string; item: SavedDetail }) 
           canAddPhoto={false}
           onAddPhoto={() => {}}
           onEdit={() => go("confirm")}
-          onRestart={() => router.push("/check")}
+          // 다른 계약서를 점검하려는 것이 분명하니 점검 탭의 고르기를 건너뛰고 동의 화면부터 연다(NewCheckLink와 같다)
+          onRestart={() => {
+            startFresh("contract");
+            router.push("/check");
+          }}
         />
       )}
     </div>

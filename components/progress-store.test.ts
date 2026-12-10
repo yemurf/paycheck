@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { CheckResult } from "../rules";
 import type { ConfirmState } from "./ConfirmScreen";
-import { freshCountNow, parseProgress, serializeProgress, startFresh, subscribeFresh, type Progress } from "./progress-store";
+import {
+  freshCountNow,
+  freshOpeningNow,
+  parseProgress,
+  serializeProgress,
+  startFresh,
+  startFreshIfAsked,
+  startFreshOnArrival,
+  subscribeFresh,
+  type Progress,
+} from "./progress-store";
 
 const VERSION = "2026-11-20.1";
 const confirm = { contract: { workplace: "○○카페" }, weeklyHours: "", wageConfirmed: true, minor: false } as unknown as ConfirmState;
@@ -65,5 +75,27 @@ describe("새 점검 시작", () => {
     startFresh();
     expect(freshCountNow()).toBe(before + 2);
     expect(heard).toBe(1);
+  });
+
+  it("새 점검을 어느 화면부터 열지 기억한다(점검 탭은 고르기, 내 계약서 버튼은 계약서 점검)", () => {
+    startFresh("contract");
+    expect(freshOpeningNow()).toBe("contract");
+    startFresh();
+    expect(freshOpeningNow()).toBe("choose");
+  });
+
+  it("도착해서 시작하기로 해 두면, 점검 화면이 보일 때 한 번만 새 점검을 시작한다", () => {
+    startFresh();
+    const before = freshCountNow();
+    startFreshIfAsked(); // 부탁한 적이 없으면 아무 일도 없다
+    expect(freshCountNow()).toBe(before);
+
+    startFreshOnArrival("contract");
+    expect(freshCountNow()).toBe(before); // 떠나는 화면은 그대로 둔다
+    startFreshIfAsked();
+    expect(freshCountNow()).toBe(before + 1);
+    expect(freshOpeningNow()).toBe("contract");
+    startFreshIfAsked();
+    expect(freshCountNow()).toBe(before + 1);
   });
 });

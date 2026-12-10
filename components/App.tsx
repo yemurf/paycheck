@@ -1,16 +1,28 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { extractContract } from "@/lib/api-client";
 import type { ContractExtraction } from "@/lib/contract-schema";
 import { loadSamplePhotos, type Photo } from "@/lib/image";
 import type { SampleId } from "@/lib/samples";
 import type { CheckResult } from "@/rules";
 import { RULES_VERSION } from "@/rules/version";
+import { LoginNotice } from "./AuthArea";
+import { CheckChooser } from "./CheckChooser";
 import { ConfirmScreen, type ConfirmState } from "./ConfirmScreen";
 import { NoContractScreen } from "./NoContractScreen";
-import { clearProgress, freshCountNow, loadProgress, saveProgress, subscribeFresh } from "./progress-store";
+import {
+  clearProgress,
+  freshCountNow,
+  freshOpeningNow,
+  loadProgress,
+  saveProgress,
+  startFreshIfAsked,
+  startFreshOnArrival,
+  subscribeFresh,
+  type FreshOpening,
+} from "./progress-store";
 import { ResultScreen } from "./ResultScreen";
 import type { SaveInput } from "./saved-results-api";
 import { StartScreen } from "./StartScreen";
@@ -18,7 +30,9 @@ import { TabBar } from "./TabBar";
 import { TAB_SCREEN_BOTTOM } from "./TabScreen";
 import { UploadScreen } from "./UploadScreen";
 
-type Step = "start" | "no-contract" | "upload" | "confirm" | "result";
+// choose: 점검 탭 첫 화면(근로계약서 점검 / 급여명세서 확인 고르기). payslip: 급여명세서 확인을 눌렀는데 바로 갈 수 없을 때의 안내(로그인, 먼저 점검).
+// start: 근로계약서 점검 첫 화면(동의 체크). 그 뒤는 사진 올리기 → 확인 → 결과.
+type Step = "choose" | "payslip" | "start" | "no-contract" | "upload" | "confirm" | "result";
 
 const noSubscribe = () => () => {};
 
@@ -34,24 +48,50 @@ export function App({ startWithSample = false }: { startWithSample?: boolean }) 
   // 점검 탭이나 "내 계약서" 버튼으로 새 점검을 시작하면(startFresh) 횟수가 올라 Flow를 새로 만든다.
   // 다른 화면에 다녀와도 이 화면의 상태는 남아 있어서(cacheComponents), 이렇게 하지 않으면 이전 확인·결과 화면이 그대로 보인다.
   const fresh = useSyncExternalStore(subscribeFresh, freshCountNow, () => 0);
+  // 새 점검을 어느 화면부터 열지: 점검 탭은 고르기, "내 계약서 확인하기" 버튼은 근로계약서 점검 첫 화면(progress-store)
+  const opening = useSyncExternalStore(subscribeFresh, freshOpeningNow, (): FreshOpening => "choose");
+  // 샘플 결과의 "내 계약서 확인하기"로 넘어왔으면, 이 화면이 보이는 순간(그리기 전에) 새 점검을 시작한다(startFreshOnArrival).
+  // 처음 열릴 때뿐 아니라 숨어 있다가 다시 보일 때도 돈다.
+  useLayoutEffect(() => {
+    if (!startWithSample) startFreshIfAsked();
+  }, [startWithSample]);
   return (
-    <Flow
-      key={`${inBrowser ? "browser" : "server"}-${fresh}`}
-      startWithSample={startWithSample}
-      canResume={inBrowser}
-      epoch={fresh}
-    />
+    <>
+      {/* 급여명세서 안내 화면에서 로그인을 취소·실패하고 돌아왔을 때의 안내. Flow는 처음에 두 번 만들어져서(위 설명) 그 밖에 둔다 */}
+      {!startWithSample && <LoginNotice />}
+      <Flow
+        key={`${inBrowser ? "browser" : "server"}-${fresh}`}
+        startWithSample={startWithSample}
+        canResume={inBrowser}
+        epoch={fresh}
+        // 샘플 체험에는 고르기 화면이 없다
+        opening={startWithSample ? "contract" : opening}
+      />
+    </>
   );
 }
 
 // 상태는 이 컴포넌트 메모리에 둔다. 에러가 나도 입력값과 사진은 남는다 (PRD 7장).
 // canResume: 맡겨 둔 진행 상태를 읽고 써도 되는지. 서버와 같은 첫 화면을 그리는 동안에는 false.
 // epoch: 이 흐름을 만들 때의 새 점검 횟수(freshCountNow). 그 뒤 새 점검이 시작됐으면 이 흐름은 곧 버려질 이전 점검이다.
-function Flow({ startWithSample, canResume, epoch }: { startWithSample: boolean; canResume: boolean; epoch: number }) {
+// opening: 새 점검의 첫 화면. "choose"면 고르기부터, "contract"면 근로계약서 점검 첫 화면부터.
+function Flow({
+  startWithSample,
+  canResume,
+  epoch,
+  opening,
+}: {
+  startWithSample: boolean;
+  canResume: boolean;
+  epoch: number;
+  opening: FreshOpening;
+}) {
   // 새로고침으로 돌아왔으면 맡겨 둔 확인 화면·결과 화면부터 이어 간다. 사진은 맡기지 않아서 비어 있다.
   const [saved] = useState(() => (canResume ? loadProgress(startWithSample, RULES_VERSION) : null));
   // 샘플 체험 주소(/check/sample)로 들어오면 바로 샘플 고르기(업로드 화면)부터. 아무것도 고르지 않은 채로 시작한다
-  const [step, setStep] = useState<Step>(saved?.step ?? (startWithSample ? "upload" : "start"));
+  const [step, setStep] = useState<Step>(
+    saved?.step ?? (startWithSample ? "upload" : opening === "choose" ? "choose" : "start"),
+  );
   const router = useRouter();
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [confirm, setConfirm] = useState<ConfirmState | null>(saved?.confirm ?? null);
@@ -81,7 +121,10 @@ function Flow({ startWithSample, canResume, epoch }: { startWithSample: boolean;
 
   // 각 화면의 ‹ 버튼이 가는 곳. 폰의 뒤로가기도 똑같이 움직인다. null이면 앱을 떠난다.
   const backTarget: Record<Step, Step | null> = {
-    start: null,
+    choose: null,
+    payslip: "choose",
+    // 고르기를 거쳐 왔으면 고르기로 돌아간다. "내 계약서 확인하기"로 바로 왔으면(고르기를 건너뜀) 앱을 떠난다
+    start: opening === "choose" ? "choose" : null,
     "no-contract": "start",
     // 랜딩의 샘플 체험(/check/sample)으로 들어와 아직 결과를 안 봤으면 첫 화면(동의·로그인)을 거치지 않고 앱을 떠난다
     upload: result ? "result" : startWithSample && isSample ? null : "start",
@@ -132,8 +175,10 @@ function Flow({ startWithSample, canResume, epoch }: { startWithSample: boolean;
   // 다른 계약서 확인하기. 샘플 체험 뒤라면 내 계약서는 해외 전송 동의부터 받아야 하니 첫 화면으로 보낸다
   function restart() {
     if (isSample) {
-      // 샘플 체험 주소에서 왔으면 /check로 옮겨 간다 (새로고침해도 샘플이 다시 뜨지 않게)
+      // 샘플 체험 주소에서 왔으면 /check로 옮겨 간다 (새로고침해도 샘플이 다시 뜨지 않게).
+      // 내 계약서를 확인하려는 것이 분명하니 고르기를 건너뛰고 동의 화면부터 연다. 이 화면이 잠깐 새로 그려지지 않게 도착해서 시작한다
       if (startWithSample) {
+        startFreshOnArrival("contract");
         router.push("/check");
         return;
       }
@@ -166,15 +211,28 @@ function Flow({ startWithSample, canResume, epoch }: { startWithSample: boolean;
     }
   }
 
+  // 하단 탭은 아직 입력한 것이 없는 두 화면에 둔다: 고르기와 근로계약서 점검 첫 화면(동의 체크).
+  // 사진 올리기부터는 숨긴다(탭을 잘못 눌러 입력하던 내용을 잃지 않게). ‹ 뒤로 버튼이 있는 화면(안내, 계약서를 못 받았어요)에도 두지 않는다.
+  const tabbed = step === "choose" || step === "start";
+  // 고르기와 급여명세서 안내는 한 컴포넌트(CheckChooser)가 그린다. 둘 사이를 오가도 저장한 계약서 목록을 다시 불러오지 않게 key를 같게 둔다
+  const choosing = step === "choose" || step === "payslip";
+
   return (
-    // 하단 탭은 점검 첫 화면에만 둔다. 사진 올리기부터는 숨긴다(탭을 잘못 눌러 입력하던 내용을 잃지 않게)
     <main
       className={`mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-6 ${
-        step === "start" ? TAB_SCREEN_BOTTOM : "pb-[max(1rem,env(safe-area-inset-bottom))]"
+        tabbed ? TAB_SCREEN_BOTTOM : "pb-[max(1rem,env(safe-area-inset-bottom))]"
       }`}
     >
-      {/* key가 바뀌면 화면이 새로 그려지면서 들어오는 애니메이션이 한 번 돈다 */}
-      <div key={step} className="flex flex-1 animate-screen-in flex-col">
+      {/* key가 바뀌면 화면이 새로 그려지면서 들어오는 애니메이션이 한 번 돈다. 고르기·안내는 CheckChooser가 직접 돌린다 */}
+      <div key={choosing ? "choosing" : step} className={`flex flex-1 flex-col ${choosing ? "" : "animate-screen-in"}`}>
+        {(step === "choose" || step === "payslip") && (
+          <CheckChooser
+            view={step}
+            onContract={() => go("start")}
+            onPayslipGate={() => go("payslip")}
+            onBack={() => go("choose")}
+          />
+        )}
         {step === "start" && (
           <StartScreen onStart={startOwn} onNoContract={() => go("no-contract")} />
         )}
@@ -222,7 +280,7 @@ function Flow({ startWithSample, canResume, epoch }: { startWithSample: boolean;
           />
         )}
       </div>
-      {step === "start" && <TabBar active="check" />}
+      {tabbed && <TabBar active="check" />}
     </main>
   );
 }

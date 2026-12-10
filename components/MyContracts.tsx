@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AuthArea, LoginButtons, LoginNotice, useAuth } from "./AuthArea";
 import { matchTerms } from "./match-terms";
+import { NewCheckLink } from "./NewCheckLink";
 import {
   clearPendingSave,
   deleteResult,
@@ -285,13 +286,13 @@ function Empty({ text, hint, tone = "muted" }: { text: string; hint?: string[]; 
           ))}
         </p>
       )}
-      <Link
+      {/* 계약서를 점검하러 가는 버튼이라 점검 탭의 고르기를 건너뛰고 동의 화면부터 연다(NewCheckLink) */}
+      <NewCheckLink
         data-press
-        href="/check"
         className="mt-6 inline-flex min-h-14 items-center justify-center squircle-2xl bg-blue-600 px-6 text-headline text-white shadow-sm shadow-blue-600/20 transition active:scale-[0.98] active:bg-blue-700"
       >
         계약서 점검하기
-      </Link>
+      </NewCheckLink>
     </div>
   );
 }

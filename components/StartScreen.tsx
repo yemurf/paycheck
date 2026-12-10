@@ -13,7 +13,8 @@ const STEPS = [
 
 const BADGES = ["로그인 없이 바로", "사진 저장 안 함", "30초 안에 결과"];
 
-// /check 첫 화면은 "내 계약서" 전용이다. 샘플 체험은 랜딩 버튼과 /check/sample로만 들어간다.
+// 근로계약서 점검의 첫 화면(동의 체크). 점검 탭의 고르기 화면(CheckChooser)에서 "근로계약서 점검"을 누르거나,
+// 랜딩·홈의 "내 계약서 확인하기"로 바로 온다. "내 계약서" 전용이다. 샘플 체험은 랜딩 버튼과 /check/sample로만 들어간다.
 type Props = {
   onStart: () => void;
   onNoContract: () => void;
