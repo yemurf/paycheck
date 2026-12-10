@@ -127,10 +127,10 @@ function LogoutButton() {
   );
 }
 
-// 랜딩 헤더에서만 쓰는 로그인 버튼 (DESIGN.md 7장의 예외). 카카오·구글 공식 버튼 대신 연파랑 "로그인"으로 둔다.
+// 랜딩 헤더와 홈 헤더(로그인 전)에서 쓰는 로그인 버튼 (DESIGN.md 7장의 예외). 카카오·구글 공식 버튼 대신 연파랑 "로그인"으로 둔다.
 // 누르면 카카오·구글 중 고르는 로그인 화면(/login)으로 간다. 로그인 뒤 이 자리에 오는 "홈" 버튼과
 // 같은 모양(44px, 12px 모서리)이다. 로그인을 마치면 홈(/home)으로 간다(app/login/page.tsx).
-function LandingLoginButton() {
+export function LandingLoginButton() {
   return (
     <Link
       href="/login"
