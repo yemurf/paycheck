@@ -1,13 +1,14 @@
 // 사장님께 말할 것: 저장한 계약서들의 판정 결과에서 "기준과 달라요"·"확인이 필요해요" 항목을 모은다.
-// 홈(/home)의 세 개 미리보기와 전체 목록(/issues)이 같이 쓴다. 화면 코드 없이 계산만 둔다(테스트하기 쉽게).
+// 홈(/home)의 세 개 미리보기, 전체 목록(/issues), 항목 상세(/issues/[id])가 같이 쓴다. 화면 코드 없이 계산만 둔다(테스트하기 쉽게).
 // 급여명세서 항목은 대조 결과를 저장하기 시작하면(docs/plan-home.md 6단계) 여기에 더한다.
 import type { SavedIssue, SavedSummary } from "../../lib/saved-results";
+import type { RuleId, RuleResult } from "../../rules/types";
 
 // 이 계산에 필요한 만큼만 받는다 (SavedSummary를 그대로 넘기면 된다)
 type Contract = Pick<SavedSummary, "id" | "createdAt" | "workplace" | "issues">;
 
 export type Issue = SavedIssue & {
-  key: string; // 목록에서 항목을 구분하는 값: 계약서 id + 규칙 id
+  key: string; // 목록에서 항목을 구분하는 값이자 상세 주소(/issues/[key]): 계약서 id + 규칙 id
   contractId: string;
   source: string; // 어느 서류에서 나온 항목인지. 예: "근로계약서", "카페 봄날 근로계약서"
 };
@@ -65,3 +66,37 @@ export function issueBanner(issues: Pick<Issue, "status">[]): { tone: "problem" 
 // 홈 인사말의 "12월 급여명세서 받았나요?"에 쓰는 이번 달 (한국 시간)
 export const payMonth = (now: Date) =>
   Number(new Intl.DateTimeFormat("en-US", { month: "numeric", timeZone: "Asia/Seoul" }).format(now));
+
+// 항목 상세 주소. key가 "{계약서 id}-{규칙 id}"라서 주소에서 둘을 다시 나눌 수 있다.
+export const issueHref = (key: string) => `/issues/${key}`;
+
+// 상세 주소의 id를 계약서 id와 규칙 id로 나눈다. 계약서 id는 uuid(안에 '-'가 있다)라서 맨 끝의 "-R숫자"를 규칙 id로 본다.
+// 규칙 id가 실제로 있는지는 저장한 결과에서 찾아볼 때(findIssue) 가린다. 모양이 다르면 null.
+// 급여명세서 항목(P1~P7)은 결과를 저장하기 시작하면(docs/plan-home.md 6단계) 여기에 더한다.
+const ISSUE_KEY = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})-(R\d+)$/i;
+
+export function parseIssueKey(id: string): { contractId: string; ruleId: RuleId } | null {
+  const m = ISSUE_KEY.exec(id);
+  return m ? { contractId: m[1].toLowerCase(), ruleId: m[2].toUpperCase() as RuleId } : null;
+}
+
+// 저장한 판정 결과에서 상세로 보여 줄 항목을 찾는다. "문제 없어요"는 사장님께 말할 것이 아니라서 없는 것으로 본다
+// (계약 내용을 고쳐서 다시 판정했더니 문제가 없어진 경우).
+export function findIssue(results: RuleResult[], ruleId: RuleId): (RuleResult & { status: SavedIssue["status"] }) | null {
+  const found = results.find((r) => r.id === ruleId);
+  return found && found.status !== "ok" ? (found as RuleResult & { status: SavedIssue["status"] }) : null;
+}
+
+// 상세의 출처 칩. 상세는 계약서 하나만 불러와서 몇 개를 저장했는지 모르므로, 목록과 달리 늘 어느 계약서인지 적는다.
+export function contractSource(c: Pick<SavedSummary, "createdAt" | "workplace">): string {
+  const name = c.workplace?.trim();
+  return name ? `${name} 근로계약서` : `${savedOn(c.createdAt)} 저장한 계약서`;
+}
+
+// 근거 문장 "근로기준법 제55조 제1항: 1주에 …"를 조문과 설명으로 나눈다. 상세의 기준 상자는 설명을 먼저, 조문을 작게 적는다.
+// 콜론이 없으면 나누지 않고 통째로 설명으로 둔다.
+export function splitBasis(basis: string): { law: string | null; text: string } {
+  const at = basis.indexOf(": ");
+  if (at <= 0) return { law: null, text: basis };
+  return { law: basis.slice(0, at), text: basis.slice(at + 2) };
+}
