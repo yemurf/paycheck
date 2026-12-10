@@ -91,7 +91,8 @@ export function MyContracts() {
     <div className="flex flex-1 flex-col">
       {/* 로그인을 취소·실패하고 돌아오면 맡겨 둔 계약 내용이 브라우저에 남지 않게 지운다 */}
       <LoginNotice onFailed={clearPendingSave} />
-      <ScreenHeader title="내 계약서" backHref="/check" />
+      {/* 하단 탭의 "마이"로 오는 화면이라 ‹ 뒤로 버튼을 두지 않는다 */}
+      <ScreenHeader title="내 계약서" />
 
       <div className="flex-1">
         {auth.status === "loading" ? (
@@ -158,13 +159,21 @@ export function MyContracts() {
       </div>
 
       {auth.status === "ready" && auth.user && (
-        <div className="mt-8 border-t border-zinc-100 pt-4 pb-4">
+        <div className="mt-8 border-t border-zinc-100 pt-4">
           <AuthArea next="/my" variant="inline" showMyLink={false} />
           <Withdraw
             savedCount={list.status === "ok" ? list.items.length : null}
             google={auth.user.id.startsWith("google:")}
           />
         </div>
+      )}
+      {/* 앱 화면의 로고는 홈으로 가므로, 랜딩(서비스 소개)으로 가는 길을 여기에 남긴다 */}
+      {auth.status === "ready" && (
+        <p className="mt-2 text-center">
+          <Link href="/" className="inline-flex min-h-11 items-center px-2 text-body-sm text-zinc-500 underline underline-offset-2 active:text-zinc-700">
+            페이체크 소개
+          </Link>
+        </p>
       )}
     </div>
   );

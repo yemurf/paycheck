@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CheckResult } from "../rules";
 import type { ConfirmState } from "./ConfirmScreen";
-import { parseProgress, serializeProgress, type Progress } from "./progress-store";
+import { freshCountNow, parseProgress, serializeProgress, startFresh, subscribeFresh, type Progress } from "./progress-store";
 
 const VERSION = "2026-11-20.1";
 const confirm = { contract: { workplace: "○○카페" }, weeklyHours: "", wageConfirmed: true, minor: false } as unknown as ConfirmState;
@@ -46,5 +46,24 @@ describe("새로고침 뒤 이어 보기", () => {
   it("결과 화면이라고 적혀 있어도 결과가 없으면 확인 화면으로", () => {
     const restored = parseProgress(serializeProgress(progress({ result: null }), false), false, VERSION);
     expect(restored?.step).toBe("confirm");
+  });
+});
+
+describe("새 점검 시작", () => {
+  it("시작할 때마다 횟수가 오르고, 듣고 있는 화면에 알린다", () => {
+    const before = freshCountNow();
+    let heard = 0;
+    const stop = subscribeFresh(() => {
+      heard += 1;
+    });
+    startFresh();
+    expect(freshCountNow()).toBe(before + 1);
+    expect(heard).toBe(1);
+
+    // 듣기를 그만둔 화면에는 알리지 않는다 (횟수는 계속 오른다)
+    stop();
+    startFresh();
+    expect(freshCountNow()).toBe(before + 2);
+    expect(heard).toBe(1);
   });
 });

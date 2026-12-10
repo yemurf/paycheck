@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { AppLogo } from "./AppLogo";
 import { PrimaryButton } from "./ui";
 
 const STEPS = [
@@ -25,13 +26,8 @@ export function StartScreen({ onStart, onNoContract }: Props) {
   return (
     <div className="flex flex-1 flex-col">
       <div className="flex-1 pt-4">
-        {/* 로고를 누르면 랜딩(/)으로 간다 (랜딩 헤더의 로고와 같은 동작). 이 화면에는 아직 입력한 것이 없어서 떠나도 잃는 것이 없다.
-            로고 크기(32px)는 그대로 두고 누르는 영역만 44px로 넓힌다. 음수 여백으로 아래 제목과의 간격은 그대로 둔다 */}
-        <Link href="/" aria-label="페이체크 첫 화면으로" className="-my-1.5 flex min-h-11 w-fit items-center gap-2 active:opacity-70">
-          {/* eslint-disable-next-line @next/next/no-img-element -- 정적 아이콘 */}
-          <img src="/icons/icon.svg" alt="" width={32} height={32} className="squircle-mask" />
-          <span className="text-headline font-bold text-blue-600">페이체크</span>
-        </Link>
+        {/* 로고를 누르면 홈(/home)으로 간다. 이 화면에는 아직 입력한 것이 없어서 떠나도 잃는 것이 없다 */}
+        <AppLogo />
 
         <h1 className="mt-6 text-title1">
           알바 근로계약서,

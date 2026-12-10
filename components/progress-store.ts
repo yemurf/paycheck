@@ -70,3 +70,26 @@ export function clearProgress() {
     sessionStorage.removeItem(KEY);
   } catch {}
 }
+
+// 새 점검 시작: 맡겨 둔 값을 지우고, 화면에 남아 있는 이전 점검도 버리라고 알린다.
+// 점검 탭(TabBar)과 "내 계약서" 버튼(NewCheckLink)이 이동하기 직전에 부른다.
+// 맡겨 둔 값만 지우면 모자라다: 다른 화면에 다녀와도 점검 화면의 상태는 그대로 남아 있어서(cacheComponents),
+// 돌아오면 이전 확인·결과 화면이 그대로 보이고 맡겨 둔 값도 다시 생긴다. 그래서 횟수를 올려 App이 점검 흐름을 새로 만들게 한다.
+let freshCount = 0;
+const freshListeners = new Set<() => void>();
+
+export function startFresh() {
+  clearProgress();
+  freshCount += 1;
+  freshListeners.forEach((listener) => listener());
+}
+
+export function subscribeFresh(listener: () => void) {
+  freshListeners.add(listener);
+  return () => {
+    freshListeners.delete(listener);
+  };
+}
+
+// 지금까지 새 점검을 시작한 횟수. 이 탭을 새로 열면 0부터다.
+export const freshCountNow = () => freshCount;

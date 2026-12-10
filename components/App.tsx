@@ -10,10 +10,12 @@ import type { CheckResult } from "@/rules";
 import { RULES_VERSION } from "@/rules/version";
 import { ConfirmScreen, type ConfirmState } from "./ConfirmScreen";
 import { NoContractScreen } from "./NoContractScreen";
-import { clearProgress, loadProgress, saveProgress } from "./progress-store";
+import { clearProgress, freshCountNow, loadProgress, saveProgress, subscribeFresh } from "./progress-store";
 import { ResultScreen } from "./ResultScreen";
 import type { SaveInput } from "./saved-results-api";
 import { StartScreen } from "./StartScreen";
+import { TabBar } from "./TabBar";
+import { TAB_SCREEN_BOTTOM } from "./TabScreen";
 import { UploadScreen } from "./UploadScreen";
 
 type Step = "start" | "no-contract" | "upload" | "confirm" | "result";
@@ -29,12 +31,23 @@ export function App({ startWithSample = false }: { startWithSample?: boolean }) 
     () => true,
     () => false,
   );
-  return <Flow key={inBrowser ? "browser" : "server"} startWithSample={startWithSample} canResume={inBrowser} />;
+  // 점검 탭이나 "내 계약서" 버튼으로 새 점검을 시작하면(startFresh) 횟수가 올라 Flow를 새로 만든다.
+  // 다른 화면에 다녀와도 이 화면의 상태는 남아 있어서(cacheComponents), 이렇게 하지 않으면 이전 확인·결과 화면이 그대로 보인다.
+  const fresh = useSyncExternalStore(subscribeFresh, freshCountNow, () => 0);
+  return (
+    <Flow
+      key={`${inBrowser ? "browser" : "server"}-${fresh}`}
+      startWithSample={startWithSample}
+      canResume={inBrowser}
+      epoch={fresh}
+    />
+  );
 }
 
 // 상태는 이 컴포넌트 메모리에 둔다. 에러가 나도 입력값과 사진은 남는다 (PRD 7장).
 // canResume: 맡겨 둔 진행 상태를 읽고 써도 되는지. 서버와 같은 첫 화면을 그리는 동안에는 false.
-function Flow({ startWithSample, canResume }: { startWithSample: boolean; canResume: boolean }) {
+// epoch: 이 흐름을 만들 때의 새 점검 횟수(freshCountNow). 그 뒤 새 점검이 시작됐으면 이 흐름은 곧 버려질 이전 점검이다.
+function Flow({ startWithSample, canResume, epoch }: { startWithSample: boolean; canResume: boolean; epoch: number }) {
   // 새로고침으로 돌아왔으면 맡겨 둔 확인 화면·결과 화면부터 이어 간다. 사진은 맡기지 않아서 비어 있다.
   const [saved] = useState(() => (canResume ? loadProgress(startWithSample, RULES_VERSION) : null));
   // 샘플 체험 주소(/check/sample)로 들어오면 바로 샘플 고르기(업로드 화면)부터. 아무것도 고르지 않은 채로 시작한다
@@ -56,13 +69,15 @@ function Flow({ startWithSample, canResume }: { startWithSample: boolean; canRes
   // 사진을 더 넣으러 업로드 화면에 가 있는 동안에는 보던 결과 화면으로 이어 간다.
   useEffect(() => {
     if (!canResume) return; // 서버와 같은 첫 화면을 그리는 동안에는 맡겨 둔 값을 건드리지 않는다
+    // 숨어 있던 이전 점검이 다시 보이는 순간에도 이 effect가 한 번 돈다(새 흐름으로 바뀌기 직전). 그때 이전 내용을 다시 맡기지 않는다
+    if (epoch !== freshCountNow()) return;
     const resume = step === "confirm" || step === "result" ? step : result ? "result" : null;
     if (confirm && resume) {
       saveProgress({ step: resume, sample: isSample, confirm, result, checkedInput }, startWithSample);
     } else {
       clearProgress();
     }
-  }, [canResume, step, confirm, result, checkedInput, isSample, startWithSample]);
+  }, [canResume, epoch, step, confirm, result, checkedInput, isSample, startWithSample]);
 
   // 각 화면의 ‹ 버튼이 가는 곳. 폰의 뒤로가기도 똑같이 움직인다. null이면 앱을 떠난다.
   const backTarget: Record<Step, Step | null> = {
@@ -152,7 +167,12 @@ function Flow({ startWithSample, canResume }: { startWithSample: boolean; canRes
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
+    // 하단 탭은 점검 첫 화면에만 둔다. 사진 올리기부터는 숨긴다(탭을 잘못 눌러 입력하던 내용을 잃지 않게)
+    <main
+      className={`mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-6 ${
+        step === "start" ? TAB_SCREEN_BOTTOM : "pb-[max(1rem,env(safe-area-inset-bottom))]"
+      }`}
+    >
       {/* key가 바뀌면 화면이 새로 그려지면서 들어오는 애니메이션이 한 번 돈다 */}
       <div key={step} className="flex flex-1 animate-screen-in flex-col">
         {step === "start" && (
@@ -202,6 +222,7 @@ function Flow({ startWithSample, canResume }: { startWithSample: boolean; canRes
           />
         )}
       </div>
+      {step === "start" && <TabBar active="check" />}
     </main>
   );
 }

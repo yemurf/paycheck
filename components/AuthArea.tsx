@@ -128,8 +128,8 @@ function LogoutButton() {
 }
 
 // 랜딩 헤더에서만 쓰는 로그인 버튼 (DESIGN.md 7장의 예외). 카카오·구글 공식 버튼 대신 연파랑 "로그인"으로 둔다.
-// 누르면 카카오·구글 중 고르는 로그인 화면(/login)으로 간다. 로그인 뒤 이 자리에 오는 "내 계약서" 버튼과
-// 같은 모양(44px, 12px 모서리)이다. 로그인을 마치면 랜딩으로 돌아온다(app/login/page.tsx).
+// 누르면 카카오·구글 중 고르는 로그인 화면(/login)으로 간다. 로그인 뒤 이 자리에 오는 "홈" 버튼과
+// 같은 모양(44px, 12px 모서리)이다. 로그인을 마치면 홈(/home)으로 간다(app/login/page.tsx).
 function LandingLoginButton() {
   return (
     <Link
@@ -144,7 +144,7 @@ function LandingLoginButton() {
 
 // header: 헤더 오른쪽. inline: /my 아래쪽(눈에 덜 띄게, 가운데 정렬). 로그인 전에는 둘 다 LoginButtons(카카오, 구글)
 // landing: 랜딩 헤더 오른쪽. 로그인 전에는 연파랑 "로그인"(LandingLoginButton), 로그인 뒤에는 header와 같다.
-// showMyLink: 로그인 후 '내 계약서'(/my) 링크. /my 화면 안에서는 끈다.
+// showMyLink: 로그인 후 '홈'(/home) 링크. /my 화면 안에서는 끈다(하단 탭이 있다).
 export function AuthArea({
   next,
   variant,
@@ -216,11 +216,11 @@ export function AuthArea({
         // 파란 글자만 있으면 버튼으로 안 보여서 연한 파랑 버튼으로 둔다(결과 카드의 "문장 복사하기"와 같은 색).
         // 높이와 모서리는 로그인 전에 이 자리에 있는 카카오 로그인 버튼과 같다(44px, 12px). 이름과는 4px 더 띄운다(ml-1).
         <Link
-          href="/my"
+          href="/home"
           data-press
           className="ml-1 inline-flex min-h-11 shrink-0 items-center rounded-xl bg-blue-50 [--press-color:rgb(36_87_197/0.16)] px-3 text-body-sm font-semibold text-blue-700 transition hover:bg-blue-100 active:scale-[0.98] active:bg-blue-100"
         >
-          내 계약서
+          홈
         </Link>
       )}
       <LogoutButton />
