@@ -2,7 +2,8 @@
 
 import { ArrowRight, Check, ChevronLeft } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   size?: "md" | "sm"; // md: 화면 하단 큰 버튼(56px), sm: 카드 안 버튼(44px)
@@ -140,6 +141,22 @@ export function CopyMessage({ message, compact = false }: { message: string; com
   );
 }
 
+// WorkingScreen이 떠 있는 동안에는 그 아래 화면을 감춘다(바깥 요소에 className={working ? "hidden" : …}).
+// 덮기만 하면 아래 화면이 그대로 스크롤되고, 덮개가 못 덮는 틈(아이폰 Safari의 아래 막대 자리, 끝에서 튕길 때)으로
+// 꺼진 회색 버튼이 비쳤다. 감추면 스크롤이 맨 위로 가므로, 일을 시작할 때 자리를 기억해 두었다가(돌려준 함수를 부른다)
+// 실패해서 아래 화면이 다시 보이면 보던 자리로 돌려놓는다. 성공하면 다음 화면으로 넘어가서 돌려놓지 않는다.
+export function useHideWhileWorking(working: boolean) {
+  const saved = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (working || saved.current == null) return;
+    window.scrollTo(0, saved.current);
+    saved.current = null;
+  }, [working]);
+  return () => {
+    saved.current = window.scrollY;
+  };
+}
+
 // AI가 일하는 동안 보여주는 전체 화면. 경과 시간에 따라 문구가 넘어가고, 진행 막대는 90%까지 천천히 찬다.
 // 실제 진행률이 아니라 기다림을 덜 지루하게 하는 장치라서 100%는 응답이 왔을 때만 된다(화면이 바뀜).
 export function WorkingScreen({
@@ -163,7 +180,9 @@ export function WorkingScreen({
   const current = [...steps].reverse().find((s) => elapsed >= s.at) ?? steps[0];
   const progress = 90 * (1 - Math.exp((-2.2 * elapsed) / expectedSeconds));
 
-  return (
+  // body에 바로 띄운다: 이 덮개를 부른 화면은 덮개가 떠 있는 동안 자기를 감추므로(useHideWhileWorking), 그 안에 두면 덮개도 같이 감춰진다.
+  // 일하는 중에만 그려지고(처음 그릴 때는 없다) 서버에서는 그리지 않아서 document를 바로 써도 된다.
+  return createPortal(
     <div
       role="status"
       aria-live="polite"
@@ -183,7 +202,8 @@ export function WorkingScreen({
         <div className="h-full rounded-full bg-blue-600 transition-[width] duration-200" style={{ width: `${progress}%` }} />
       </div>
       {note && <p className="mt-4 text-center text-body-sm text-zinc-500">{note}</p>}
-    </div>
+    </div>,
+    document.body,
   );
 }
 
