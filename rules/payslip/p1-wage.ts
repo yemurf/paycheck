@@ -1,3 +1,4 @@
+import { PAYSLIP_FIX, PAYSLIP_ASK } from "./requests";
 import { formatWon } from "../helpers";
 import { minWageFor, PROBATION_MIN_PERCENT } from "../standards";
 import { formatHours, basePayOf, contractWageOf, estimatedHoursOf, wageOf } from "./helpers";
@@ -69,6 +70,7 @@ export function checkPayslipWage({ contract, payslip }: PayslipCheckInput): Pays
         ...base,
         status: "check",
         premise,
+        request: PAYSLIP_ASK.probationCut("시급"),
         summary: `명세서 시급 ${shown}이 ${year}년 최저시급 ${formatWon(min)}보다 낮아요. 수습 기간이라 줄인 시급인지 확인이 필요해요.`,
         detail: withPremise(
           `계약서에 수습이 있어서 줄인 시급일 수 있어요. 다만 수습 기간에 급여를 줄이는 건 1년 이상 계약일 때 처음 3개월 동안만, 최저시급의 ${PROBATION_MIN_PERCENT}%까지 가능해요. 계약서 점검 결과의 수습 항목과 같이 확인해 보세요.`,
@@ -80,6 +82,7 @@ export function checkPayslipWage({ contract, payslip }: PayslipCheckInput): Pays
       ...base,
       status: "problem",
       premise,
+      request: PAYSLIP_FIX.belowMinWage("시급", false, shortfall),
       summary: `명세서 시급 ${shown}이 ${year}년 최저시급 ${formatWon(min)}보다 낮아요.`,
       detail: withPremise(
         `${year}년에 일한 시간은 시간당 ${formatWon(min)} 이상으로 받아야 해요.${
@@ -101,6 +104,7 @@ export function checkPayslipWage({ contract, payslip }: PayslipCheckInput): Pays
         ...base,
         status: "check",
         premise,
+        request: PAYSLIP_ASK.probationCut("시급"),
         summary: `명세서 시급 ${shown}이 계약서 시급 ${formatWon(contractWage)}보다 낮아요. 수습 기간이라 줄인 시급인지 확인이 필요해요.`,
         detail: withPremise("계약서에 수습 기간에 급여를 줄인다고 적혀 있어서 그 시급이 적용된 것으로 보여요. 수습 기간이 끝났는데도 계속 낮은 시급이라면 사장님께 확인해 보세요."),
       };
@@ -110,6 +114,7 @@ export function checkPayslipWage({ contract, payslip }: PayslipCheckInput): Pays
       ...base,
       status: "problem",
       premise,
+      request: PAYSLIP_FIX.belowContract("시급", shortfall),
       summary: `명세서 시급 ${shown}이 계약서 시급 ${formatWon(contractWage)}보다 낮아요.`,
       detail: withPremise(
         `계약서에 적은 시급대로 받아야 해요.${

@@ -1,3 +1,5 @@
+import { PAYSLIP_FIX, PAYSLIP_ASK } from "./requests";
+import { ASK } from "../correction-requests";
 import { formatDuration, formatWon, parseDate } from "../helpers";
 import { weeklyHolidayPay } from "../r3-weekly-holiday";
 import { WEEKLY_HOLIDAY_MIN_MINUTES } from "../standards";
@@ -88,6 +90,7 @@ function withoutPayslipWage(
       ...base,
       status: "check",
       premise,
+      request: PAYSLIP_ASK.holidayPayNotListed(),
       summary: `주휴수당 항목이 없어요. 계약서에는 ${unit}에 포함돼 있다고 적혀 있어요.`,
       detail: `${formula} ${unit}에 주휴수당을 포함하는 계약이라 따로 적지 않았을 수 있어요. 포함한 ${unit}이 충분한지는 계약서 점검 결과의 주휴수당 항목에서 확인해 보세요.`,
     };
@@ -96,6 +99,7 @@ function withoutPayslipWage(
     ...base,
     status: "check",
     premise,
+    request: PAYSLIP_ASK.holidayPayWeeks(),
     summary: "명세서에 주휴수당 항목이 없어요. 15시간 이상 일한 주가 있었는지 확인이 필요해요.",
     detail: `${formula} 15시간 이상 일한 주가 있었다면 그 주는 주휴수당을 받아야 해요. 기본급에 같이 들어 있는지도 확인해 보세요.`,
     amount: { label: `1주 주휴수당 (계약서 ${unit} 기준)`, value: perWeek },
@@ -149,6 +153,7 @@ function byHourlyRate(input: PayslipCheckInput, rates: Rates): PayslipRuleResult
       return {
         ...base,
         status: "problem",
+        request: PAYSLIP_FIX.holidayPayShort(underpaid),
         summary: `주휴수당이 계산보다 ${formatWon(underpaid)} 적어요.`,
         detail: `${perWeekFormula} 명세서에 적힌 주별 근무시간으로 계산한 금액보다 적게 들어 있어요.${
           unpaid > 0 ? ` 15시간 이상 일했는데 주휴수당이 0원인 주도 있어요(${formatWon(unpaid)}).` : ""
@@ -161,6 +166,7 @@ function byHourlyRate(input: PayslipCheckInput, rates: Rates): PayslipRuleResult
       return {
         ...base,
         status: "check",
+        request: PAYSLIP_ASK.holidayPayZeroWeek(),
         summary: "15시간 이상 일한 주인데 주휴수당이 0원인 주가 있어요.",
         detail: `그 주에 정해진 근무일을 빠지지 않았다면 주휴수당을 받아야 해요. 결근한 날이 있었는지 확인해 보세요.${boundaryNote}`,
         amount: { label: "받을 수도 있는 주휴수당", value: unpaid },
@@ -170,6 +176,7 @@ function byHourlyRate(input: PayslipCheckInput, rates: Rates): PayslipRuleResult
       return {
         ...base,
         status: "check",
+        request: PAYSLIP_ASK.holidayPayZeroWeek(),
         summary: "주휴수당이 0원인 주가 있어요. 달이 바뀌는 주인지 확인이 필요해요.",
         detail: `15시간 이상 일한 주는 주휴수당이 계산대로 들어 있어요.${boundaryNote}`,
         amount: { label: "받을 수도 있는 주휴수당", value: weeklyHolidayPay(weeklyMinutes as number, wage) * boundary.length },
@@ -221,6 +228,7 @@ function byHourlyRate(input: PayslipCheckInput, rates: Rates): PayslipRuleResult
     return {
       ...base,
       status: "check",
+      request: PAYSLIP_ASK.holidayPayLess(),
       summary: `주휴수당이 4주 기준보다 ${formatWon(expected - paid)} 적어요.`,
       detail: `${formula} 명세서에는 ${formatWon(paid)}이 들어 있어요. 결근한 주가 있었거나 일한 시간이 적은 주가 있었는지 확인해 보세요.`,
       amount: { label: "4주 기준과의 차이", value: expected - paid },
@@ -232,6 +240,7 @@ function byHourlyRate(input: PayslipCheckInput, rates: Rates): PayslipRuleResult
     return {
       ...base,
       status: "check",
+      request: PAYSLIP_ASK.holidayPayNotListed(),
       summary: `주휴수당 항목이 없어요. 계약서에는 ${unit}에 포함돼 있다고 적혀 있어요.`,
       detail: `${formula} ${unit}에 주휴수당을 포함하는 계약이라 따로 적지 않았을 수 있어요. 포함한 ${unit}이 충분한지는 계약서 점검 결과의 주휴수당 항목에서 확인해 보세요.`,
     };
@@ -242,6 +251,7 @@ function byHourlyRate(input: PayslipCheckInput, rates: Rates): PayslipRuleResult
     return {
       ...base,
       status: "check",
+      request: PAYSLIP_ASK.holidayPayNotListed(),
       summary: "주휴수당 항목이 따로 없어요. 기본급에 같이 들어 있는지 확인이 필요해요.",
       detail: `${formula} 기본급이 ${name} × 근무시간보다 그만큼 이상 많아서 주휴수당이 같이 들어 있을 수 있어요. 명세서에 항목을 나눠 적어 달라고 요청할 수 있어요.`,
     };
@@ -250,6 +260,7 @@ function byHourlyRate(input: PayslipCheckInput, rates: Rates): PayslipRuleResult
     return {
       ...base,
       status: "check",
+      request: PAYSLIP_ASK.holidayPayWeeks(),
       summary: "명세서에 주휴수당이 없어요. 15시간 이상 일한 주가 있었는지 확인이 필요해요.",
       detail: `${formula} 이 달은 ${formatHours(payslip.work_hours as number)}만 일해서 4주를 다 채우지 않았어요. 15시간 이상 일한 주가 있었다면 그 주는 주휴수당을 받아야 해요.`,
       amount: { label: "1주 주휴수당", value: perWeek },
@@ -259,6 +270,7 @@ function byHourlyRate(input: PayslipCheckInput, rates: Rates): PayslipRuleResult
     ...base,
     status: "problem",
     premise: ATTENDANCE_PREMISE,
+    request: PAYSLIP_FIX.holidayPayMissing(expected),
     summary: `주 ${hoursText} 일하는데 명세서에 주휴수당이 없어요.`,
     detail: `${ATTENDANCE_PREMISE} ${formula} 일주일에 15시간 이상 일하면 주휴수당을 받아야 해요.`,
     amount: { label: "4주 기준 못 받은 주휴수당", value: expected },
@@ -305,6 +317,7 @@ function monthlyHolidayPay({ contract, weeklyHours, payslip }: PayslipCheckInput
     return {
       ...base,
       status: "check",
+      request: PAYSLIP_ASK.holidayPaySeparate(),
       summary: "계약서에는 주휴수당을 따로 준다고 적혀 있는데, 명세서에 항목이 없어요.",
       detail: `주 ${hoursText} 일해서 주휴수당 대상이에요. 계약서에는 월급과 따로 준다고 적혀 있으니, 기본급에 같이 들어 있는지 사장님께 확인해 보세요.`,
     };
@@ -313,6 +326,7 @@ function monthlyHolidayPay({ contract, weeklyHours, payslip }: PayslipCheckInput
     return {
       ...base,
       status: "check",
+      request: ASK.holidayPay(),
       summary: `주 ${hoursText} 일하는 월급 계약인데 계약서에 주휴수당이 없다고 적혀 있어요.`,
       detail: `일주일에 15시간 이상 일하면 주휴수당을 받아야 해요. ${included} 다만 이 계약서에는 주휴수당이 없다고 적혀 있으니, 월급에 주휴수당이 들어 있는 것이 맞는지 사장님께 확인해 보세요.`,
     };
@@ -383,6 +397,7 @@ function dailyHolidayPay(input: PayslipCheckInput): PayslipRuleResult {
     return {
       ...base,
       status: "check",
+      ...(paid > 0 ? {} : { request: PAYSLIP_ASK.holidayPayNotListed() }),
       summary:
         paid > 0
           ? "근무일마다 근로시간이 달라 주휴수당 금액이 맞는지는 계산하지 못했어요."

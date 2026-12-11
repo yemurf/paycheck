@@ -4,6 +4,7 @@
 //   계약서 월급과 견줄 때: 기본급(+주휴수당)에, 계약서가 수당을 따로 준다고 하지 않았으면 수당·상여까지 더한다.
 //   최저임금과 견줄 때: 기본급과 주휴수당은 늘 넣고, 연장·야간·휴일수당은 늘 뺀다. 수당·상여는 매달 주는 것만 들어가서 따로 따진다.
 // 한 달을 다 채우지 않은 달(첫 달, 마지막 달)과 결근한 달은 월급이 줄 수 있다. 그래서 온전한 달에만, 결근이 없었다는 전제를 밝히고 문제로 본다.
+import { PAYSLIP_FIX, PAYSLIP_ASK } from "./requests";
 import { formatWon } from "../helpers";
 import { MONTHLY_CONVERSION_FROM_YEAR, minWageFor, PROBATION_MIN_PERCENT } from "../standards";
 import { amountOf, earningsOf, mergeParts, monthInContract, type Part } from "./helpers";
@@ -75,6 +76,7 @@ function contractPart({ contract }: PayslipCheckInput, pay: Pay, span: Span): Pa
   if (contract.probation.exists === true && rate != null && rate < 1 && received.value >= agreed * rate - WON_TOLERANCE) {
     return {
       status: "check",
+      request: PAYSLIP_ASK.probationCut("월급"),
       summary: `받은 월급이 계약서 월급보다 ${formatWon(short)} 적어요. 수습 기간이라 줄인 월급인지 확인이 필요해요.`,
       detail: `${facts} 계약서에 수습 기간에 급여를 줄인다고 적혀 있어서 그 금액이 적용된 것으로 보여요. 수습 기간이 끝났는데도 계속 낮은 월급이라면 사장님께 확인해 보세요.`,
       amount: gap,
@@ -83,6 +85,7 @@ function contractPart({ contract }: PayslipCheckInput, pay: Pay, span: Span): Pa
   if (!span.full) {
     return {
       status: "check",
+      request: PAYSLIP_ASK.fullMonth(),
       summary: `받은 월급이 계약서 월급보다 ${formatWon(short)} 적어요. 한 달을 다 채운 달인지 확인이 필요해요.`,
       detail: `${facts} ${span.why}`,
       amount: gap,
@@ -92,6 +95,7 @@ function contractPart({ contract }: PayslipCheckInput, pay: Pay, span: Span): Pa
   if (contract.wage.overtime_included == null && pay.premium > 0 && received.value + pay.premium >= agreed - WON_TOLERANCE) {
     return {
       status: "check",
+      request: PAYSLIP_ASK.wageMakeup("월급"),
       summary: "연장·야간·휴일수당까지 더해야 계약서 월급이 돼요.",
       detail: `${facts} 연장·야간·휴일수당 ${formatWon(pay.premium)}을 더하면 계약서 월급 이상이에요. 이 수당이 월급에 포함된 계약인지 확인해 보세요. 포함된 계약이 아니라면 이 수당은 월급과 따로 받아야 해요.`,
       amount: gap,
@@ -101,6 +105,7 @@ function contractPart({ contract }: PayslipCheckInput, pay: Pay, span: Span): Pa
   if (extrasSeparate && received.value + pay.allowance + pay.extra >= agreed - WON_TOLERANCE) {
     return {
       status: "check",
+      request: PAYSLIP_ASK.wageMakeup("월급"),
       summary: "수당까지 더해야 계약서 월급이 돼요.",
       detail: `${facts} 수당·상여 ${formatWon(pay.allowance + pay.extra)}을 더하면 계약서 월급 이상이에요. 계약서에는 수당을 월급과 따로 준다고 적혀 있으니, 수당이 월급에 들어 있는 것이 맞는지 사장님께 확인해 보세요.`,
       amount: gap,
@@ -109,6 +114,7 @@ function contractPart({ contract }: PayslipCheckInput, pay: Pay, span: Span): Pa
   return {
     status: "problem",
     premise: ATTENDANCE_PREMISE,
+    request: PAYSLIP_FIX.belowContract("월급", short),
     summary: `받은 월급이 계약서 월급보다 ${formatWon(short)} 적어요.`,
     detail: `${facts} 계약한 월급은 전액 받아야 해요. 결근한 날이 있었는지, 계약 뒤에 월급을 바꾸기로 따로 정한 적이 있는지도 확인해 보세요.`,
     amount: { label: "계약서 월급 기준 덜 받은 금액", value: short },
@@ -162,6 +168,7 @@ function minWagePart({ contract, weeklyHours }: PayslipCheckInput, pay: Pay, spa
     if (mixed) {
       return {
         status: "check",
+        request: PAYSLIP_ASK.wageMakeup("월급"),
         summary: `받은 월급은 계산으로는 ${year}년 최저임금 기준 이상인데, 확인이 더 필요해요.`,
         detail: `${detail} 다만 ${mixed}`,
       };
@@ -186,6 +193,7 @@ function minWagePart({ contract, weeklyHours }: PayslipCheckInput, pay: Pay, spa
         : "매달 정해져 나오는 수당과 상여금만 최저임금 계산에 넣어요. 명절 상여처럼 가끔 나오는 돈은 넣지 않아요.";
     return {
       status: "check",
+      request: PAYSLIP_ASK.wageMakeup("월급"),
       summary: `기본급만으로는 ${year}년 최저임금 기준보다 낮아요. 수당까지 더해서 봐야 해요.`,
       detail: `${facts} 수당·상여까지 모두 더한 ${formatWon(all.value)}은 기준 이상이에요. ${counting} 사장님께 임금이 어떻게 구성되는지 확인해 보세요.${mixed ? ` ${mixed}` : ""}`,
     };
@@ -197,6 +205,7 @@ function minWagePart({ contract, weeklyHours }: PayslipCheckInput, pay: Pay, spa
   if (contract.probation.exists === true && all.value >= (need.exact * PROBATION_MIN_PERCENT) / 100) {
     return {
       status: "check",
+      request: PAYSLIP_ASK.probationCut("월급"),
       summary: `받은 월급이 ${year}년 최저임금 기준보다 낮아요. 수습 기간이라 줄인 월급인지 확인이 필요해요.`,
       detail: `${facts} 계약서에 수습이 있어서 줄인 월급일 수 있어요. 다만 수습 기간에 급여를 줄이는 건 1년 이상 계약일 때 처음 3개월 동안만, 최저임금의 ${PROBATION_MIN_PERCENT}%까지 가능해요. 계약서 점검 결과의 수습 항목과 같이 확인해 보세요.`,
     };
@@ -204,6 +213,7 @@ function minWagePart({ contract, weeklyHours }: PayslipCheckInput, pay: Pay, spa
   if (!span.full) {
     return {
       status: "check",
+      request: PAYSLIP_ASK.fullMonth(),
       summary: `받은 월급이 ${year}년 최저임금 기준보다 낮게 나와요. 한 달을 다 채운 달인지 확인이 필요해요.`,
       detail: `${facts} ${tellWhy ? `${span.why} ` : ""}한 달을 다 채우지 않았다면 일한 날만큼만 받아서 낮게 나올 수 있어요.`,
     };
@@ -211,6 +221,7 @@ function minWagePart({ contract, weeklyHours }: PayslipCheckInput, pay: Pay, spa
   return {
     status: "problem",
     premise: ATTENDANCE_PREMISE,
+    request: PAYSLIP_FIX.belowMinWage("월급", true, short),
     summary: `받은 월급이 ${year}년 최저임금 기준보다 ${formatWon(short)} 적어요.`,
     detail: `${facts} ${WAGE_CLAIM_NOTE}`,
     amount: { label: "최저임금 기준 덜 받은 금액", value: short },

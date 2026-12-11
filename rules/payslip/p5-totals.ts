@@ -1,3 +1,4 @@
+import { PAYSLIP_ASK } from "./requests";
 import { formatWon } from "../helpers";
 import { sum } from "./helpers";
 import { PAYSLIP_BASIS, WON_TOLERANCE } from "./standards";
@@ -42,6 +43,7 @@ export function checkTotals({ payslip }: PayslipCheckInput): PayslipRuleResult {
     return {
       ...base,
       status: "check",
+      request: PAYSLIP_ASK.totalsMismatch(),
       summary: "명세서의 합계가 항목을 더한 값과 달라요.",
       detail: `${notes.join(" ")} 사진에서 빠진 항목이 있는지, 명세서 계산이 맞는지 확인해 보세요.`,
       ...(differs(expectedNet, net) && { amount: { label: "통장에 들어온 돈과 계산의 차이", value: Math.abs(expectedNet - net) } }),

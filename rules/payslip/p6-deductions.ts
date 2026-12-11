@@ -1,3 +1,4 @@
+import { PAYSLIP_ASK } from "./requests";
 import { formatWon } from "../helpers";
 import type { DeductionKind } from "../../lib/payslip-schema";
 import { sum } from "./helpers";
@@ -42,6 +43,7 @@ export function checkDeductions({ payslip }: PayslipCheckInput): PayslipRuleResu
     return {
       ...base,
       status: "check",
+      request: PAYSLIP_ASK.taxMethod(),
       summary: "세금을 3.3%로 떼고 있어요. 프리랜서에게 쓰는 방식이에요.",
       detail: `3.3%는 프리랜서(사업소득)에게 떼는 세금이에요. 근로계약서를 쓰고 정해진 시간에 일한다면 근로자라서, 근무시간에 따라 4대보험 가입 대상일 수 있어요.${hoursNote} 고용보험에 들어 있지 않으면 그만둘 때 실업급여를 받기 어려워요. 3.3%로 뗀 세금은 다음 해 5월 종합소득세 신고로 돌려받을 수 있어요.${otherNote}`,
       amount: { label: "이 달에 뗀 세금", value: taxLike > 0 ? taxLike : total },
@@ -51,6 +53,7 @@ export function checkDeductions({ payslip }: PayslipCheckInput): PayslipRuleResu
     return {
       ...base,
       status: "check",
+      request: PAYSLIP_ASK.otherDeduction(),
       summary: "세금·보험료가 아닌데 뗀 돈이 있어요.",
       detail: otherNote.trim(),
       amount: { label: "세금·보험료가 아닌데 뗀 돈", value: sum(others.map((d) => d.amount)) },
@@ -68,6 +71,7 @@ export function checkDeductions({ payslip }: PayslipCheckInput): PayslipRuleResu
     return {
       ...base,
       status: "check",
+      request: PAYSLIP_ASK.taxMethod(),
       summary: "세금이나 보험료로 뗀 돈이 없어요.",
       detail: "세금이나 4대보험료를 떼지 않고 줬어요. 근무시간이 짧으면 보험 대상이 아닐 수 있지만, 소득 신고가 어떻게 됐는지는 사장님께 확인해 두는 것이 좋아요.",
     };
@@ -75,6 +79,7 @@ export function checkDeductions({ payslip }: PayslipCheckInput): PayslipRuleResu
   return {
     ...base,
     status: "check",
+    request: PAYSLIP_ASK.taxMethod(),
     summary: "세금만 떼고 4대보험은 보이지 않아요.",
     detail: `뗀 돈은 모두 ${formatWon(total)}이에요. 근무시간이 월 ${INSURANCE_MIN_MONTH_HOURS}시간 이상이면 4대보험 가입 대상일 수 있으니 확인해 보세요.`,
   };

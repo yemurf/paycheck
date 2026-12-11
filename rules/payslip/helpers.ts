@@ -167,7 +167,7 @@ export function monthInContract(c: ContractForPayslip, year: number, month: numb
 }
 
 // 한 항목 안에서 따로 본 판정(계약서 금액과 비교, 최저임금과 비교)을 하나의 결과로 묶는다.
-export type Part = Pick<PayslipRuleResult, "status" | "summary" | "detail" | "premise" | "amount" | "shortfall">;
+export type Part = Pick<PayslipRuleResult, "status" | "summary" | "detail" | "premise" | "amount" | "shortfall" | "request">;
 
 const STATUS_ORDER: Record<Status, number> = { problem: 0, check: 1, ok: 2 };
 
@@ -193,5 +193,7 @@ export function mergeParts(
     detail: premise ? `${premise} ${details}` : details,
     ...(lead.amount && { amount: lead.amount }),
     ...(lead.shortfall != null && { shortfall: lead.shortfall }),
+    // 사장님께 보낼 문장도 앞세운 판정의 것을 쓴다. 카드의 요약과 문장이 같은 이야기를 하게 된다
+    ...(lead.request && { request: lead.request }),
   };
 }

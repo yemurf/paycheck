@@ -60,5 +60,32 @@ export function checkContract({ contract, weeklyHours, minor = false, today = ne
   };
 }
 
+// 예전에 저장한 판정 결과에 지금 규칙의 사장님께 보낼 문장을 채운다 (D 묶음, docs/plan-sentences.md D-5).
+// 저장한 결과는 저장할 때의 것이라, 문장이 생기기 전에 저장한 계약서는 상세를 열어도 문장이 없다.
+// 저장한 계약 내용으로 다시 판정해서 id·status·summary가 모두 같은 결과가 있을 때만 그 문장을 가져온다.
+// 판정(status·summary·detail·amount)은 절대 바꾸지 않는다. 이미 문장이 있으면 그대로 둔다.
+// 최저임금 판정은 오늘 날짜에 따라 달라질 수 있어서(시작일을 모르거나 끝나는 날이 없는 계약), 오늘로 맞지 않으면 저장한 날로 한 번 더 본다.
+export function refreshRequests(stored: CheckResult, input: CheckInput, savedAt?: Date): CheckResult {
+  if (stored.results.every((r) => r.status === "ok" || r.request)) return stored;
+  const days = [input.today ?? new Date(), ...(savedAt && !Number.isNaN(savedAt.getTime()) ? [savedAt] : [])];
+  const fresh: RuleResult[][] = [];
+  for (const today of days) {
+    try {
+      fresh.push(checkContract({ ...input, today }).results);
+    } catch {
+      // 예전 모양으로 저장된 계약 내용이라 다시 판정하지 못하면 저장한 것을 그대로 보여 준다
+    }
+  }
+  const results = stored.results.map((r) => {
+    if (r.status === "ok" || r.request) return r;
+    for (const list of fresh) {
+      const same = list.find((f) => f.id === r.id && f.status === r.status && f.summary === r.summary);
+      if (same?.request) return { ...r, request: same.request };
+    }
+    return r;
+  });
+  return { ...stored, results };
+}
+
 export type { CheckResult, RuleId, RuleResult, Status } from "./types";
 export type { Ruleset } from "./version";

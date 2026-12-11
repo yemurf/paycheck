@@ -1,3 +1,4 @@
+import { PAYSLIP_FIX } from "./requests";
 import { formatWon } from "../helpers";
 import { basePayOf, formatDays, formatHours } from "./helpers";
 import { PAYSLIP_BASIS, WON_TOLERANCE } from "./standards";
@@ -26,6 +27,7 @@ export function checkBasePay({ payslip }: PayslipCheckInput): PayslipRuleResult 
     return {
       ...base,
       status: "problem",
+      request: PAYSLIP_FIX.basePayShort("hourly", shortfall),
       summary: `기본급이 시급 × 근무시간보다 ${formatWon(shortfall)} 적어요.`,
       detail: `${formula}인데, 명세서의 기본급은 ${formatWon(amount)}이에요.`,
       amount: { label: "기본급에서 덜 받은 금액", value: shortfall },
@@ -67,6 +69,7 @@ export function checkDailyBasePay({ payslip }: PayslipCheckInput): PayslipRuleRe
     return {
       ...base,
       status: "problem",
+      request: PAYSLIP_FIX.basePayShort("daily", shortfall),
       summary: `기본급이 일급 × 근무일수보다 ${formatWon(shortfall)} 적어요.`,
       detail: `${formula}인데, 명세서의 기본급은 ${formatWon(amount)}이에요.`,
       amount: { label: "기본급에서 덜 받은 금액", value: shortfall },

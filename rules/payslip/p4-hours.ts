@@ -1,3 +1,4 @@
+import { PAYSLIP_ASK } from "./requests";
 import { formatWon } from "../helpers";
 import {
   contractWeeklyMinutes,
@@ -77,6 +78,7 @@ export function checkPayslipHours({ contract, weeklyHours, payslip }: PayslipChe
       ...base,
       status: "check",
       premise,
+      ...(estimate ? {} : { request: PAYSLIP_ASK.hoursShort("근무시간") }),
       summary: estimate
         ? `기본급으로 어림한 근무시간이 계약서 일정보다 ${formatHours(gap)} 적어요.`
         : `명세서 근무시간이 계약서 일정보다 ${formatHours(gap)} 적어요.`,
@@ -168,6 +170,7 @@ export function checkPayslipDays(input: PayslipCheckInput): PayslipRuleResult {
     return {
       ...daysBase,
       status: "check",
+      request: PAYSLIP_ASK.hoursShort("근무일수"),
       summary: `명세서 근무일수가 계약서 일정보다 ${formatDays(gap)} 적어요.`,
       detail: `${basisText}인데, 명세서에는 ${formatDays(days)}로 적혀 있어요. 공휴일이나 쉬는 날이 있었다면 적을 수 있어요. 실제로 일한 날이 빠진 것은 아닌지 확인해 보세요.`,
       ...(daily != null && { amount: { label: "차이 나는 날의 급여", value: Math.round(gap * daily) } }),

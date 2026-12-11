@@ -1,6 +1,7 @@
 // 일급 계약의 P1: 명세서의 일급이 (1) 계약서 일급 이상인지 (2) 시간당으로 바꿨을 때 일한 해의 최저시급 이상인지 본다.
 // 일급은 시급처럼 단가라서 결근과 상관없이 견줄 수 있다. 명세서에 일급이 없으면 기본급 ÷ 근무일수로 구한다.
 // 시간당 금액은 계약서의 하루 근로시간으로 나눠 구한다 (rules/payslip/wage-basis.ts의 dailyHoursOf).
+import { PAYSLIP_FIX, PAYSLIP_ASK } from "./requests";
 import { formatWon } from "../helpers";
 import { minWageFor, PROBATION_MIN_PERCENT } from "../standards";
 import { amountOf, basePayOf, dailyWageOf, formatDays, formatHours, mergeParts, wageOf, type Part } from "./helpers";
@@ -75,6 +76,7 @@ function byHourlyWage(
         ...base,
         status: "check",
         premise,
+        request: PAYSLIP_ASK.probationCut("시급"),
         summary: `명세서 시급 ${shown}이 ${year}년 최저시급 ${formatWon(min)}보다 낮아요. 수습 기간이라 줄인 급여인지 확인이 필요해요.`,
         detail: `${premise} 계약서에 수습이 있어서 줄인 급여일 수 있어요. ${PROBATION_LIMIT}`,
       };
@@ -84,6 +86,7 @@ function byHourlyWage(
       ...base,
       status: "problem",
       premise,
+      request: PAYSLIP_FIX.belowMinWage("시급", false, shortfall),
       summary: `명세서 시급 ${shown}이 ${year}년 최저시급 ${formatWon(min)}보다 낮아요.`,
       detail: `${premise} ${year}년에 일한 시간은 시간당 ${formatWon(min)} 이상으로 받아야 해요.${
         worked != null && shortfall != null ? ` ${formatHours(worked)} 기준으로 ${formatWon(shortfall)}을 덜 받았어요.` : ""
@@ -111,6 +114,7 @@ function byHourlyWage(
       ...base,
       status: "check",
       premise,
+      request: PAYSLIP_ASK.hourlyNotDaily(),
       summary: `명세서 시급 ${shown}이 계약서 일급을 시간당으로 계산한 ${agreedShown}보다 낮아요.`,
       detail: `${premise} ${conversion} 명세서의 시급은 그보다 낮아요. 일한 시간이 계약서와 달랐는지, 일급 대신 시급으로 계산한 이유가 무엇인지 사장님께 확인해 보세요.`,
       amount: { label: "시간당 차이", value: Math.floor(agreedPerHour) - Math.floor(wage) },
@@ -148,6 +152,7 @@ function contractPart(input: PayslipCheckInput, daily: number): Part {
   if (contract.probation.exists === true && rate != null && rate < 1 && daily >= agreed * rate - WON_TOLERANCE) {
     return {
       status: "check",
+      request: PAYSLIP_ASK.probationCut("일급"),
       summary: `명세서 일급 ${shown}이 계약서 일급 ${formatWon(agreed)}보다 낮아요. 수습 기간이라 줄인 일급인지 확인이 필요해요.`,
       detail: "계약서에 수습 기간에 급여를 줄인다고 적혀 있어서 그 일급이 적용된 것으로 보여요. 수습 기간이 끝났는데도 계속 낮은 일급이라면 사장님께 확인해 보세요.",
     };
@@ -156,6 +161,7 @@ function contractPart(input: PayslipCheckInput, daily: number): Part {
   const shortfall = days == null ? undefined : Math.ceil((agreed - daily) * days);
   return {
     status: "problem",
+    request: PAYSLIP_FIX.belowContract("일급", shortfall),
     summary: `명세서 일급 ${shown}이 계약서 일급 ${formatWon(agreed)}보다 낮아요.`,
     detail: `계약서에 적은 일급대로 받아야 해요.${
       days != null && shortfall != null ? ` ${formatDays(days)} 기준으로 ${formatWon(shortfall)}을 덜 받았어요.` : ""
@@ -192,6 +198,7 @@ function minWagePart(input: PayslipCheckInput, daily: number, year: number, hour
     if (extras > 0) {
       return {
         status: "check",
+        request: PAYSLIP_ASK.wageMakeup("일급"),
         summary: `일급만 시간당으로 계산하면 ${shown}으로 ${year}년 최저시급 ${formatWon(min)}보다 낮게 나와요.`,
         detail: `${standard} 다만 명세서에 따로 받은 수당(${formatWon(extras)})이 있어요. 일할 때마다 정해져 나오는 수당이라면 그 금액까지 더해서 봐야 해요. 사장님께 임금이 어떻게 구성되는지 확인해 보세요.`,
       };
@@ -199,6 +206,7 @@ function minWagePart(input: PayslipCheckInput, daily: number, year: number, hour
     if (contract.probation.exists === true && perHour >= (min * PROBATION_MIN_PERCENT) / 100) {
       return {
         status: "check",
+        request: PAYSLIP_ASK.probationCut("일급"),
         summary: `명세서 일급 ${shownDaily}은 시간당 ${shown}으로 ${year}년 최저시급보다 낮아요. 수습 기간이라 줄인 일급인지 확인이 필요해요.`,
         detail: `${standard} 계약서에 수습이 있어서 줄인 일급일 수 있어요. ${PROBATION_LIMIT}`,
       };
@@ -208,6 +216,7 @@ function minWagePart(input: PayslipCheckInput, daily: number, year: number, hour
     const shortfall = days != null && hours.uniform ? Math.ceil((need - daily) * days) : undefined;
     return {
       status: "problem",
+      request: PAYSLIP_FIX.belowMinWage("일급", true, shortfall),
       summary: `명세서 일급 ${shownDaily}은 시간당 ${shown}으로, ${year}년 최저시급 ${formatWon(min)}보다 낮아요.`,
       detail: `${standard}${
         days != null && shortfall != null
@@ -236,6 +245,7 @@ function minWagePart(input: PayslipCheckInput, daily: number, year: number, hour
   if (doubts.length > 0) {
     return {
       status: "check",
+      request: PAYSLIP_ASK.wageMakeup("일급"),
       summary: `일급을 시간당으로 계산하면 ${year}년 최저시급 이상인데, 확인이 더 필요해요.`,
       detail: `${how} ${year}년 최저시급 ${formatWon(min)} 이상이에요. 다만 ${doubts.join(" ")}`,
     };
