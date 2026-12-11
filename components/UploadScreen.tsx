@@ -2,7 +2,7 @@
 
 import { Check, ChevronLeft, ChevronRight, Plus, X, ZoomIn } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/api-client";
 import { loadPhoto, type Photo } from "@/lib/image";
 import { loadPdfPages, PdfError } from "@/lib/pdf";
@@ -77,6 +77,7 @@ type Props<T> = {
   onBack: () => void;
   doc?: UploadDoc;
   step?: FlowStep; // 점검 흐름의 몇 단계인지. 흐름이 넘기고, 단계가 없는 흐름(계약 내용 고치기 등)은 주지 않는다
+  intro?: ReactNode; // 제목 아래, 가리기 안내 위에 둘 것. 급여명세서 확인의 기준 계약서 고르기
 };
 
 export function UploadScreen<T>({
@@ -90,6 +91,7 @@ export function UploadScreen<T>({
   onBack,
   doc = CONTRACT_DOC,
   step,
+  intro,
 }: Props<T>) {
   const [loading, setLoading] = useState(false);
   const rememberScroll = useHideWhileWorking(loading); // 분석하는 동안 이 화면을 감추고, 실패하면 보던 자리로
@@ -190,6 +192,7 @@ export function UploadScreen<T>({
       />
 
       <div className="flex-1">
+        {intro}
         {isSample ? (
           <p id="sample-pick-title" className="text-body text-zinc-700">
             <span className={LINE}>체험할 샘플 계약서를 골라 주세요.</span>

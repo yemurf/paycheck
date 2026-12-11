@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -10,7 +11,7 @@ import { formatWon } from "@/rules/helpers";
 import { PAYSLIP_RULES_VERSION } from "@/rules/payslip/standards";
 import { LoginButtons, useAuth } from "./AuthArea";
 import { PAYSLIP_STEPS } from "./flow-steps";
-import { monthLabel } from "./issues/collect";
+import { monthLabel, storeNames } from "./issues/collect";
 import { PayslipConfirm } from "./PayslipConfirm";
 import {
   clearPayslipProgress,
@@ -22,7 +23,7 @@ import { deletePayslip } from "./payslip-results-api";
 import { PayslipResult } from "./PayslipResult";
 import { PayslipSaveNote } from "./PayslipSaveNote";
 import { RemoveConfirm } from "./RemoveConfirm";
-import { getResult, type SavedSummary } from "./saved-results-api";
+import { getResult, listResults, type SavedSummary } from "./saved-results-api";
 import { ScreenHeader, SecondaryButton } from "./ui";
 import { UploadScreen, type UploadDoc } from "./UploadScreen";
 
@@ -51,7 +52,11 @@ const MUST_SHOW = {
 } as const;
 
 type Step = "upload" | "confirm" | "result";
-type Contract = { status: "loading" } | { status: "ok"; item: SavedSummary } | { status: "error"; message: string };
+// all: 기준 계약서로 고를 수 있는 내 계약서들(최근에 저장한 것부터). 목록을 불러오지 못했으면 item 하나
+type Contract =
+  | { status: "loading" }
+  | { status: "ok"; item: SavedSummary; all: SavedSummary[] }
+  | { status: "error"; message: string };
 
 const WAGE_TYPE: Record<string, string> = { hourly: "시급", daily: "일급", monthly: "월급", other: "급여" };
 
@@ -81,9 +86,13 @@ export function PayslipFlow({ contractId }: { contractId: string }) {
   useEffect(() => {
     if (!userId) return;
     let alive = true;
-    getResult(contractId).then((res) => {
+    // 홈과 점검 탭은 가장 최근 계약서로 바로 보내므로, 여기서 다른 가게로 바꿀 수 있게 목록도 같이 불러온다
+    Promise.all([getResult(contractId), listResults()]).then(([res, list]) => {
       if (!alive) return;
-      setContract(res.ok ? { status: "ok", item: res.data.item } : { status: "error", message: res.message });
+      if (!res.ok) return setContract({ status: "error", message: res.message });
+      const item = res.data.item;
+      const others = list.ok ? list.data.items.filter((c) => c.id !== item.id) : [];
+      setContract({ status: "ok", item, all: [item, ...others] });
     });
     return () => {
       alive = false;
@@ -125,13 +134,22 @@ export function PayslipFlow({ contractId }: { contractId: string }) {
     );
   }
 
-  return <Steps contractId={contractId} item={contract.item} />;
+  return <Steps first={contract.item} all={contract.all} />;
+}
+
+// 뒤로: 온 화면(홈, 점검 탭, 내 계약서)으로 돌아간다. 이 화면을 바로 열었으면 내 계약서로
+function goBack(router: ReturnType<typeof useRouter>) {
+  if (window.history.length > 1) router.back();
+  else router.push("/my");
 }
 
 // 사진 올리기 → 읽은 값 확인 → 결과. 계약서를 불러온 뒤에만 그려서, 처음부터 브라우저에서만 만들어진다.
 // 그래서 맡겨 둔 진행 상태(payslip-progress)를 바로 읽어도 서버가 그린 첫 화면과 어긋나지 않는다.
-function Steps({ contractId, item }: { contractId: string; item: SavedSummary }) {
+// first: 주소의 계약서. 계약서가 여럿이면 사진 올리기 화면에서 기준 계약서를 바꿀 수 있다(all).
+function Steps({ first, all }: { first: SavedSummary; all: SavedSummary[] }) {
   const router = useRouter();
+  const [item, setItem] = useState(first);
+  const contractId = item.id;
   // 새로고침으로 돌아왔으면 맡겨 둔 확인 화면·결과 화면부터 이어 간다. 사진은 맡기지 않아서 비어 있다.
   const [saved] = useState(() => loadPayslipProgress(contractId, PAYSLIP_RULES_VERSION));
   const [step, setStep] = useState<Step>(saved?.step ?? "upload");
@@ -163,12 +181,22 @@ function Steps({ contractId, item }: { contractId: string; item: SavedSummary })
 
   // 금액을 대조하는 계약(시급·월급·일급)의 형태. 그 밖의 계약과 형태를 모르는 계약은 null
   const kind = item.wage.type === "hourly" || item.wage.type === "daily" || item.wage.type === "monthly" ? item.wage.type : null;
-  const wage =
-    item.wage.amount != null ? `${WAGE_TYPE[item.wage.type ?? "other"] ?? "급여"} ${formatWon(item.wage.amount)}` : "금액 모름";
+  // 사진 올리기에서 기준 계약서를 바꾼다. 올린 사진은 그대로 두고, 앞 계약서로 읽은 값과 결과는 비운다.
+  // 새로고침해도 바꾼 계약서로 이어지게 주소도 바꾼다(기록을 더하지 않아서 뒤로 가기는 그대로 온 화면으로)
+  function pickContract(id: string) {
+    const next = all.find((c) => c.id === id);
+    if (!next || next.id === item.id) return;
+    setItem(next);
+    setPayslip(null);
+    setResult(null);
+    setDeleted(false);
+    window.history.replaceState(null, "", `/my/${encodeURIComponent(next.id)}/payslip`);
+  }
+
   // 어떤 계약서와 견주는지 화면마다 위에 보여준다
   const contractLine = (
     <p className="mb-4 rounded-xl bg-zinc-100 px-4 py-3 text-body-sm text-zinc-700">
-      기준 계약서: <strong className="font-semibold text-zinc-900">{item.workplace ?? "근무 장소 모름"}</strong> · {wage}
+      기준 계약서: <strong className="font-semibold text-zinc-900">{item.workplace ?? "근무 장소 모름"}</strong> · {wageText(item)}
     </p>
   );
 
@@ -184,7 +212,8 @@ function Steps({ contractId, item }: { contractId: string; item: SavedSummary })
             setPayslip(data);
             go("confirm");
           }}
-          onBack={() => router.push("/my")}
+          onBack={() => goBack(router)}
+          intro={all.length > 1 && <ContractPicker all={all} value={item.id} onChange={pickContract} />}
           doc={kind ? { ...PAYSLIP_DOC, tips: PAYSLIP_DOC.tips.map((tip, i) => (i === 0 ? [MUST_SHOW[kind]] : tip)) } : PAYSLIP_DOC}
         />
       )}
@@ -254,5 +283,41 @@ function Steps({ contractId, item }: { contractId: string; item: SavedSummary })
         />
       )}
     </div>
+  );
+}
+
+const wageText = (c: SavedSummary) =>
+  c.wage.amount != null ? `${WAGE_TYPE[c.wage.type ?? "other"] ?? "급여"} ${formatWon(c.wage.amount)}` : "금액 모름";
+
+// 사진 올리기 위의 기준 계약서 고르기(계약서가 둘 이상일 때만). 다른 화면의 "기준 계약서" 줄과 같은 회색 상자에 ▾를 붙인다.
+// 휴대폰 기본 선택 목록(select)을 투명하게 덮는다. 따로 만든 목록보다 손가락·키보드·화면 낭독기에서 그대로 잘 된다.
+// 글자 16px는 아이폰에서 눌렀을 때 화면이 확대되지 않게 하려는 것(보이지 않는 select의 글자).
+function ContractPicker({ all, value, onChange }: { all: SavedSummary[]; value: string; onChange: (id: string) => void }) {
+  const names = storeNames(all);
+  const current = all.find((c) => c.id === value) ?? all[0];
+  return (
+    <label className="relative mb-4 flex">
+      <span className="sr-only">급여명세서와 비교할 계약서</span>
+      <select
+        value={current.id}
+        onChange={(e) => onChange(e.target.value)}
+        className="peer absolute inset-0 w-full cursor-pointer appearance-none text-[16px] opacity-0"
+      >
+        {all.map((c) => (
+          <option key={c.id} value={c.id}>
+            {names.get(c.id)} · {wageText(c)}
+          </option>
+        ))}
+      </select>
+      <span
+        aria-hidden
+        className="flex min-h-11 w-full items-center gap-2 rounded-xl bg-zinc-100 px-4 py-3 text-body-sm text-zinc-700 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-600 peer-active:bg-zinc-200"
+      >
+        <span className="min-w-0 flex-1">
+          기준 계약서: <strong className="font-semibold text-zinc-900">{names.get(current.id)}</strong> · {wageText(current)}
+        </span>
+        <ChevronDown className="size-5 shrink-0 text-zinc-500" />
+      </span>
+    </label>
   );
 }
