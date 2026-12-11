@@ -21,7 +21,7 @@ import type { CheckResult } from "@/rules";
 import { formatPercent, formatWon, spanMinutes } from "@/rules/helpers";
 import type { SaveInput } from "./saved-results-api";
 import { dailyTimesWarning, dayWorkText, needsTimeCheck, scheduleWarning, timeRangeText } from "./schedule-hours";
-import { ErrorBox, PrimaryButton, ScreenHeader, WorkingScreen } from "./ui";
+import { ErrorBox, PrimaryButton, ScreenHeader, useHideWhileWorking, WorkingScreen } from "./ui";
 
 const CHECK_STEPS = [
   { at: 0, text: "근로기준법·최저임금법과 비교하고 있어요" },
@@ -157,6 +157,7 @@ function scheduleGroups(schedule: Schedule) {
 
 export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, check, text = REVIEW_TEXT }: Props) {
   const [loading, setLoading] = useState(false);
+  const rememberScroll = useHideWhileWorking(loading); // 점검하는 동안 이 화면을 감추고, 실패하면 보던 자리로
   const [error, setError] = useState<string | null>(null);
   const [othersOpen, setOthersOpen] = useState(false);
   const c = state.contract;
@@ -264,6 +265,7 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
   };
 
   async function submit() {
+    rememberScroll();
     setLoading(true);
     setError(null);
     try {
@@ -874,7 +876,8 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
   const othersMissing = others.filter((o) => o.value == null).length;
 
   return (
-    <div>
+    // 점검하는 동안에는 이 화면을 감춘다. 덮개(WorkingScreen, body에 뜬다) 아래에서 스크롤되며 꺼진 점검하기 버튼이 비치지 않게
+    <div className={loading ? "hidden" : undefined}>
       {loading && <WorkingScreen title={text.working} steps={CHECK_STEPS} expectedSeconds={8} />}
       <ScreenHeader title={text.title} onBack={loading ? undefined : onBack} />
 

@@ -7,7 +7,7 @@ import { loadPhoto, type Photo } from "@/lib/image";
 import { loadPdfPages, PdfError } from "@/lib/pdf";
 import { SAMPLES, type SampleId } from "@/lib/samples";
 import { MAX_PAGES } from "@/lib/upload-limits";
-import { ErrorBox, PrimaryButton, ScreenHeader, SecondaryButton, WorkingScreen } from "./ui";
+import { ErrorBox, PrimaryButton, ScreenHeader, SecondaryButton, useHideWhileWorking, WorkingScreen } from "./ui";
 
 const EXTRACT_STEPS = [
   { at: 0, text: "사진을 보내고 있어요" },
@@ -76,6 +76,7 @@ export function UploadScreen<T>({
   doc = CONTRACT_DOC,
 }: Props<T>) {
   const [loading, setLoading] = useState(false);
+  const rememberScroll = useHideWhileWorking(loading); // 분석하는 동안 이 화면을 감추고, 실패하면 보던 자리로
   const [error, setError] = useState<string | null>(null);
   // 크게 볼 사진들과 처음 보여줄 장. 여러 장이면 넘겨 볼 수 있다
   const [viewing, setViewing] = useState<{ srcs: string[]; start: number } | null>(null);
@@ -131,6 +132,7 @@ export function UploadScreen<T>({
   }
 
   async function submit() {
+    rememberScroll();
     setLoading(true);
     setError(null);
     try {
@@ -143,7 +145,8 @@ export function UploadScreen<T>({
   }
 
   return (
-    <div className="flex flex-1 flex-col">
+    // 분석하는 동안에는 이 화면을 감춘다. 덮개(WorkingScreen, body에 뜬다) 아래에서 스크롤되며 꺼진 버튼이 비치지 않게
+    <div className={`flex flex-1 flex-col ${loading ? "hidden" : ""}`}>
       {viewing && <PhotoViewer name={doc.name} srcs={viewing.srcs} start={viewing.start} onClose={() => setViewing(null)} />}
       {loading && (
         // AI를 기다리는 최대 시간이 1분 가까이 된다 (1~2장은 30초에 재시도 1번, 3장 이상은 55초. lib/upload-limits.ts)

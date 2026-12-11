@@ -99,8 +99,11 @@ function Flow({
   const [checkedInput, setCheckedInput] = useState<SaveInput | null>(saved?.checkedInput ?? null); // 이 결과를 낸 입력값 (저장용)
   const [isSample, setIsSample] = useState(saved?.sample ?? startWithSample);
   const [sampleId, setSampleId] = useState<SampleId | null>(null); // 샘플 체험 중에 고른 샘플. 아직 안 골랐으면 null
+  // 사진 올리기 화면에 결과 화면에서 왔는지(결과 카드의 "사진 추가", 다른 샘플 보기). 그때만 ‹ 가 보던 결과로 돌아간다
+  const [uploadFromResult, setUploadFromResult] = useState(false);
 
   function go(next: Step) {
+    if (next === "upload") setUploadFromResult(stepRef.current === "result");
     setStep(next);
     window.scrollTo(0, 0);
   }
@@ -126,8 +129,10 @@ function Flow({
     // 고르기를 거쳐 왔으면 고르기로 돌아간다. "내 계약서 확인하기"로 바로 왔으면(고르기를 건너뜀) 앱을 떠난다
     start: opening === "choose" ? "choose" : null,
     "no-contract": "start",
-    // 랜딩의 샘플 체험(/check/sample)으로 들어와 아직 결과를 안 봤으면 첫 화면(동의·로그인)을 거치지 않고 앱을 떠난다
-    upload: result ? "result" : startWithSample && isSample ? null : "start",
+    // 결과 화면에서 사진을 더 넣으러(다른 샘플을 고르러) 왔으면 보던 결과로 돌아간다.
+    // 결과 → 확인 → 올리기로 거꾸로 왔으면 더 뒤로 간다. 결과가 있다고 결과로 보내면 결과 → 확인 → 올리기 → 결과로 끝없이 돈다.
+    // 샘플 체험(/check/sample, 랜딩·홈에서 온다)이면 첫 화면(동의·로그인)을 거치지 않고 앱을 떠난다
+    upload: uploadFromResult && result ? "result" : startWithSample && isSample ? null : "start",
     confirm: "upload",
     result: "confirm",
   };
@@ -154,6 +159,13 @@ function Flow({
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
+
+  // 앱을 떠나 들어온 화면(랜딩이나 홈)으로 돌아간다. 폰 뒤로가기와 같다: 끼워 둔 기록을 지우면 onPopState가 한 번 더 뒤로 간다.
+  // 주소를 직접 열어서 돌아갈 화면이 없으면(기록이 이 화면과 끼워 둔 것뿐) 랜딩으로 간다
+  function leave() {
+    if (window.history.length > 2) window.history.back();
+    else router.push("/");
+  }
 
   function onExtracted(contract: ContractExtraction) {
     // 분석 중에 뒤로가기로 업로드 화면을 떠났으면 결과로 끌고 가지 않는다
@@ -249,7 +261,7 @@ function Flow({
             onBack={() => {
               const target = backTarget.upload;
               if (target) go(target);
-              else router.push("/");
+              else leave();
             }}
           />
         )}
