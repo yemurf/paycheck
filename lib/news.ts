@@ -5,7 +5,8 @@
 // - 확정되지 않은 것(정부 예산안, 계획)은 "예정"이라고 쓰고, when을 "예산안 기준"으로 두고, 본문에 바뀔 수 있다고 적는다.
 // - 판정 기준과 같은 숫자(최저시급 등)는 rules/standards.ts에서 가져온다. 글에 숫자를 직접 쓰면 기준을 고칠 때 어긋난다.
 // - slug는 주소에 들어가므로 영어 소문자와 숫자, 하이픈만 쓰고, 한 번 올린 소식의 slug는 바꾸지 않는다(공유한 링크가 깨진다).
-// - 신청 기간이 지난 소식은 고치거나 지운다(지난 날짜를 앞으로 할 일처럼 두지 않는다).
+// - 신청 기간이 지난 소식은 고치거나 지운다(지난 날짜를 앞으로 할 일처럼 두지 않는다). 홈에 최신 세 개가 걸리니 더 신경 쓴다.
+// - 상세 화면에는 when이 보이지 않는다(목록 카드에만 있다). 언제부터·언제까지인지는 본문(body)에 꼭 적는다.
 import { formatWon } from "../rules/helpers";
 import { BREAK_WAIVABLE_WORK_MINUTES, MIN_WAGE_BY_YEAR, WEEKS_PER_MONTH } from "../rules/standards";
 
@@ -24,6 +25,7 @@ export type NewsItem = {
   // name은 버튼 "{name} 안내 보기"에 들어간다. date는 출처 글이 나온 날("2026. 8. 5."), 날짜가 없는 안내 페이지는 비운다
   source: { name: string; title: string; date?: string; url: string };
   action?: { label: string; href: string }; // 페이체크 안에서 이어서 할 일 (상세 아래 보조 버튼)
+  isNew?: boolean; // 켜면 소식 목록과 홈의 알바 소식 섹션에서 제목 끝에 빨간 "N" 배지가 붙는다(화면 낭독기는 "새 소식")
 };
 
 const won = (n: number) => formatWon(n);
@@ -65,6 +67,7 @@ export const NEWS: NewsItem[] = [
       url: "https://www.moel.go.kr/policy/policydata/view.do?bbs_seq=20261200141",
     },
     action: { label: "내 계약서 다시 확인하기", href: "/my" },
+    isNew: true,
   },
   {
     slug: "minimum-wage-2027",

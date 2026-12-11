@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { PRIMARY_DISABLED, PRIMARY_FILL } from "./button-styles";
+import { stepCaption, stepSpoken, type FlowStep } from "./flow-steps";
 import { Mascot, preloadMascot } from "./landing/Mascot";
 
 // AI를 기다리는 화면(WorkingScreen)의 문서 든 강아지 폭(w-36). 미리 받는 것(useHideWhileWorking)과 그리는 것이 같은 파일이어야 한다
@@ -111,15 +112,17 @@ const COPIED_MS = 2000;
 
 // 복사 버튼의 동작. 모든 복사 버튼이 같이 쓴다(CopyMessage): 결과 카드, 상세, 계약서를 못 받았을 때의 요청 문장, 랜딩 문장 카드.
 // copied: 아직 안 눌렀으면 null, 복사했으면 true(2초 뒤 null로 돌아온다), 복사가 안 됐으면 false.
+// 무엇을 복사했는지도 같이 둔다: 복사한 뒤 글이 바뀌면(사장님께 말할 것의 거르기 칩을 누름) 바뀐 글은 아직 복사하지 않은 것이라 원래 버튼으로 돌아온다.
 export function useCopy(message: string) {
-  const [copied, setCopied] = useState<boolean | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
 
   useEffect(() => {
-    if (copied !== true) return;
-    const timer = setTimeout(() => setCopied(null), COPIED_MS);
+    if (result?.ok !== true) return;
+    const timer = setTimeout(() => setResult(null), COPIED_MS);
     return () => clearTimeout(timer);
-  }, [copied]);
+  }, [result]);
 
+  const copied = result && result.message === message ? result.ok : null;
   const done = copied === true;
 
   async function copy() {
@@ -127,9 +130,9 @@ export function useCopy(message: string) {
     try {
       // https가 아니면 clipboard가 없다
       await navigator.clipboard.writeText(message);
-      setCopied(true);
+      setResult({ ok: true, message });
     } catch {
-      setCopied(false);
+      setResult({ ok: false, message });
     }
   }
 
@@ -142,22 +145,36 @@ export const COPY_DONE_COLOR = "cursor-default bg-zinc-200 text-zinc-600";
 // 카드 안 복사 버튼의 평소 색(연한 파랑)
 export const COPY_SOFT_COLOR = "bg-blue-50 text-blue-700 [--press-color:rgb(36_87_197/0.16)] active:scale-[0.98] active:bg-blue-100";
 
-export function CopyMessage({ message, compact = false }: { message: string; compact?: boolean }) {
+// label: 버튼 이름(기본 "문장 복사하기"). collapsed: 문장 상자를 접어 두고 버튼만 보인다(사장님께 말할 것의 전체 문장 복사).
+// 접어 둔 것은 복사가 안 되면 안내와 함께 글 상자를 펼쳐, 길게 눌러 직접 고를 수 있게 한다.
+export function CopyMessage({
+  message,
+  compact = false,
+  label = "문장 복사하기",
+  collapsed = false,
+}: {
+  message: string;
+  compact?: boolean;
+  label?: string;
+  collapsed?: boolean;
+}) {
   const { copied, done, copy } = useCopy(message);
 
-  const size = compact ? "mt-2 min-h-11 squircle-xl px-4 py-2 text-body-sm font-semibold" : `mt-3 ${BUTTON_SIZE.md}`;
+  // 버튼 위 간격은 문장 상자가 위에 있을 때만 둔다
+  const gap = collapsed ? "" : compact ? "mt-2" : "mt-3";
+  const size = compact ? `${gap} min-h-11 squircle-xl px-4 py-2 text-body-sm font-semibold` : `${gap} ${BUTTON_SIZE.md}`;
   // 기본형(카드 밖)은 화면의 주된 행동이라 파란 주 버튼과 같은 모양이다. 복사하면 두께가 사라진 회색이 된다
   const color = done
     ? `${COPY_DONE_COLOR} transition duration-200 ease-out`
     : compact
       ? `${COPY_SOFT_COLOR} transition duration-200 ease-out`
       : PRIMARY_FILL;
+  // 이어 붙인 글은 줄바꿈이 있다(pre-line). 한 줄짜리 문장은 달라지지 않는다
+  const box = `squircle-xl bg-zinc-100 text-body whitespace-pre-line text-zinc-800 ${compact ? "p-3" : "p-4"}`;
 
   return (
     <div>
-      <blockquote className={`squircle-xl bg-zinc-100 text-body text-zinc-800 ${compact ? "p-3" : "p-4"}`}>
-        {message}
-      </blockquote>
+      {!collapsed && <blockquote className={box}>{message}</blockquote>}
       {/* disabled 대신 aria-disabled: 버튼에 둔 초점이 사라지지 않고, 바뀐 글자를 화면 낭독기가 읽는다. 누름 빛(PressGlow)도 aria-disabled면 꺼진다 */}
       <button
         data-press
@@ -176,14 +193,23 @@ export function CopyMessage({ message, compact = false }: { message: string; com
             <>
               {/* 무엇을 하는 버튼인지 글자보다 먼저 보이게 복사 아이콘(16px)을 둔다. 모든 복사 버튼이 같다 (DESIGN.md 5장) */}
               <Copy aria-hidden className="size-4 shrink-0" />
-              문장 복사하기
+              {label}
             </>
           )}
         </span>
       </button>
-      {copied === false && (
-        <p className="mt-2 text-center text-body-sm text-zinc-500">복사가 안 됐어요. 문장을 길게 눌러 복사해 주세요.</p>
-      )}
+      {copied === false &&
+        (collapsed ? (
+          <>
+            <p role="alert" className="mt-2 text-center text-body-sm text-zinc-500">
+              복사가 안 됐어요. 아래 글을 길게 눌러 복사해 주세요.
+            </p>
+            {/* 한 번 눌러 글 전체가 골라지게 한다(select-all) */}
+            <blockquote className={`mt-2 select-all ${box}`}>{message}</blockquote>
+          </>
+        ) : (
+          <p className="mt-2 text-center text-body-sm text-zinc-500">복사가 안 됐어요. 문장을 길게 눌러 복사해 주세요.</p>
+        ))}
     </div>
   );
 }
@@ -290,18 +316,25 @@ export function Disclaimer({ note }: { note?: ReactNode }) {
 
 // 뒤로 버튼은 아이콘(24px)은 그대로 두고 누르는 영역만 44px. 음수 여백으로 제목 줄 높이(28px)를 넘지 않게 한다.
 // backHref: 앱 밖 페이지(/my 등)에서 버튼 대신 링크로 돌아갈 곳
+// step: 점검 흐름의 몇 단계인지. 주면 제목 줄 아래에 단계 막대를 그린다(StepBar). 흐름이 넘긴다(flow-steps.ts)
 // children: 제목 바로 아래(8px)에 붙일 것. 예: 사장님께 말할 것 상세의 상태 배지와 출처 칩
+// titleAs: 머리줄 글자의 태그. 보통은 화면 제목(h1). 소식 상세처럼 머리줄에 카테고리를 적고 화면 제목(h1)이 아래에 따로 있으면 "p"
 export function ScreenHeader({
   title,
   onBack,
   backHref,
+  step,
   children,
+  titleAs = "h1",
 }: {
   title: string;
   onBack?: () => void;
   backHref?: string;
+  step?: FlowStep;
   children?: ReactNode;
+  titleAs?: "h1" | "p";
 }) {
+  const Title = titleAs;
   const backClass =
     "-my-2 -ml-3 flex size-11 shrink-0 items-center justify-center rounded-xl text-zinc-600 active:bg-zinc-100";
   return (
@@ -317,9 +350,30 @@ export function ScreenHeader({
             <ChevronLeft aria-hidden className="size-6" />
           </Link>
         )}
-        <h1 className="text-title2">{title}</h1>
+        <Title className="text-title2">{title}</Title>
       </div>
+      {step && <StepBar step={step} />}
       {children && <div className="mt-2">{children}</div>}
     </header>
+  );
+}
+
+// 단계 막대(시안 05~07, 09~11): 칸 셋, 지금 단계까지 파랑, 남은 칸 회색. 그 밑에 "2 / 3".
+// 시안은 막대가 제목 위에 있지만, 이 앱의 머리줄은 ‹ 와 제목이 한 줄이라 그 아래에 둔다(제목 위에 작은 라벨을 달지 않는다, DESIGN.md 6장).
+// 누를 수 없다(4px라 누르는 영역이 안 되고, 앞 단계로는 ‹ 로 간다). 단계가 바뀌면 화면 전체가 올라오므로 따로 움직이지 않는다.
+// 낭독기는 막대 대신 "3단계 중 2단계"를 읽는다.
+function StepBar({ step }: { step: FlowStep }) {
+  return (
+    <div className="mt-4">
+      <div aria-hidden className="flex gap-1">
+        {Array.from({ length: step.of }, (_, i) => (
+          <span key={i} className={`h-1 flex-1 rounded-full ${i < step.at ? "bg-blue-600" : "bg-zinc-200"}`} />
+        ))}
+      </div>
+      <p className="mt-2 text-caption font-semibold text-zinc-500 tabular-nums">
+        <span aria-hidden>{stepCaption(step)}</span>
+        <span className="sr-only">{stepSpoken(step)}</span>
+      </p>
+    </div>
   );
 }

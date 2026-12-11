@@ -36,7 +36,7 @@ function withoutRate(input: PayslipCheckInput, year: number, hours: DailyHours |
   const perHour = hours ? agreed / hours.hours : null;
   const parts = [
     basePay != null && basePay > 0
-      ? `기본급 ${formatWon(basePay)}을 계약서 일급으로 나누면 약 ${formatDays(basePay / agreed)}치예요. 실제로 일한 날이 이보다 많다면 덜 받았을 수 있어요.`
+      ? `기본급 ${formatWon(basePay)}을 계약서 일급으로 나누면 약 ${formatDays(basePay / agreed)} 치예요. 실제로 일한 날이 이보다 많다면 덜 받았을 수 있어요.`
       : "명세서에 일급이나 근무일수가 적혀 있지 않아, 실제로 하루에 얼마로 계산했는지는 확인하지 못했어요.",
     perHour != null && hours && perHour < min
       ? `계약서 일급을 ${hours.which}으로 나누면 시간당 ${formatWon(Math.floor(perHour))}으로, ${year}년 최저시급 ${formatWon(min)}보다 낮아요. ${year}년에 일한 시간은 최저시급 이상으로 받아야 하니 같이 확인해 보세요.`

@@ -25,7 +25,7 @@ async function call<T>(input: string, init: RequestInit): Promise<T> {
   }
   // Vercel이 요청 본문 한도(4.5MB)를 넘겨 막은 경우. 이때는 우리 서버 코드까지 오지 않아 JSON 응답이 없다
   if (res.status === 413) {
-    throw new ApiError("TOO_LARGE", "사진이 너무 커서 보내지 못했어요. 장 수를 줄여서 다시 올려 주세요.");
+    throw new ApiError("TOO_LARGE", "사진이 너무 커서 보내지 못했어요. 장수를 줄여서 다시 올려 주세요.");
   }
   const body = await res.json().catch(() => null);
   if (!res.ok || !body?.data) {

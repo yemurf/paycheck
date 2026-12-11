@@ -4,7 +4,7 @@ import { CheckableContractSchema } from "./contract-schema";
 import type { ContractExtraction } from "./contract-schema";
 import { db, DbError, eq } from "./db";
 import { nextResolved } from "./issue-key";
-import { checkContract, type CheckResult, type RuleId, type Status } from "../rules";
+import { checkContract, refreshRequests, type CheckResult, type RuleId, type Status } from "../rules";
 import { contractWeeklyMinutes } from "../rules/payslip/helpers";
 
 export type SaveInput = { contract: ContractExtraction; weeklyHours?: number | null; minor?: boolean };
@@ -33,7 +33,8 @@ type Row = {
 
 // 사장님께 말할 것(홈, /issues)에 보여 줄 항목: "기준과 달라요"와 "확인이 필요해요"만.
 // 제목과 한 줄 요약은 판정 결과(RuleResult)의 것을 그대로 쓴다. 화면에서 다시 지어내지 않는다(결과 화면과 같은 말이어야 한다).
-export type SavedIssue = { ruleId: RuleId; status: Exclude<Status, "ok">; title: string; summary: string };
+// request: 사장님께 보낼 문장. /issues의 전체 문장 복사(F 묶음, docs/plan-copy-all.md)가 모은다. 문장이 없는 항목에는 칸이 없다.
+export type SavedIssue = { ruleId: RuleId; status: Exclude<Status, "ok">; title: string; summary: string; request?: string };
 
 // 목록에 보여줄 요약. 내 계약서 카드는 급여명세서를 무엇과 대조하는지(시급, 주 근로시간, 주휴수당, 수습)를 보여준다.
 export type SavedSummary = {
@@ -57,14 +58,20 @@ export type SavedDetail = SavedSummary & {
   result: CheckResult;
 };
 
+// 사장님께 보낼 문장은 상세 화면(components/issues/IssueDetail.tsx)과 같은 refreshRequests로 채운다.
+// 문장이 생기기 전에 저장한 계약서에도 지금 규칙의 문장이 실리고, 목록에서 모은 문장과 상세의 문장이 같다.
+// 판정(상태·제목·요약·개수)은 저장한 그대로다. 문장만 채운다.
 export function summarize(
-  row: Pick<Row, "id" | "created_at" | "contract" | "weekly_hours" | "result" | "rules_version" | "resolved_rules">,
+  row: Pick<Row, "id" | "created_at" | "contract" | "weekly_hours" | "result" | "rules_version" | "resolved_rules"> &
+    Partial<Pick<Row, "minor">>,
 ): SavedSummary {
   const counts: Record<Status, number> = { problem: 0, check: 0, ok: 0 };
   const issues: SavedIssue[] = [];
-  for (const r of row.result.results) {
+  for (const r of withRequests(row).results) {
     counts[r.status]++;
-    if (r.status !== "ok") issues.push({ ruleId: r.id, status: r.status, title: r.title, summary: r.summary });
+    if (r.status !== "ok") {
+      issues.push({ ruleId: r.id, status: r.status, title: r.title, summary: r.summary, ...(r.request && { request: r.request }) });
+    }
   }
   return {
     id: row.id,
@@ -79,6 +86,23 @@ export function summarize(
     resolved: (row.resolved_rules ?? []) as RuleId[],
     rulesVersion: row.rules_version,
   };
+}
+
+// 저장한 판정 결과에 지금 규칙의 사장님께 보낼 문장을 채운다. 다시 판정하지 못하면(예전 모양의 계약 내용) 저장한 것 그대로.
+function withRequests(row: Pick<Row, "created_at" | "contract" | "weekly_hours" | "result"> & Partial<Pick<Row, "minor">>): CheckResult {
+  try {
+    return refreshRequests(
+      row.result,
+      {
+        contract: { ...row.contract, evidence: [], low_confidence_fields: [] },
+        weeklyHours: row.weekly_hours,
+        minor: row.minor ?? false,
+      },
+      new Date(row.created_at),
+    );
+  } catch {
+    return row.result;
+  }
 }
 
 // 판정은 브라우저가 보낸 결과를 믿지 않고 서버에서 규칙 코드로 다시 한다. AI 설명은 저장하지 않는다.
@@ -101,7 +125,7 @@ export async function saveResult(userId: string, input: SaveInput): Promise<Save
 
 export async function listResults(userId: string): Promise<SavedSummary[]> {
   const rows = await db<Row[]>(
-    `check_results?user_id=${eq(userId)}&select=id,created_at,contract,weekly_hours,result,rules_version,resolved_rules&order=created_at.desc&limit=50`,
+    `check_results?user_id=${eq(userId)}&select=id,created_at,contract,weekly_hours,minor,result,rules_version,resolved_rules&order=created_at.desc&limit=50`,
   );
   return rows.map(summarize);
 }

@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { NEWS_CATEGORIES, newsMeta, type NewsCategory, type NewsItem } from "@/lib/news";
+import { NEWS_CATEGORIES, type NewsCategory, type NewsItem } from "@/lib/news";
+import { NewsCard } from "./NewsCard";
 
 type Filter = "전체" | NewsCategory;
 const FILTERS: Filter[] = ["전체", ...NEWS_CATEGORIES];
@@ -43,7 +43,8 @@ export function NewsList({ items }: { items: NewsItem[] }) {
   return (
     <>
       {/* 360px 폰에서는 칩 넷이 한 줄에 안 들어가서, 화면 대신 칩 줄만 옆으로 민다 */}
-      <div role="group" aria-label="소식 종류" className="-mx-5 mt-6 flex gap-2 overflow-x-auto px-5 pb-1">
+      {/* 위 간격은 머리줄(ScreenHeader)의 아래 여백이 맡는다 */}
+      <div role="group" aria-label="소식 종류" className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
         {FILTERS.map((f) => {
           const on = f === filter;
           return (
@@ -65,14 +66,7 @@ export function NewsList({ items }: { items: NewsItem[] }) {
       <ul className="mt-4 space-y-4">
         {shown.map((item) => (
           <li key={item.slug}>
-            <Link
-              href={`/news/${item.slug}`}
-              className="block squircle-3xl bg-zinc-100 p-4 transition active:scale-[0.98] active:bg-zinc-200"
-            >
-              <h2 className="text-title3 text-zinc-900">{item.title}</h2>
-              <p className="mt-2 text-body-sm text-zinc-700">{item.summary}</p>
-              <p className="mt-3 text-caption text-zinc-600">{newsMeta(item)}</p>
-            </Link>
+            <NewsCard item={item} heading="h2" meta newBadge={!!item.isNew} />
           </li>
         ))}
       </ul>

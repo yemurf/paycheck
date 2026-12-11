@@ -6,6 +6,7 @@ import { logUsage, requestInfo } from "@/lib/usage";
 
 // 로그인한 사용자의 점검 결과.
 // GET  /api/results → { data: { items: SavedSummary[] } } 최근 50개
+//   items[].issues[].request: 사장님께 보낼 문장(있을 때만). 예전에 저장한 계약서도 지금 규칙으로 채운다(lib/saved-results.ts의 summarize)
 // POST /api/results  { contract, weeklyHours?, minor? } → { data: { item: SavedSummary } }
 //   판정은 서버가 다시 한다. 사진은 받지도 저장하지도 않는다.
 // 로그인 안 했으면 401, DB 설정이 없으면 503.
