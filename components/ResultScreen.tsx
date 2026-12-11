@@ -181,9 +181,9 @@ function OwnContractCard({ onStart }: { onStart: () => void }) {
         <p className="mt-3 text-body-sm text-zinc-600">점검은 로그인 없이 되고, 저장할 때만 카카오나 구글로 로그인해요.</p>
       )}
       <div className="mt-4">
-        {/* 화살표 대신 문서 돋보기 아이콘을 글자 앞에 둔다(서류를 살펴본다는 뜻). 마우스를 올리면 떠오른다(lift).
+        {/* 화살표 대신 문서 돋보기 아이콘을 글자 앞에 둔다(서류를 살펴본다는 뜻).
             버튼의 gap-1(4px)에 4px를 더해 아이콘과 글자 사이를 8px로 맞춘다 */}
-        <PrimaryButton size="sm" lift onClick={onStart}>
+        <PrimaryButton size="sm" onClick={onStart}>
           <FileSearch aria-hidden className="mr-1 size-4 shrink-0" />
           내 계약서 확인하기
         </PrimaryButton>

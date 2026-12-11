@@ -26,17 +26,17 @@ const PAYSLIP_DOC: UploadDoc = {
     { at: 8, text: "받은 돈과 뗀 돈을 정리하고 있어요" },
     { at: 15, text: "거의 다 됐어요" },
   ],
+  // 가릴 정보는 위의 빨간 경고 상자에 있으니 도움말에서 다시 적지 않는다(12/11, 글 줄이기)
   tips: [
-    ["명세서 전체가 나오게 올려 주세요.", "화면을 캡처한 사진도 괜찮아요"],
     ["시급, 근무시간, 항목별 금액, 실지급액(통장에 들어온 돈)이 보여야 해요"],
-    ["PDF는 주민등록번호와 계좌번호가 가려진 것만 올려 주세요"],
+    ["PDF는 가려진 것만 올려 주세요.", "화면 캡처도 괜찮아요"],
   ],
   maskItems: "주민등록번호와 계좌번호",
 };
 
-// 명세서에서 보여야 하는 값(tips의 둘째 줄). 계약서의 임금 형태에 따라 대조에 쓰는 값이 다르다.
+// 명세서에서 보여야 하는 값(tips의 첫째 줄). 계약서의 임금 형태에 따라 대조에 쓰는 값이 다르다.
 const MUST_SHOW = {
-  hourly: PAYSLIP_DOC.tips[1][0],
+  hourly: PAYSLIP_DOC.tips[0][0],
   daily: "일급, 근무일수, 항목별 금액, 실지급액(통장에 들어온 돈)이 보여야 해요",
   monthly: "기본급·수당 같은 항목별 금액, 실지급액(통장에 들어온 돈)이 보여야 해요",
 } as const;
@@ -172,7 +172,7 @@ function Steps({ contractId, item }: { contractId: string; item: SavedSummary })
             go("confirm");
           }}
           onBack={() => router.push("/my")}
-          doc={kind ? { ...PAYSLIP_DOC, tips: PAYSLIP_DOC.tips.map((tip, i) => (i === 1 ? [MUST_SHOW[kind]] : tip)) } : PAYSLIP_DOC}
+          doc={kind ? { ...PAYSLIP_DOC, tips: PAYSLIP_DOC.tips.map((tip, i) => (i === 0 ? [MUST_SHOW[kind]] : tip)) } : PAYSLIP_DOC}
         />
       )}
       {step === "confirm" && payslip && (

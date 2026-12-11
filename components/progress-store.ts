@@ -79,7 +79,7 @@ let freshCount = 0;
 const freshListeners = new Set<() => void>();
 
 // 새 점검을 어느 화면부터 열지. "choose": 점검 탭 첫 화면(근로계약서 점검 / 급여명세서 확인 고르기),
-// "contract": 근로계약서 점검 첫 화면(동의 체크). "내 계약서 확인하기" 버튼은 무엇을 할지 이미 정해서 누르니 고르기를 건너뛴다.
+// "contract": 근로계약서 점검 첫 화면(가리기 안내). "내 계약서 확인하기" 버튼은 무엇을 할지 이미 정해서 누르니 고르기를 건너뛴다.
 export type FreshOpening = "choose" | "contract";
 let freshOpening: FreshOpening = "choose";
 

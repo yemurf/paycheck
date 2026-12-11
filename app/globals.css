@@ -76,12 +76,14 @@
   */
 
   --animate-screen-in: screen-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
-  --animate-float: float 2.4s ease-in-out infinite; /* 점검 중 기다리는 화면의 아이콘 */
+  /* AI를 기다리는 화면(WorkingScreen)의 문서 든 강아지: 고개가 줄을 따라 기울고, 파란 표시가 두 줄을 차례로 따라간다 */
+  --animate-read: read 3s ease-in-out infinite;
+  --animate-read-line-1: read-line-1 3s linear infinite;
+  --animate-read-line-2: read-line-2 3s linear infinite;
   /* 랜딩 강아지: 화면에 들어올 때 한 번만 (components/landing/Reveal.tsx) */
   --animate-wave: wave 1.1s ease-in-out both;
   --animate-tilt: tilt 1.3s ease-in-out both;
   --animate-hop: hop 0.8s cubic-bezier(0.3, 0.7, 0.4, 1) both;
-  --animate-scan: scan 1.8s ease-in-out infinite;
   --animate-pop: pop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -167,13 +169,51 @@
   }
 }
 
-@keyframes float {
+/*
+  문서를 읽는 강아지(read): 한 줄을 읽는 동안(0~42%, 50~92%) 고개가 왼쪽에서 오른쪽으로 천천히 기울고,
+  다음 줄로 넘어갈 때(42~50%, 92~100%) 왼쪽으로 빨리 돌아온다. 발끝(origin-bottom)이 축이라 문서는 거의 제자리다.
+*/
+@keyframes read {
   0%,
+  50%,
   100% {
-    transform: translateY(0);
+    transform: rotate(-2.5deg);
   }
+  42%,
+  92% {
+    transform: rotate(2.5deg);
+  }
+}
+
+/* 읽고 있는 줄의 표시: 첫째 줄은 0~42%, 둘째 줄은 50~92%에 왼쪽에서 오른쪽으로 찬다. 끝에서 둘 다 흐려졌다가 처음부터 */
+@keyframes read-line-1 {
+  0% {
+    opacity: 1;
+    scale: 0 1;
+  }
+  42%,
+  92% {
+    opacity: 1;
+    scale: 1 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1 1;
+  }
+}
+@keyframes read-line-2 {
+  0%,
   50% {
-    transform: translateY(-8px);
+    opacity: 1;
+    scale: 0 1;
+  }
+  92% {
+    opacity: 1;
+    scale: 1 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1 1;
   }
 }
 
@@ -223,16 +263,6 @@
   }
   75% {
     transform: translateY(-6px);
-  }
-}
-
-@keyframes scan {
-  0%,
-  100% {
-    top: 12%;
-  }
-  50% {
-    top: 80%;
   }
 }
 

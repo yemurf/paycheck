@@ -3,6 +3,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { PRIMARY_FILL } from "@/components/button-styles";
 import { collectIssues, payMonth, storeNames } from "@/components/issues/collect";
 import { IssueBanner, IssueItems } from "@/components/issues/IssueList";
 import { Mascot } from "@/components/landing/Mascot";
@@ -64,7 +65,7 @@ export function WithRecords({ name, items }: { name: string | null; items: Saved
       <Link
         href={`/my/${picked.id}/payslip`}
         data-press
-        className="group mt-8 flex min-h-14 w-full items-center justify-center gap-1 squircle-2xl bg-blue-600 px-4 py-3 text-center text-headline text-white shadow-sm shadow-blue-600/20 transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-600/30 active:scale-[0.98] active:bg-blue-700"
+        className={`group mt-8 flex min-h-14 w-full items-center justify-center gap-1 squircle-2xl px-4 py-3 text-center text-headline ${PRIMARY_FILL}`}
       >
         급여명세서 확인하기
         <ArrowRight aria-hidden className="size-5 shrink-0 transition-transform duration-200 ease-out group-hover:translate-x-1" />

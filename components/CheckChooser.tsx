@@ -40,7 +40,7 @@ function useSavedContracts(): SavedContracts {
 type Props = {
   // choose: 고르기 화면(시안 "04 점검 탭"). payslip: "급여명세서 확인"을 눌렀는데 바로 갈 수 없을 때의 안내 화면(로그인, 먼저 점검)
   view: "choose" | "payslip";
-  onContract: () => void; // 근로계약서 점검 첫 화면(동의 체크)으로
+  onContract: () => void; // 근로계약서 점검 첫 화면(가리기 안내)으로
   onPayslipGate: () => void; // 안내 화면으로
   onBack: () => void; // 안내 화면에서 고르기로
 };

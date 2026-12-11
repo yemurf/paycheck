@@ -3,6 +3,7 @@
 import { ExternalLink, Phone } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { CONSULT_ONLINE_URL, CONSULT_PHONE, consultStatus } from "@/lib/consult-hours";
+import { PRIMARY_FILL } from "./button-styles";
 import { COPY_DONE_COLOR, COPY_SOFT_COLOR } from "./ui";
 
 // 1350 전화 상담 카드. 쓰는 곳: 법적 근거 페이지, 급여명세서 대조 결과(덜 받은 금액이 있을 때),
@@ -57,9 +58,7 @@ export function CallConsult({ title, tone = "soft", heading: Heading = "h2", cla
         <a
           href={`tel:${CONSULT_PHONE}`}
           data-press
-          className={`${BUTTON} transition ${
-            tone === "primary" ? "bg-blue-600 text-white shadow-sm shadow-blue-600/20 active:scale-[0.98] active:bg-blue-700" : COPY_SOFT_COLOR
-          }`}
+          className={`${BUTTON} ${tone === "primary" ? PRIMARY_FILL : `transition ${COPY_SOFT_COLOR}`}`}
         >
           <Phone aria-hidden className="size-4 shrink-0" />
           {CONSULT_PHONE} 전화 상담

@@ -1,29 +1,20 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
 import { AppLogo } from "./AppLogo";
-import { PrimaryButton } from "./ui";
+import { MaskWarning, PrimaryButton } from "./ui";
+import { CONTRACT_MASK_ITEMS } from "./UploadScreen";
 
-const STEPS = [
-  { title: "가린 사진 올리기", body: "주민등록번호, 계좌번호, 주소, 연락처, 서명, 사업주 정보를 가린 계약서 사진을 골라요" },
-  { title: "읽은 내용 확인", body: "AI가 읽은 급여와 근무시간을 확인하고 고쳐요" },
-  { title: "점검 결과 보기", body: "확인이 필요한 조항과 사장님께 보낼 문장까지 알려드려요" },
-];
-
-const BADGES = ["로그인 없이 바로", "사진 저장 안 함", "30초 안에 결과"];
-
-// 근로계약서 점검의 첫 화면(동의 체크). 점검 탭의 고르기 화면(CheckChooser)에서 "근로계약서 점검"을 누르거나,
+// 근로계약서 점검의 첫 화면(가리기 안내). 점검 탭의 고르기 화면(CheckChooser)에서 "근로계약서 점검"을 누르거나,
 // 랜딩·홈의 "내 계약서 확인하기"로 바로 온다. "내 계약서" 전용이다. 샘플 체험은 랜딩 버튼과 /check/sample로만 들어간다.
+// 이 화면이 할 일은 개인정보를 가린 사진을 준비하게 하는 것 하나다. 무엇을 점검하는지, 몇 단계인지는 랜딩·홈에 있어서 두지 않는다.
+// 체크박스는 두지 않는다: 가렸는지는 사진을 붙인 뒤 올리기 화면에서 확인받고(체크해야 분석하기가 켜진다),
+// 해외 전송은 분석하기 아래에 한 줄로 알린다(개인정보처리방침 4장에 자세히). 12/11 테스트 피드백.
 type Props = {
   onStart: () => void;
   onNoContract: () => void;
 };
 
 export function StartScreen({ onStart, onNoContract }: Props) {
-  // 해외 전송·직접 가리기 안내에 체크해야 '내 계약서 확인하기'가 켜진다
-  const [agreed, setAgreed] = useState(false);
-
   return (
     <div className="flex flex-1 flex-col">
       <div className="flex-1 pt-4">
@@ -31,51 +22,17 @@ export function StartScreen({ onStart, onNoContract }: Props) {
         <AppLogo />
 
         <h1 className="mt-6 text-title1">
-          알바 근로계약서,
+          개인정보를 가린
           <br />
-          사인하기 전에 확인해 보세요
+          계약서 사진을 준비해 주세요
         </h1>
-        <p className="mt-3 text-body text-zinc-600">
-          최저임금, 수습 기간 급여, 주휴수당, 휴게시간, 필수 항목이 근로기준법·최저임금법에 맞는지 확인해 드려요.
-        </p>
 
-        <p className="mt-4 text-body-sm text-zinc-500">{BADGES.join(" · ")}</p>
-
-        <ol className="mt-8 space-y-4">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="flex gap-3">
-              <span className="w-4 shrink-0 text-headline font-bold text-blue-600">{i + 1}</span>
-              <div>
-                <p className="text-headline">{s.title}</p>
-                <p className="mt-1 text-body-sm text-zinc-500">{s.body}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-
-        <label className="mt-8 flex gap-3 squircle-2xl bg-zinc-50 p-4 text-body-sm text-zinc-700 ring-1 ring-zinc-200">
-          {/* 체크박스를 첫 줄 가운데에 맞춘다 (1lh = 한 줄 높이라 행간이 바뀌어도 맞는다) */}
-          <span className="flex h-[1lh] shrink-0 items-center">
-            <input
-              type="checkbox"
-              checked={agreed}
-              onChange={(e) => setAgreed(e.target.checked)}
-              className="size-5 accent-blue-600"
-            />
-          </span>
-          <span>
-            사진은 분석을 위해 해외 AI 서비스(OpenRouter를 거쳐 Claude AI)로 전송돼요. 페이체크는 사진을 저장하지
-            않아요. 주민등록번호, 계좌번호, 주소, 연락처, 서명, 사업주 정보는 <strong className="rounded bg-red-200 box-decoration-clone px-1 text-zinc-900">올리기 전에 직접 가려</strong>{" "}
-            주세요.{" "}
-            <Link href="/privacy" className="underline underline-offset-2">
-              자세히 보기
-            </Link>
-          </span>
-        </label>
+        {/* 페이체크가 대신 가려 준다고 오해하지 않게 "직접"을 넣고, 이름표와 목록은 줄을 나눈다 */}
+        <MaskWarning className="mt-6" lines={["직접 가려야 할 정보", CONTRACT_MASK_ITEMS]} />
       </div>
 
       <div className="space-y-3 pt-6 pb-4">
-        <PrimaryButton arrow disabled={!agreed} onClick={onStart}>
+        <PrimaryButton arrow onClick={onStart}>
           내 계약서 확인하기
         </PrimaryButton>
         <button onClick={onNoContract} className="min-h-11 w-full text-body-sm text-zinc-500 underline underline-offset-2">

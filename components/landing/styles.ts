@@ -11,7 +11,4 @@ export const CARD_STEP = "border border-blue-100 bg-white shadow-[0_3px_0_var(--
 export const CHIP = "border border-zinc-200 bg-white shadow-[0_2px_0_var(--color-zinc-200)]";
 // 히어로의 기울어진 문서 카드: 파란 테두리에 오른쪽 아래로 밀린 파란 그림자
 export const HERO_DOC = "border-2 border-blue-600 bg-blue-50 shadow-[8px_10px_0_var(--color-blue-600)]";
-// 주 버튼 "내 계약서": 아래 4px 진한 파랑 두께. 누르면 버튼이 4px 내려가며 두께가 사라져 실제로 눌린 것처럼 보인다.
-// 모바일에는 마우스를 올리는 동작이 없어서, 누르는 순간의 반응을 이것으로 준다(누름 빛 data-press와 함께).
-export const CTA_EDGE =
-  "shadow-[0_4px_0_var(--color-blue-800)] active:translate-y-1 active:shadow-none transition-[translate,box-shadow,background-color] duration-100 ease-out";
+// 주 버튼 "내 계약서"의 아래 두께(예전 CTA_EDGE)는 앱 전체의 파란 주 버튼이 같이 쓰게 되어 components/button-styles.ts로 옮겼다.
