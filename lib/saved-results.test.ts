@@ -186,7 +186,7 @@ describe("목록 요약의 사장님께 말할 것", () => {
     const summary = summarize(built);
     const expected = built.result.results
       .filter((r) => r.status !== "ok")
-      .map((r) => ({ ruleId: r.id, status: r.status, title: r.title, summary: r.summary }));
+      .map((r) => ({ ruleId: r.id, status: r.status, title: r.title, summary: r.summary, ...(r.request && { request: r.request }) }));
     expect(expected.length).toBeGreaterThan(0); // 샘플 계약서에는 기준과 다른 조항이 있다
     expect(summary.issues).toEqual(expected);
     expect(summary.issues.length).toBe(summary.counts.problem + summary.counts.check);
@@ -196,5 +196,80 @@ describe("목록 요약의 사장님께 말할 것", () => {
     const built = row();
     const allOk = { ...built, result: { ...built.result, results: built.result.results.map((r) => ({ ...r, status: "ok" as const })) } };
     expect(summarize(allOk).issues).toEqual([]);
+  });
+});
+
+// F 묶음(전체 문장 복사, docs/plan-copy-all.md F-1): 목록이 문장을 모을 수 있게 요약 항목에 사장님께 보낼 문장을 싣는다
+describe("목록 요약의 사장님께 보낼 문장", () => {
+  // 문장이 생기기 전(D 묶음 전)에 저장한 계약서처럼 "확인이 필요해요"의 문장을 지운다. 휴게시간(R4)·필수 기재사항(R5)은 그전에도 있었다
+  const beforeAsks = () => {
+    const built = row();
+    return {
+      ...built,
+      result: {
+        ...built.result,
+        results: built.result.results.map((r) => (r.status === "check" && r.id !== "R4" && r.id !== "R5" ? { ...r, request: undefined } : r)),
+      },
+    };
+  };
+
+  it("문장이 있는 항목은 판정 결과의 문장을 그대로 싣는다", () => {
+    const built = row();
+    const issues = summarize(built).issues;
+    for (const issue of issues) {
+      expect(issue.request).toBe(built.result.results.find((r) => r.id === issue.ruleId)!.request);
+    }
+    expect(issues.filter((i) => i.request).length).toBeGreaterThan(1);
+  });
+
+  it("문장이 없는 항목에는 request 칸이 없다", () => {
+    const built = row();
+    // 다시 판정해도 요약이 다르면 채우지 않으므로, 요약을 바꿔 문장이 없는 항목을 만든다
+    const results = built.result.results.map((r) =>
+      r.id === "R1" ? { ...r, summary: "예전 규칙의 요약", request: undefined } : r,
+    );
+    const issue = summarize({ ...built, result: { ...built.result, results } }).issues.find((i) => i.ruleId === "R1")!;
+    expect(issue).toBeDefined();
+    expect("request" in issue).toBe(false);
+  });
+
+  it("문장이 생기기 전에 저장한 계약서도 요약에는 문장이 있다 (상세와 같은 refreshRequests)", () => {
+    const old = beforeAsks();
+    expect(old.result.results.some((r) => r.status === "check" && !r.request)).toBe(true);
+    expect(summarize(old).issues).toEqual(summarize(row()).issues);
+  });
+
+  it("문장을 채워도 판정(상태·제목·요약·개수)과 해결 표시는 저장한 그대로다", () => {
+    const old = beforeAsks();
+    const summary = summarize({ ...old, resolved_rules: ["R1"] });
+    const withoutRequest = summary.issues.map(({ ruleId, status, title, summary }) => ({ ruleId, status, title, summary }));
+    expect(withoutRequest).toEqual(
+      old.result.results.filter((r) => r.status !== "ok").map((r) => ({ ruleId: r.id, status: r.status, title: r.title, summary: r.summary })),
+    );
+    expect(summary.counts).toEqual(summarize(old).counts);
+    expect(summary.resolved).toEqual(["R1"]);
+  });
+
+  it("다시 판정하지 못하는 예전 모양의 계약 내용이어도 던지지 않고 저장한 그대로 요약한다", () => {
+    const old = beforeAsks();
+    // 임금 칸이 없는 예전 모양: 다시 판정(checkContract)하다가 던진다
+    const broken = { ...old, contract: { ...old.contract, wage: undefined as unknown as typeof old.contract.wage } };
+    const summary = summarize(broken);
+    expect(summary.issues.length).toBe(old.result.results.filter((r) => r.status !== "ok").length);
+    expect(summary.issues.find((i) => i.ruleId === "R1")!.request).toBeUndefined();
+  });
+
+  it("목록을 읽을 때 18세 미만 여부(minor)도 같이 읽는다 (다시 판정할 때 필요하다)", async () => {
+    reply = [row()];
+    await listResults(USER);
+    expect(calls[0].url).toMatch(/select=[^&]*\bminor\b/);
+  });
+
+  it("계약서 50개를 요약해도 금방 끝난다 (계산만 하고 DB·AI는 부르지 않는다)", () => {
+    const rows = Array.from({ length: 50 }, beforeAsks);
+    const started = performance.now();
+    rows.forEach(summarize);
+    expect(performance.now() - started).toBeLessThan(500);
+    expect(calls).toEqual([]);
   });
 });

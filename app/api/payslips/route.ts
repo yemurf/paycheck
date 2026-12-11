@@ -4,6 +4,7 @@ import { getSessionUser } from "@/lib/session";
 
 // 로그인한 사용자의 급여명세서 대조 결과 (저장은 대조할 때 POST /api/payslip/check가 한다).
 // GET /api/payslips → { data: { items: SavedPayslipSummary[] } } 최근 100개, 최근에 저장한 것부터
+//   items[].issues[].request: 사장님께 보낼 문장(저장한 판정 결과에 있을 때만)
 // 로그인 안 했으면 401, DB 설정이 없으면 503.
 
 const fail = (status: number, code: string, message: string) =>
