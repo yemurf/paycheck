@@ -110,7 +110,7 @@ describe("항목 상세 주소", () => {
   it("모양이 다른 주소는 받지 않는다", () => {
     expect(parseIssueKey(uuid)).toBeNull(); // 규칙 id가 없다
     expect(parseIssueKey(`${uuid}-`)).toBeNull();
-    expect(parseIssueKey(`${uuid}-P3`)).toBeNull(); // 급여명세서 항목은 아직 저장하지 않는다
+    expect(parseIssueKey(`${uuid}-P3`)).toBeNull(); // 급여명세서 항목은 아직 상세에서 열지 않는다(키 모양은 lib/issue-key.test.ts)
     expect(parseIssueKey("cafe-R2")).toBeNull(); // 계약서 id가 uuid가 아니다
     expect(parseIssueKey(`${uuid}-R2-R3`)).toBeNull();
     expect(parseIssueKey(`x${uuid}-R2`)).toBeNull();

@@ -1,5 +1,6 @@
 -- 페이체크 DB 스키마. Supabase 대시보드 → SQL Editor에 붙여 넣고 실행한다.
--- 로그인한 사용자가 점검한 결과만 저장한다. 사진은 저장하지 않는다.
+-- 로그인한 사용자의 계약서 점검 결과와 급여명세서 대조 결과를 저장한다. 사진은 저장하지 않는다.
+-- 두 번 실행해도 오류가 나지 않게 쓴다. 표나 열을 더하면 코드를 배포하기 전에 여기 SQL부터 실행한다.
 
 create table if not exists public.check_results (
   id uuid primary key default gen_random_uuid(),
@@ -17,6 +18,33 @@ create index if not exists check_results_user_created
 
 -- 브라우저에서 바로 읽고 쓰지 못하게 막는다. 정책을 만들지 않으면 서버의 비밀 키로만 접근할 수 있다.
 alter table public.check_results enable row level security;
+
+-- 계약서 점검 항목의 "해결됐어요"(사장님께 말할 것). 예: {R2,R4}
+-- 표를 따로 두지 않고 줄에 남겨서, 계약서를 지우면 해결 표시도 같이 사라진다.
+-- 코드(lib/saved-results.ts의 listResults)가 이 열을 읽으므로, 코드를 배포하기 전에 먼저 실행한다.
+alter table public.check_results add column if not exists resolved_rules text[] not null default '{}';
+
+-- 급여명세서 대조 결과. 로그인해서 대조하면 자동으로 저장한다(lib/payslip-results.ts). 계약서 하나에 일한 달마다 한 줄.
+-- 사진과 명세서에서 읽은 값(항목 이름, 지급일 등)은 저장하지 않는다. 판정 문장 안의 금액은 들어 있다.
+-- 계약서(check_results)를 지우면 그 계약서로 대조한 결과도 함께 지워진다(on delete cascade).
+create table if not exists public.payslip_results (
+  id uuid primary key default gen_random_uuid(),
+  user_id text not null,                      -- check_results.user_id와 같은 값
+  contract_id uuid not null references public.check_results(id) on delete cascade,
+  created_at timestamptz not null default now(),   -- 다시 대조하면 그때로 바꾼다
+  pay_month text not null check (pay_month ~ '^\d{4}-(0[1-9]|1[0-2])$'),  -- 일한 달 "2026-11"
+  rules_version text not null,                -- 대조 기준 버전 (PAYSLIP_RULES_VERSION)
+  shortfall integer not null default 0,       -- 덜 받은 금액 합계(원)
+  notice text,                                -- 금액을 대조하지 못한 계약일 때의 안내
+  results jsonb not null,                     -- 항목별 판정 결과 PayslipRuleResult[] (problem → check → ok 순). AI 설명은 빼고 저장
+  resolved_rules text[] not null default '{}',     -- "해결됐어요"를 누른 항목. 예: {P3}
+  unique (user_id, contract_id, pay_month)    -- 같은 달을 다시 대조하면 덮어쓴다
+);
+
+create index if not exists payslip_results_user_created
+  on public.payslip_results (user_id, created_at desc);
+
+alter table public.payslip_results enable row level security;
 
 -- 이용 기록. 운영자 대시보드(방문·점검 횟수, 유입 경로, AI 사용량, 자주 걸리는 조항)에 쓴다.
 -- 누가 했는지는 남기지 않는다: IP, 로그인 정보, 계약 내용, 사진 없음.

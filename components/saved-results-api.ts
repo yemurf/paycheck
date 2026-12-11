@@ -1,5 +1,6 @@
 // 로그인한 사용자의 점검 결과 저장 (화면에서 쓰는 부분).
 // 서버: POST·GET /api/results, GET·PUT·DELETE /api/results/:id (app/api/results). 판정은 서버가 다시 하니 결과는 보내지 않는다.
+// 급여명세서 대조 결과는 components/payslip-results-api.ts (이 파일의 call을 같이 쓴다).
 import type { ContractExtraction } from "@/lib/contract-schema";
 import type { SavedDetail, SavedSummary } from "@/lib/saved-results";
 // 테스트(vitest)가 "@/" 경로의 실제 코드를 못 찾아서 상대 경로로 가져온다
@@ -14,7 +15,7 @@ export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; 
 
 const FALLBACK = "잠시 후 다시 시도해 주세요.";
 
-async function call<T>(url: string, init?: RequestInit): Promise<ApiResult<T>> {
+export async function call<T>(url: string, init?: RequestInit): Promise<ApiResult<T>> {
   try {
     const res = await fetch(url, { cache: "no-store", ...init });
     const json = await res.json().catch(() => null);
@@ -42,8 +43,9 @@ export const getResult = (id: string) => call<{ item: SavedSummary }>(`/api/resu
 export const getSavedDetail = (id: string) => call<{ item: SavedDetail }>(`/api/results/${encodeURIComponent(id)}`);
 
 // 저장한 계약 내용을 고친다. 결과는 보내지 않는다: 서버가 고친 내용으로 다시 판정해서 함께 바꾼다.
+// 다시 판정했으니 "해결됐어요" 표시가 비고, 이 계약서로 대조한 급여명세서 결과가 지워진다(deletedPayslips: 지운 개수).
 export const updateResult = (id: string, input: SaveInput) =>
-  call<{ item: SavedSummary }>(`/api/results/${encodeURIComponent(id)}`, {
+  call<{ item: SavedSummary; deletedPayslips: number }>(`/api/results/${encodeURIComponent(id)}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
@@ -52,11 +54,18 @@ export const updateResult = (id: string, input: SaveInput) =>
 export const deleteResult = (id: string) =>
   call<{ deleted: true }>(`/api/results/${encodeURIComponent(id)}`, { method: "DELETE" });
 
-// 탈퇴: 저장한 결과를 모두 지우고 카카오 연결을 끊고 로그아웃한다 (app/api/auth/withdraw).
+// 탈퇴: 저장한 결과(급여명세서 대조 결과 포함)를 모두 지우고 카카오 연결을 끊고 로그아웃한다 (app/api/auth/withdraw).
+// deleted: 지운 계약서 점검 결과 수, deletedPayslips: 지운 급여명세서 대조 결과 수
 // confirm을 JSON으로 보내야만 서버가 받는다. unlinked가 false면 연결은 끊지 못한 것이다.
 // 구글로 로그인한 사람은 서버가 연결을 끊을 수 없어서 늘 provider: "google", unlinked: false다.
 export const withdraw = () =>
-  call<{ withdrawn: true; deleted: number; provider: "kakao" | "google" | null; unlinked: boolean }>("/api/auth/withdraw", {
+  call<{
+    withdrawn: true;
+    deleted: number;
+    deletedPayslips: number;
+    provider: "kakao" | "google" | null;
+    unlinked: boolean;
+  }>("/api/auth/withdraw", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ confirm: true }),

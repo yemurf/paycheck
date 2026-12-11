@@ -8,6 +8,7 @@ import {
   getResult,
   listResults,
   saveResult,
+  setResolved,
   summarize,
   toSavedContract,
 } from "./saved-results";
@@ -133,6 +134,49 @@ describe("목록 요약의 급여명세서 대조 기준", () => {
     const [item] = await listResults(USER);
     expect(calls[0].url).toContain("weekly_hours");
     expect(item.weeklyMinutes).toBe(15 * 60);
+  });
+});
+
+describe("해결됐어요 (계약서 점검 항목)", () => {
+  it("목록을 읽을 때 해결 표시(resolved_rules)도 같이 읽어 resolved로 준다", async () => {
+    reply = [{ ...row(), resolved_rules: ["R2"] }];
+    const [item] = await listResults(USER);
+    expect(calls[0].url).toContain("resolved_rules");
+    expect(item.resolved).toEqual(["R2"]);
+  });
+
+  it("해결 표시가 없는 줄은 빈 목록", () => {
+    expect(summarize(row()).resolved).toEqual([]);
+  });
+
+  it("내 user_id와 계약서 id로 읽은 뒤, 그 규칙을 더해 PATCH한다", async () => {
+    const built = row();
+    const problem = built.result.results.find((r) => r.status !== "ok")!;
+    reply = [{ result: built.result, resolved_rules: [] }];
+    expect(await setResolved(USER, built.id, problem.id, true)).toEqual([problem.id]);
+    expect(calls).toHaveLength(2);
+    for (const c of calls) expect(c.url).toContain(`id=eq.${built.id}&user_id=eq.kakao%3A12345`);
+    expect(calls[1].method).toBe("PATCH");
+    expect(calls[1].body).toEqual({ resolved_rules: [problem.id] });
+  });
+
+  it("되돌리면 그 규칙이 빠진다", async () => {
+    const built = row();
+    const problem = built.result.results.find((r) => r.status !== "ok")!;
+    reply = [{ result: built.result, resolved_rules: [problem.id] }];
+    expect(await setResolved(USER, built.id, problem.id, false)).toEqual([]);
+    expect(calls[1].body).toEqual({ resolved_rules: [] });
+  });
+
+  it("문제 없어요 항목이나 없는 계약서는 null이고 쓰지 않는다", async () => {
+    const built = row();
+    // 샘플 계약서에는 문제 없어요 항목이 없어서 첫 항목을 문제 없어요로 바꿔 둔다
+    const results = built.result.results.map((r, i) => (i === 0 ? { ...r, status: "ok" as const } : r));
+    reply = [{ result: { ...built.result, results }, resolved_rules: [] }];
+    expect(await setResolved(USER, built.id, results[0].id, true)).toBeNull();
+    reply = [];
+    expect(await setResolved(USER, built.id, "R2", true)).toBeNull();
+    expect(calls.filter((c) => c.method === "PATCH")).toHaveLength(0);
   });
 });
 
