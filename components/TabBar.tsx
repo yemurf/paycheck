@@ -34,7 +34,7 @@ export function TabBar({ active }: { active: TabId }) {
                 aria-current={on ? "page" : undefined}
                 // 점검 탭은 항상 고르기 화면(근로계약서 점검 / 급여명세서 확인)부터 연다. 보던 확인·결과 화면으로 이어 가지 않는다
                 onNavigate={id === "check" ? () => startFresh() : undefined}
-                className={`flex min-h-18 flex-col items-center justify-center gap-1 text-caption transition-colors active:bg-zinc-50 ${
+                className={`flex min-h-14 flex-col items-center justify-center gap-1 text-caption transition-colors active:bg-zinc-50 ${
                   on ? "font-semibold text-zinc-900" : "text-zinc-500"
                 }`}
               >
