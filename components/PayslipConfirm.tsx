@@ -12,6 +12,7 @@ import {
   type PayslipExtraction,
 } from "@/lib/payslip-schema";
 import type { PayslipCheckResult } from "@/rules/payslip";
+import type { FlowStep } from "./flow-steps";
 import { ErrorBox, PrimaryButton, ScreenHeader } from "./ui";
 
 type Props = {
@@ -24,6 +25,7 @@ type Props = {
   check: (payslip: PayslipExtraction) => Promise<PayslipCheckResult>;
   onChecked: (result: PayslipCheckResult) => void;
   onBack: () => void;
+  step?: FlowStep; // 급여명세서 대조의 몇 단계인지 (PayslipFlow)
 };
 
 export type ContractPay = { kind: "hourly" | "daily" | "monthly"; amount: number | null };
@@ -109,7 +111,7 @@ function toNumber(value: string): number | null {
 }
 
 // AI가 읽은 급여명세서 값을 사용자가 확인하고 고친다. 대조는 여기서 확인한 값으로만 한다.
-export function PayslipConfirm({ payslip: p, contractLine, contractPay, onChange, check, onChecked, onBack }: Props) {
+export function PayslipConfirm({ payslip: p, contractLine, contractPay, onChange, check, onChecked, onBack, step }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const kind = contractPay?.kind ?? "hourly";
@@ -145,7 +147,7 @@ export function PayslipConfirm({ payslip: p, contractLine, contractPay, onChange
 
   return (
     <div className="flex flex-1 flex-col">
-      <ScreenHeader title="읽은 내용 확인" onBack={loading ? undefined : onBack} />
+      <ScreenHeader title="읽은 내용 확인" onBack={loading ? undefined : onBack} step={step} />
       {contractLine}
       <p className="text-body text-zinc-700">명세서에서 읽은 값이에요. 명세서와 다른 곳이 있으면 고쳐 주세요.</p>
 

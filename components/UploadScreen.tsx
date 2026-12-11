@@ -8,6 +8,7 @@ import { loadPhoto, type Photo } from "@/lib/image";
 import { loadPdfPages, PdfError } from "@/lib/pdf";
 import { SAMPLES, type SampleId } from "@/lib/samples";
 import { MAX_PAGES } from "@/lib/upload-limits";
+import type { FlowStep } from "./flow-steps";
 import {
   ErrorBox,
   MaskCheck,
@@ -75,6 +76,7 @@ type Props<T> = {
   onExtracted: (data: T) => void;
   onBack: () => void;
   doc?: UploadDoc;
+  step?: FlowStep; // 점검 흐름의 몇 단계인지. 흐름이 넘기고, 단계가 없는 흐름(계약 내용 고치기 등)은 주지 않는다
 };
 
 export function UploadScreen<T>({
@@ -87,6 +89,7 @@ export function UploadScreen<T>({
   onExtracted,
   onBack,
   doc = CONTRACT_DOC,
+  step,
 }: Props<T>) {
   const [loading, setLoading] = useState(false);
   const rememberScroll = useHideWhileWorking(loading); // 분석하는 동안 이 화면을 감추고, 실패하면 보던 자리로
@@ -172,7 +175,7 @@ export function UploadScreen<T>({
           note="최대 1분까지 걸릴 수 있어요. 화면을 닫지 말고 기다려 주세요."
         />
       )}
-      <ScreenHeader title={`${doc.name} 사진 올리기`} onBack={loading ? undefined : onBack} />
+      <ScreenHeader title={`${doc.name} 사진 올리기`} onBack={loading ? undefined : onBack} step={step} />
 
       <input
         ref={input}

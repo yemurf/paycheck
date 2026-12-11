@@ -11,6 +11,7 @@ import { RULES_VERSION } from "@/rules/version";
 import { LoginNotice } from "./AuthArea";
 import { CheckChooser } from "./CheckChooser";
 import { ConfirmScreen, type ConfirmState } from "./ConfirmScreen";
+import { CONTRACT_STEPS } from "./flow-steps";
 import { NoContractScreen } from "./NoContractScreen";
 import {
   clearProgress,
@@ -251,6 +252,7 @@ function Flow({
         {step === "no-contract" && <NoContractScreen onBack={() => go("start")} />}
         {step === "upload" && (
           <UploadScreen
+            step={CONTRACT_STEPS.upload}
             photos={photos}
             isSample={isSample}
             sampleId={sampleId}
@@ -267,6 +269,7 @@ function Flow({
         )}
         {step === "confirm" && confirm && (
           <ConfirmScreen
+            step={CONTRACT_STEPS.confirm}
             state={confirm}
             onChange={setConfirm}
             isSample={isSample}
@@ -280,6 +283,7 @@ function Flow({
         )}
         {step === "result" && result && (
           <ResultScreen
+            step={CONTRACT_STEPS.result}
             result={result}
             saveInput={isSample ? null : checkedInput /* 샘플 계약서는 저장할 이유가 없으니 저장 카드 대신 내 계약서 안내 카드를 띄운다 */}
             // 새로고침으로 이어 온 경우에는 사진이 없다(photos가 비어 있다). 그때 한 장만 더 넣으면 그 장만 분석되니 버튼을 숨긴다

@@ -21,6 +21,7 @@ import type { CheckResult } from "@/rules";
 import { formatPercent, formatWon, spanMinutes } from "@/rules/helpers";
 import type { SaveInput } from "./saved-results-api";
 import { dailyTimesWarning, dayWorkText, needsTimeCheck, scheduleWarning, timeRangeText } from "./schedule-hours";
+import type { FlowStep } from "./flow-steps";
 import { ErrorBox, PrimaryButton, ScreenHeader, useHideWhileWorking, WorkingScreen } from "./ui";
 
 const CHECK_STEPS = [
@@ -66,6 +67,7 @@ type Props = {
   // 실패하면 ApiError를 던진다. 그 문구가 버튼 위에 그대로 보인다.
   check?: (input: SaveInput) => Promise<CheckResult>;
   text?: ConfirmText;
+  step?: FlowStep; // 점검 흐름의 몇 단계인지. 흐름이 넘기고, 단계가 없는 흐름(계약 내용 고치기 등)은 주지 않는다
 };
 
 // 주 근로시간을 직접 입력받는 경우: 스케줄 근무이거나, 근무 요일과 시간이 하나도 없을 때.
@@ -155,7 +157,7 @@ function scheduleGroups(schedule: Schedule) {
   return [...groups.values()];
 }
 
-export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, check, text = REVIEW_TEXT }: Props) {
+export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, check, text = REVIEW_TEXT, step }: Props) {
   const [loading, setLoading] = useState(false);
   const rememberScroll = useHideWhileWorking(loading); // 점검하는 동안 이 화면을 감추고, 실패하면 보던 자리로
   const [error, setError] = useState<string | null>(null);
@@ -879,7 +881,7 @@ export function ConfirmScreen({ state, onChange, isSample, onChecked, onBack, ch
     // 점검하는 동안에는 이 화면을 감춘다. 덮개(WorkingScreen, body에 뜬다) 아래에서 스크롤되며 꺼진 점검하기 버튼이 비치지 않게
     <div className={loading ? "hidden" : undefined}>
       {loading && <WorkingScreen title={text.working} steps={CHECK_STEPS} expectedSeconds={8} />}
-      <ScreenHeader title={text.title} onBack={loading ? undefined : onBack} />
+      <ScreenHeader title={text.title} onBack={loading ? undefined : onBack} step={step} />
 
       <div className="mb-6">
         <p className="text-title3">{text.lead}</p>

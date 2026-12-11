@@ -9,6 +9,7 @@ import { RULE_ICON } from "./rule-icons";
 import type { ReactNode } from "react";
 import { CallConsult } from "./CallConsult";
 import { CountUp } from "./CountUp";
+import type { FlowStep } from "./flow-steps";
 import { SaveCard } from "./SaveCard";
 import type { SaveInput } from "./saved-results-api";
 import { CopyMessage, Disclaimer, PrimaryButton, ScreenHeader, SecondaryButton } from "./ui";
@@ -51,6 +52,7 @@ type Props = {
   // 샘플 체험 결과일 때만 준다(다른 샘플 고르러 가기). 주면 저장 카드 자리에 내 계약서 안내 카드를 띄우고,
   // 아래에는 "다른 샘플 보기" 하나만 둔다. 샘플은 내 계약서가 아니라 고치거나 저장할 이유가 없다
   onOtherSample?: () => void;
+  step?: FlowStep; // 점검 흐름의 몇 단계인지. 흐름이 넘기고, 단계가 없는 흐름(계약 내용 고치기)은 주지 않는다
 };
 
 export function ResultScreen({
@@ -62,6 +64,7 @@ export function ResultScreen({
   onEdit,
   onRestart,
   onOtherSample,
+  step,
 }: Props) {
   const count = (s: Status) => result.results.filter((r) => r.status === s).length;
   const problems = count("problem");
@@ -76,7 +79,7 @@ export function ResultScreen({
 
   return (
     <div>
-      <ScreenHeader title="점검 결과" onBack={onEdit} />
+      <ScreenHeader title="점검 결과" onBack={onEdit} step={step} />
       {banner}
 
       <section className="mb-6 squircle-3xl bg-zinc-50 p-4 ring-1 ring-zinc-200">
