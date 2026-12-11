@@ -3,6 +3,7 @@ import { z } from "zod";
 import { CheckableContractSchema } from "./contract-schema";
 import type { ContractExtraction } from "./contract-schema";
 import { db, DbError, eq } from "./db";
+import { nextResolved } from "./issue-key";
 import { checkContract, type CheckResult, type RuleId, type Status } from "../rules";
 import { contractWeeklyMinutes } from "../rules/payslip/helpers";
 
@@ -27,6 +28,7 @@ type Row = {
   weekly_hours: number | null;
   minor: boolean;
   result: CheckResult;
+  resolved_rules?: string[]; // "해결됐어요"를 누른 항목. 예: ["R2"]. DB 기본값은 빈 배열
 };
 
 // 사장님께 말할 것(홈, /issues)에 보여 줄 항목: "기준과 달라요"와 "확인이 필요해요"만.
@@ -43,7 +45,8 @@ export type SavedSummary = {
   weeklyMinutes: number | null; // 주 근로시간(분). 급여명세서 대조와 같은 함수로 구한다. 모르면 null
   probation: SavedContract["probation"];
   counts: Record<Status, number>;
-  issues: SavedIssue[]; // 판정 결과와 같은 순서: 기준과 달라요 → 확인이 필요해요
+  issues: SavedIssue[]; // 판정 결과와 같은 순서: 기준과 달라요 → 확인이 필요해요. 해결한 것도 들어 있다(거르는 것은 화면 쪽)
+  resolved: RuleId[]; // "해결됐어요"를 누른 항목
   rulesVersion: string;
 };
 
@@ -55,7 +58,7 @@ export type SavedDetail = SavedSummary & {
 };
 
 export function summarize(
-  row: Pick<Row, "id" | "created_at" | "contract" | "weekly_hours" | "result" | "rules_version">,
+  row: Pick<Row, "id" | "created_at" | "contract" | "weekly_hours" | "result" | "rules_version" | "resolved_rules">,
 ): SavedSummary {
   const counts: Record<Status, number> = { problem: 0, check: 0, ok: 0 };
   const issues: SavedIssue[] = [];
@@ -73,6 +76,7 @@ export function summarize(
     probation: row.contract.probation,
     counts,
     issues,
+    resolved: (row.resolved_rules ?? []) as RuleId[],
     rulesVersion: row.rules_version,
   };
 }
@@ -97,7 +101,7 @@ export async function saveResult(userId: string, input: SaveInput): Promise<Save
 
 export async function listResults(userId: string): Promise<SavedSummary[]> {
   const rows = await db<Row[]>(
-    `check_results?user_id=${eq(userId)}&select=id,created_at,contract,weekly_hours,result,rules_version&order=created_at.desc&limit=50`,
+    `check_results?user_id=${eq(userId)}&select=id,created_at,contract,weekly_hours,result,rules_version,resolved_rules&order=created_at.desc&limit=50`,
   );
   return rows.map(summarize);
 }
@@ -128,15 +132,32 @@ export const SaveRequestSchema = z.object({
 // 저장한 계약 내용을 고친다. 판정 결과는 따로 고칠 수 없고, 고친 내용으로 서버가 다시 판정해서 함께 바꾼다.
 // 그래서 계약 내용과 결과가 어긋난 채로 남지 않는다. 판정 기준 버전도 지금 것으로 바뀐다.
 // 저장한 날짜(created_at)와 주인(user_id)은 그대로 둔다. 내 결과가 아니거나 없으면 null.
+// 다시 판정했으니 "해결됐어요" 표시도 비운다. 이 계약서로 대조한 급여명세서 결과는 PUT 처리(app/api/results/[id])가 지운다.
 export async function updateResult(userId: string, id: string, input: SaveInput): Promise<SavedSummary | null> {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- 주인은 바꾸지 않으니 고칠 값에서 뺀다
   const { user_id, ...patch } = buildRow(userId, input);
   const rows = await db<Row[]>(`check_results?id=${eq(id)}&user_id=${eq(userId)}`, {
     method: "PATCH",
-    body: patch,
+    body: { ...patch, resolved_rules: [] },
     prefer: "return=representation",
   });
   return rows[0] ? summarize(rows[0]) : null;
+}
+
+// 계약서 점검 항목의 "해결됐어요"를 켜거나 끈다. 읽고 → 고쳐서 → 쓴다(그 규칙이 problem·check인지 확인해야 해서).
+// 계약서가 없거나 내 것이 아니거나, 그 규칙이 판정 결과에 없거나 "문제 없어요"이면 null.
+export async function setResolved(userId: string, contractId: string, ruleId: RuleId, resolved: boolean): Promise<RuleId[] | null> {
+  const filter = `id=${eq(contractId)}&user_id=${eq(userId)}`;
+  const [row] = await db<Pick<Row, "result" | "resolved_rules">[]>(`check_results?${filter}&select=result,resolved_rules&limit=1`);
+  if (!row) return null;
+  const next = nextResolved(row.result.results, row.resolved_rules, ruleId, resolved);
+  if (!next) return null;
+  const rows = await db<{ id: string }[]>(`check_results?${filter}&select=id`, {
+    method: "PATCH",
+    body: { resolved_rules: next },
+    prefer: "return=representation",
+  });
+  return rows.length > 0 ? next : null;
 }
 
 // 탈퇴할 때 이 사람의 결과를 모두 지운다. 지운 개수를 돌려준다.

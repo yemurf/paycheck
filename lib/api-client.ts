@@ -1,11 +1,11 @@
 // 브라우저에서 부르는 API. 실패하면 화면에 그대로 보여줄 문구를 담아 던진다.
 import type { ContractExtraction } from "./contract-schema";
 import { fitPhotosToBudget, type Photo } from "./image";
+import type { PayslipCheckResponse } from "./payslip-results";
 import type { PayslipExtraction } from "./payslip-schema";
 import { UPLOAD_BUDGET_BYTES } from "./upload-limits";
 import { usageHeaders } from "./visit-source";
 import type { CheckResult } from "@/rules";
-import type { PayslipCheckResult } from "@/rules/payslip";
 
 export class ApiError extends Error {
   constructor(
@@ -70,7 +70,8 @@ export async function extractPayslip(photos: Photo[]): Promise<PayslipExtraction
   return call("/api/payslip/extract", { method: "POST", headers: usageHeaders(false), body: form });
 }
 
-export async function checkPayslip(contractId: string, payslip: PayslipExtraction): Promise<PayslipCheckResult> {
+// 로그인한 계정에 대조 결과를 자동으로 저장한다. 저장했는지는 saved에 담겨 온다(저장이 실패해도 대조 결과는 온다).
+export async function checkPayslip(contractId: string, payslip: PayslipExtraction): Promise<PayslipCheckResponse> {
   return call("/api/payslip/check", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...usageHeaders(false) },

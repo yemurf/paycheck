@@ -68,6 +68,12 @@ describe("저장한 계약 내용 고치기", () => {
     expect(item?.wage.amount).toBe(5000);
   });
 
+  it("다시 판정했으니 해결됐어요 표시를 비운다", async () => {
+    reply = [row()];
+    await updateResult(USER, ID, { contract: MOCK_EXTRACTION });
+    expect(calls[0].body.resolved_rules).toEqual([]);
+  });
+
   it("시급을 최저임금 아래로 고치면 판정이 달라진다", () => {
     const problems = (contract: typeof MOCK_EXTRACTION) =>
       buildRow(USER, { contract }).result.results.filter((r) => r.status === "problem").length;

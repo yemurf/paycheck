@@ -1,6 +1,7 @@
 // 사장님께 말할 것: 저장한 계약서들의 판정 결과에서 "기준과 달라요"·"확인이 필요해요" 항목을 모은다.
 // 홈(/home)의 세 개 미리보기, 전체 목록(/issues), 항목 상세(/issues/[id])가 같이 쓴다. 화면 코드 없이 계산만 둔다(테스트하기 쉽게).
 // 급여명세서 항목은 대조 결과를 저장하기 시작하면(docs/plan-home.md 6단계) 여기에 더한다.
+import { parseIssueKey as parseKey } from "../../lib/issue-key";
 import type { SavedIssue, SavedSummary } from "../../lib/saved-results";
 import type { RuleId, RuleResult } from "../../rules/types";
 
@@ -70,14 +71,13 @@ export const payMonth = (now: Date) =>
 // 항목 상세 주소. key가 "{계약서 id}-{규칙 id}"라서 주소에서 둘을 다시 나눌 수 있다.
 export const issueHref = (key: string) => `/issues/${key}`;
 
-// 상세 주소의 id를 계약서 id와 규칙 id로 나눈다. 계약서 id는 uuid(안에 '-'가 있다)라서 맨 끝의 "-R숫자"를 규칙 id로 본다.
+// 상세 주소의 id를 계약서 id와 규칙 id로 나눈다. 키 모양은 lib/issue-key.ts가 정하고, 서버("해결됐어요" API)도 같이 쓴다.
 // 규칙 id가 실제로 있는지는 저장한 결과에서 찾아볼 때(findIssue) 가린다. 모양이 다르면 null.
-// 급여명세서 항목(P1~P7)은 결과를 저장하기 시작하면(docs/plan-home.md 6단계) 여기에 더한다.
-const ISSUE_KEY = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})-(R\d+)$/i;
-
+// 상세 화면은 아직 계약서 항목만 보여 주므로 급여명세서 항목("{대조 결과 id}-P3")도 null이다.
+// 상세가 급여명세서 항목을 열 수 있게 되면(docs/plan-home.md 6-11) lib/issue-key.ts의 것을 바로 쓴다.
 export function parseIssueKey(id: string): { contractId: string; ruleId: RuleId } | null {
-  const m = ISSUE_KEY.exec(id);
-  return m ? { contractId: m[1].toLowerCase(), ruleId: m[2].toUpperCase() as RuleId } : null;
+  const key = parseKey(id);
+  return key?.kind === "contract" ? { contractId: key.docId, ruleId: key.ruleId } : null;
 }
 
 // 저장한 판정 결과에서 상세로 보여 줄 항목을 찾는다. "문제 없어요"는 사장님께 말할 것이 아니라서 없는 것으로 본다

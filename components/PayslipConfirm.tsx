@@ -362,6 +362,8 @@ export function PayslipConfirm({ payslip: p, contractLine, contractPay, onChange
         <PrimaryButton arrow disabled={loading} onClick={submit}>
           {loading ? "대조하고 있어요" : "대조하기"}
         </PrimaryButton>
+        {/* 로그인해서 대조하면 결과를 자동으로 저장하므로 누르기 전에 알린다 (개인정보처리방침 2번) */}
+        <p className="text-center text-caption text-zinc-500">대조 결과는 내 계정에 저장돼요. 사진은 저장하지 않아요.</p>
       </div>
     </div>
   );
