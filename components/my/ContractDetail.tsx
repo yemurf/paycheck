@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LoginButtons, useAuth } from "@/components/AuthArea";
+import { PRIMARY_FILL } from "@/components/button-styles";
 import { savedOn, storeNames } from "@/components/issues/collect";
 import { matchTerms } from "@/components/match-terms";
 import { deleteResult, getResult, type SavedSummary } from "@/components/saved-results-api";
@@ -140,7 +141,7 @@ function Detail({ item }: { item: SavedSummary }) {
       <Link
         href={`/my/${item.id}/payslip`}
         data-press
-        className="group mt-6 flex min-h-14 w-full items-center justify-center gap-1 squircle-2xl bg-blue-600 px-4 py-3 text-center text-headline text-white shadow-sm shadow-blue-600/20 transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-600/30 active:scale-[0.98] active:bg-blue-700"
+        className={`group mt-6 flex min-h-14 w-full items-center justify-center gap-1 squircle-2xl px-4 py-3 text-center text-headline ${PRIMARY_FILL}`}
       >
         급여명세서 확인하기
         <ArrowRight aria-hidden className="size-5 shrink-0 transition-transform duration-200 ease-out group-hover:translate-x-1" />

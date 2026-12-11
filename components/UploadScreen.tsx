@@ -1,13 +1,23 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight, PenLine, Plus, X, ZoomIn } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Plus, X, ZoomIn } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api-client";
 import { loadPhoto, type Photo } from "@/lib/image";
 import { loadPdfPages, PdfError } from "@/lib/pdf";
 import { SAMPLES, type SampleId } from "@/lib/samples";
 import { MAX_PAGES } from "@/lib/upload-limits";
-import { ErrorBox, PrimaryButton, ScreenHeader, SecondaryButton, useHideWhileWorking, WorkingScreen } from "./ui";
+import {
+  ErrorBox,
+  MaskCheck,
+  MaskWarning,
+  PrimaryButton,
+  ScreenHeader,
+  SecondaryButton,
+  useHideWhileWorking,
+  WorkingScreen,
+} from "./ui";
 
 const EXTRACT_STEPS = [
   { at: 0, text: "사진을 보내고 있어요" },
@@ -22,13 +32,16 @@ export type UploadDoc = {
   name: string; // "계약서", "급여명세서"
   workingTitle: string;
   steps: { at: number; text: string }[];
-  // 가리기 안내 아래의 도움말. 도움말 하나를 문장별로 나눠 적는다 (문장마다 줄을 나눠 보여 준다)
+  // 가리는 방법 아래의 도움말. 도움말 하나를 문장별로 나눠 적는다 (문장마다 줄을 나눠 보여 준다)
   // 한 문장이 길어 중간에서 어색하게 끊기면 그 문장도 의미 묶음으로 나눠 적는다
   tips: string[][];
-  // 가려야 할 정보. 문구에 "{maskItems}를", "{maskItems}가"로 붙으니 받침 없는 말로 끝낸다
+  // 가려야 할 정보. 문구에 "{maskItems}는", "{maskItems}가"로 붙으니 받침 없는 말로 끝낸다
   maskItems: string;
-  maskNote?: string[]; // 가리기 안내에 덧붙이는 설명 (문장별)
+  maskNote?: string[]; // 빨간 경고 상자 아래에 덧붙이는 설명 (문장별)
 };
+
+// 근로계약서에서 가릴 정보. 근로계약서 점검 첫 화면(StartScreen)의 경고 상자도 같은 말을 쓴다
+export const CONTRACT_MASK_ITEMS = "주민등록번호, 계좌번호, 주소, 연락처, 서명, 사업주 정보";
 
 // 안내문은 문장(의미 묶음)마다 줄을 나눈다. 문장 중간에서 줄이 바뀌지 않고, 한 문장이 두 줄이 되면 길이를 비슷하게 맞춘다.
 const LINE = "block text-balance";
@@ -40,14 +53,14 @@ const CONTRACT_DOC: UploadDoc = {
   tips: [
     ["계약서 전체가 나오게, 밝은 곳에서 찍은 사진이 좋아요"],
     ["계약서가 여러 장이면 모두 올려 주세요"],
-    // 둘째 문장은 한 줄에 안 들어가서 '사진 앱'이 갈라지지 않게 미리 나눠 둔다
+    // 둘째 문장은 한 줄에 안 들어가서 '사진 앱이나 갤러리'가 갈라지지 않게 미리 나눠 둔다
     [
       "PDF는 가릴 정보가 모두 가려진 것만 올려 주세요.",
       "가려져 있지 않다면 화면을 캡처해",
-      "사진 앱에서 가린 뒤 사진으로 올려 주세요",
+      "사진 앱이나 갤러리에서 가린 뒤 올려 주세요",
     ],
   ],
-  maskItems: "주민등록번호, 계좌번호, 주소, 연락처, 서명, 사업주 정보",
+  maskItems: CONTRACT_MASK_ITEMS,
   // '근무 장소'는 R5(필수 기재사항)가 보는 항목이라, 가리면 빠진 항목으로 잘못 나온다
   maskNote: ["사업주 정보는 상호, 대표자 이름, 사업장 주소와 전화번호예요.", "'근무 장소' 칸은 점검하는 항목이니 가리지 마세요."],
 };
@@ -82,6 +95,9 @@ export function UploadScreen<T>({
   const [viewing, setViewing] = useState<{ srcs: string[]; start: number } | null>(null);
   const [converting, setConverting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // "모두 가렸어요"에 체크한 사진 묶음. 사진을 더하거나 빼면 새 묶음이 되어 체크가 저절로 풀린다(새 사진은 아직 확인하지 않았다)
+  const [maskCheckedFor, setMaskCheckedFor] = useState<Photo[] | null>(null);
+  const maskChecked = maskCheckedFor === photos;
   const input = useRef<HTMLInputElement>(null);
 
   const hasPdf = photos.some((p) => p.fromPdf);
@@ -303,31 +319,49 @@ export function UploadScreen<T>({
             {!isSample &&
               (hasPdf ? (
                 // 긴 경고라 문장마다 줄을 나누면 다섯 줄로 잘게 쪼개진다. 굵은 첫 문장만 한 줄로 두고 나머지는 이어 쓴다.
-                // 마지막 줄에 낱말 하나만 남지 않게 하고(text-pretty), '사진 앱에서'는 갈라지지 않게 묶는다
+                // 마지막 줄에 낱말 하나만 남지 않게 하고(text-pretty), '갤러리에서'는 갈라지지 않게 묶는다
                 <p role="alert" className="squircle-xl bg-amber-50 p-4 text-body text-pretty text-amber-900 ring-1 ring-amber-200">
                   <strong className="block">PDF는 올린 그대로 보내요.</strong>
                   사진을 눌러{" "}
                   <strong className="rounded bg-red-200 box-decoration-clone px-1 text-zinc-900">
                     {doc.maskItems}가 보이는지 확인해 주세요.
                   </strong>{" "}
-                  보이면 ✕로 빼고, 화면을 캡처해 <span className="whitespace-nowrap">사진 앱에서</span> 가린 뒤 사진으로 올려
-                  주세요.
+                  보이면 ✕로 빼고, 화면을 캡처해 사진 앱이나 <span className="whitespace-nowrap">갤러리에서</span> 가린 뒤
+                  사진으로 올려 주세요.
                 </p>
-              ) : (
-                // 가릴 정보 목록과 부탁하는 말 사이에서 줄을 바꾼다
-                <p className="text-center text-body-sm text-zinc-500">
-                  <span className={LINE}>{doc.maskItems}가</span>
-                  <span className={LINE}>가려졌는지 한 번 더 확인해 주세요.</span>
-                </p>
-              ))}
-            {/* 샘플은 하나를 골라야(체크) 분석할 수 있다 */}
-            <PrimaryButton arrow disabled={loading || converting || photos.length === 0} onClick={submit}>
+              ) : null)}
+            {/* 보내기 전에 가렸는지 확인받는다: 체크해야 분석하기가 켜진다. 12/11까지는 작은 회색 글씨 안내뿐이라 눈에 띄지 않았다.
+                샘플은 이미 가린 예시라 묻지 않는다(하나를 골라야 분석할 수 있다) */}
+            {!isSample && (
+              <MaskCheck
+                lines={[`${doc.maskItems}를`, "모두 가렸어요"]}
+                checked={maskChecked}
+                onChange={(on) => setMaskCheckedFor(on ? photos : null)}
+              />
+            )}
+            <PrimaryButton
+              arrow
+              disabled={loading || converting || photos.length === 0 || (!isSample && !maskChecked)}
+              onClick={submit}
+            >
               분석하기
             </PrimaryButton>
             {!isSample && photos.length < MAX_PAGES && (
               <SecondaryButton disabled={converting} onClick={() => input.current?.click()}>
                 {converting ? "PDF를 여는 중이에요…" : `${doc.name} 다음 장 추가`}
               </SecondaryButton>
+            )}
+            {/* 해외 전송 알림. 받는 곳·나라·거부 방법은 개인정보처리방침 4장(개인정보 보호법 제28조의8 제1항 제3호 가목) */}
+            {!isSample && (
+              <p className="text-center text-body-sm text-zinc-500">
+                <span className={LINE}>사진은 해외 AI 서비스로 보내 분석하고,</span>
+                <span className={LINE}>
+                  저장하지 않아요.{" "}
+                  <Link href="/privacy" target="_blank" className="underline underline-offset-2">
+                    자세히 보기
+                  </Link>
+                </span>
+              </p>
             )}
           </>
         )}
@@ -421,55 +455,22 @@ function PhotoViewer({ name, srcs, start, onClose }: { name: string; srcs: strin
   );
 }
 
-const MASK_STEPS = [
-  { phone: "아이폰", steps: ["사진", "편집", "마크업(펜)", "칠하고 완료"] },
-  { phone: "갤럭시", steps: ["갤러리", "편집(연필)", "그리기", "칠하고 저장"] },
-];
-
-// 사진 앱에서 직접 가리는 방법 안내.
-// 노란색은 '직접 확인해야 하는 것'(확인 필요, AI가 잘 못 읽은 값, PDF 경고)에만 쓰고, 하는 방법 안내는 파란색으로 둔다.
+// 올리기 전 안내: 빨간 경고 상자(가릴 정보) → 가리는 방법 한 줄과 덧붙이는 설명 → 도움말.
+// 이 화면이 할 일은 가리게 하는 것이라 가릴 정보만 빨간 상자로 눈에 띄게 하고, 나머지는 상자 없이 회색 작은 글씨로 둔다(12/11).
+// 가리는 방법은 기종별 메뉴 경로 대신 한 줄로 둔다: 사용자가 모르는 것은 조작법이 아니라 '사진 앱에서 가려 와야 한다'는 것이고,
+// 메뉴 이름은 OS 버전마다 바뀐다. 아이폰은 "사진", 갤럭시는 "갤러리"라 둘 다 적는다.
+// 빨강은 "기준과 달라요"와 가리기 경고에만 쓴다(DESIGN.md 4장). PDF 경고는 '직접 확인해야 하는 것'이라 노랑이다.
 function MaskGuide({ items, note, tips }: { items: string; note?: string[]; tips: string[][] }) {
   return (
     <div className="space-y-4">
-      <div className="squircle-2xl bg-blue-50 p-4">
-        <p className="flex items-center gap-2 text-headline text-blue-800">
-          <PenLine aria-hidden className="size-5 shrink-0" />
-          올리기 전에 직접 가려 주세요
-        </p>
-        {/* 가릴 정보 목록, 하는 방법, 안심시키는 말을 줄로 나눈다 */}
-        <p className="mt-2 text-body text-zinc-700">
-          <span className={LINE}>
-            <strong className="font-semibold text-zinc-900">{items}</strong>를
+      <MaskWarning lines={[`${items}는`, "올리기 전에 직접 가려 주세요"]} />
+      <p className="px-1 text-body-sm text-zinc-600">
+        {["사진 앱이나 갤러리의 편집에서 펜으로 칠하면 돼요.", ...(note ?? [])].map((sentence) => (
+          <span key={sentence} className={LINE}>
+            {sentence}
           </span>
-          <span className={LINE}>사진 앱의 펜으로 칠한 뒤 올려 주세요.</span>
-          <span className={LINE}>가린 사진만 서버로 보내요.</span>
-        </p>
-        {note && (
-          <p className="mt-2 text-body-sm text-zinc-700">
-            {note.map((sentence) => (
-              <span key={sentence} className={LINE}>
-                {sentence}
-              </span>
-            ))}
-          </p>
-        )}
-        {/* 좁은 화면에서 줄이 바뀌더라도 단계 사이에서만 바뀌고, 화살표는 다음 단계 앞에 붙어 내려간다 */}
-        <dl className="mt-3 space-y-1 text-body-sm text-zinc-700">
-          {MASK_STEPS.map(({ phone, steps }) => (
-            <div key={phone} className="flex gap-2">
-              <dt className="w-12 shrink-0 font-semibold text-blue-800">{phone}</dt>
-              <dd>
-                {steps.map((step, i) => (
-                  <span key={step}>
-                    {i > 0 && " "}
-                    <span className="whitespace-nowrap">{i > 0 ? `→ ${step}` : step}</span>
-                  </span>
-                ))}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </div>
+        ))}
+      </p>
       {/* 줄이 바뀌어도 글머리 기호 뒤로 들여 쓰이게 기호와 글을 나눈다 */}
       <ul className="space-y-1 px-1 text-body-sm text-zinc-600">
         {tips.map((tip) => (

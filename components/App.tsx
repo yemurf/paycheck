@@ -31,7 +31,7 @@ import { TAB_SCREEN_BOTTOM } from "./TabScreen";
 import { UploadScreen } from "./UploadScreen";
 
 // choose: 점검 탭 첫 화면(근로계약서 점검 / 급여명세서 확인 고르기). payslip: 급여명세서 확인을 눌렀는데 바로 갈 수 없을 때의 안내(로그인, 먼저 점검).
-// start: 근로계약서 점검 첫 화면(동의 체크). 그 뒤는 사진 올리기 → 확인 → 결과.
+// start: 근로계약서 점검 첫 화면(가리기 안내). 그 뒤는 사진 올리기 → 확인 → 결과.
 type Step = "choose" | "payslip" | "start" | "no-contract" | "upload" | "confirm" | "result";
 
 const noSubscribe = () => () => {};
@@ -184,11 +184,11 @@ function Flow({
     setCheckedInput(null);
   }
 
-  // 다른 계약서 확인하기. 샘플 체험 뒤라면 내 계약서는 해외 전송 동의부터 받아야 하니 첫 화면으로 보낸다
+  // 다른 계약서 확인하기. 샘플 체험 뒤라면 내 계약서는 가리기 안내부터 봐야 하니 첫 화면으로 보낸다
   function restart() {
     if (isSample) {
       // 샘플 체험 주소에서 왔으면 /check로 옮겨 간다 (새로고침해도 샘플이 다시 뜨지 않게).
-      // 내 계약서를 확인하려는 것이 분명하니 고르기를 건너뛰고 동의 화면부터 연다. 이 화면이 잠깐 새로 그려지지 않게 도착해서 시작한다
+      // 내 계약서를 확인하려는 것이 분명하니 고르기를 건너뛰고 첫 화면(가리기 안내)부터 연다. 이 화면이 잠깐 새로 그려지지 않게 도착해서 시작한다
       if (startWithSample) {
         startFreshOnArrival("contract");
         router.push("/check");
@@ -223,7 +223,7 @@ function Flow({
     }
   }
 
-  // 하단 탭은 아직 입력한 것이 없는 두 화면에 둔다: 고르기와 근로계약서 점검 첫 화면(동의 체크).
+  // 하단 탭은 아직 입력한 것이 없는 두 화면에 둔다: 고르기와 근로계약서 점검 첫 화면(가리기 안내).
   // 사진 올리기부터는 숨긴다(탭을 잘못 눌러 입력하던 내용을 잃지 않게). ‹ 뒤로 버튼이 있는 화면(안내, 계약서를 못 받았어요)에도 두지 않는다.
   const tabbed = step === "choose" || step === "start";
   // 고르기와 급여명세서 안내는 한 컴포넌트(CheckChooser)가 그린다. 둘 사이를 오가도 저장한 계약서 목록을 다시 불러오지 않게 key를 같게 둔다

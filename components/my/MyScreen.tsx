@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AppLogo } from "@/components/AppLogo";
 import { LoginButtons, LoginNotice, LogoutButton, useAuth, type User } from "@/components/AuthArea";
+import { PRIMARY_FILL } from "@/components/button-styles";
 import { savedOn, storeNames } from "@/components/issues/collect";
 import { NewCheckLink } from "@/components/NewCheckLink";
 import {
@@ -279,7 +280,7 @@ function Empty({ text, hint, tone = "muted" }: { text: string; hint?: string[]; 
       {/* 새 점검을 시작하는 버튼이라 이전 점검을 이어 보여 주지 않는다(NewCheckLink) */}
       <NewCheckLink
         data-press
-        className="mt-6 inline-flex min-h-14 items-center justify-center squircle-2xl bg-blue-600 px-6 text-headline text-white shadow-sm shadow-blue-600/20 transition active:scale-[0.98] active:bg-blue-700"
+        className={`mt-6 inline-flex min-h-14 items-center justify-center squircle-2xl px-6 text-headline ${PRIMARY_FILL}`}
       >
         계약서 점검하기
       </NewCheckLink>

@@ -1,9 +1,14 @@
 "use client";
 
-import { ArrowRight, Check, ChevronLeft } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, CircleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { PRIMARY_DISABLED, PRIMARY_FILL } from "./button-styles";
+import { Mascot, preloadMascot } from "./landing/Mascot";
+
+// AI를 기다리는 화면(WorkingScreen)의 문서 든 강아지 폭(w-36). 미리 받는 것(useHideWhileWorking)과 그리는 것이 같은 파일이어야 한다
+const WORKING_ART_SIZES = "144px";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   size?: "md" | "sm"; // md: 화면 하단 큰 버튼(56px), sm: 카드 안 버튼(44px)
@@ -14,22 +19,19 @@ const BUTTON_SIZE = {
   sm: "min-h-11 squircle-xl px-4 py-2 text-body-sm font-semibold",
 };
 
-// arrow: 다음 단계로 넘어가는 버튼. 마우스를 올리면 살짝 떠오르고 화살표가 앞으로 나간다(터치 기기에서는 hover가 없다)
-// lift: 화살표 없이 떠오르기만 한다(글자 앞에 아이콘을 둔 버튼)
+// 파란 주 버튼. 아래 두께가 있어 누르면 내려앉는다(PRIMARY_FILL, 랜딩 "내 계약서"와 같은 모양). 꺼지면 두께 없는 회색.
+// arrow: 다음 단계로 넘어가는 버튼. 마우스를 올리면 화살표가 앞으로 나간다(터치 기기에서는 hover가 없다)
 export function PrimaryButton({
   className = "",
   size = "md",
   arrow = false,
-  lift = false,
   children,
   ...props
-}: ButtonProps & { arrow?: boolean; lift?: boolean }) {
+}: ButtonProps & { arrow?: boolean }) {
   return (
     <button
       data-press
-      className={`group flex w-full items-center justify-center gap-1 bg-blue-600 text-center text-white shadow-sm shadow-blue-600/20 transition duration-200 ease-out active:scale-[0.98] active:bg-blue-700 disabled:bg-zinc-200 disabled:text-zinc-400 disabled:shadow-none disabled:active:scale-100 ${BUTTON_SIZE[size]} ${
-        arrow || lift ? "enabled:hover:-translate-y-0.5 enabled:hover:bg-blue-700 enabled:hover:shadow-lg enabled:hover:shadow-blue-600/30" : ""
-      } ${className}`}
+      className={`group flex w-full items-center justify-center gap-1 text-center ${PRIMARY_FILL} ${PRIMARY_DISABLED} ${BUTTON_SIZE[size]} ${className}`}
       {...props}
     >
       {children}
@@ -50,6 +52,46 @@ export function SecondaryButton({ className = "", size = "md", ...props }: Butto
       className={`flex w-full items-center justify-center border border-zinc-200 bg-white [--press-color:rgb(36_87_197/0.16)] text-center text-zinc-800 transition active:scale-[0.98] active:bg-zinc-50 disabled:text-zinc-400 disabled:active:scale-100 ${BUTTON_SIZE[size]} ${className}`}
       {...props}
     />
+  );
+}
+
+// 개인정보 가리기 경고 상자 (피그마 "05 계약서 1 사진 올리기"의 경고 줄). 근로계약서 점검 첫 화면과 사진 올리기 화면이 쓴다.
+// 빨강은 "기준과 달라요"와 이 가리기 경고에만 쓴다(DESIGN.md 4장). 빨간 채운 원에 흰 느낌표, 빨간 굵은 글씨.
+// lines: 문장(의미 묶음)마다 한 줄. 한 줄이 넘치면 그 줄 안에서 길이를 고르게 나눈다(text-balance)
+export function MaskWarning({ lines, className = "" }: { lines: string[]; className?: string }) {
+  return (
+    <p className={`flex gap-2 rounded-xl bg-red-50 px-4 py-3 text-body-sm font-semibold text-red-700 ${className}`}>
+      {/* 아이콘을 첫 줄 가운데에 맞춘다 (1lh = 한 줄 높이) */}
+      <span className="flex h-[1lh] shrink-0 items-center">
+        <CircleAlert aria-hidden className="size-5 fill-red-600 text-white" strokeWidth={2.25} />
+      </span>
+      <span>
+        {lines.map((line) => (
+          <span key={line} className="block text-balance">
+            {line}
+          </span>
+        ))}
+      </span>
+    </p>
+  );
+}
+
+// 가렸는지 확인받는 체크(사진을 붙인 뒤, 분석하기 바로 위). MaskWarning과 같은 빨간 상자에서 느낌표 자리에 체크박스를 둔다.
+// 체크해야 분석하기가 켜진다. 상자 전체가 label이라 글자를 눌러도 체크된다(누르는 영역 44px 넘음).
+export function MaskCheck({ lines, checked, onChange }: { lines: string[]; checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <label className="flex cursor-pointer gap-2 rounded-xl bg-red-50 px-4 py-3 text-body-sm font-semibold text-red-700">
+      <span className="flex h-[1lh] shrink-0 items-center">
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-5 accent-red-600" />
+      </span>
+      <span>
+        {lines.map((line) => (
+          <span key={line} className="block text-balance">
+            {line}
+          </span>
+        ))}
+      </span>
+    </label>
   );
 }
 
@@ -104,11 +146,12 @@ export function CopyMessage({ message, compact = false }: { message: string; com
   const { copied, done, copy } = useCopy(message);
 
   const size = compact ? "mt-2 min-h-11 squircle-xl px-4 py-2 text-body-sm font-semibold" : `mt-3 ${BUTTON_SIZE.md}`;
+  // 기본형(카드 밖)은 화면의 주된 행동이라 파란 주 버튼과 같은 모양이다. 복사하면 두께가 사라진 회색이 된다
   const color = done
-    ? COPY_DONE_COLOR
+    ? `${COPY_DONE_COLOR} transition duration-200 ease-out`
     : compact
-      ? COPY_SOFT_COLOR
-      : "bg-blue-600 text-white shadow-sm shadow-blue-600/20 active:scale-[0.98] active:bg-blue-700";
+      ? `${COPY_SOFT_COLOR} transition duration-200 ease-out`
+      : PRIMARY_FILL;
 
   return (
     <div>
@@ -120,7 +163,7 @@ export function CopyMessage({ message, compact = false }: { message: string; com
         data-press
         onClick={copy}
         aria-disabled={done}
-        className={`flex w-full items-center justify-center text-center transition duration-200 ease-out ${size} ${color}`}
+        className={`flex w-full items-center justify-center text-center ${size} ${color}`}
       >
         <span aria-live="polite" className="flex items-center justify-center gap-2">
           {done ? (
@@ -145,7 +188,9 @@ export function CopyMessage({ message, compact = false }: { message: string; com
 // 덮기만 하면 아래 화면이 그대로 스크롤되고, 덮개가 못 덮는 틈(아이폰 Safari의 아래 막대 자리, 끝에서 튕길 때)으로
 // 꺼진 회색 버튼이 비쳤다. 감추면 스크롤이 맨 위로 가므로, 일을 시작할 때 자리를 기억해 두었다가(돌려준 함수를 부른다)
 // 실패해서 아래 화면이 다시 보이면 보던 자리로 돌려놓는다. 성공하면 다음 화면으로 넘어가서 돌려놓지 않는다.
+// WorkingScreen을 띄우는 화면은 모두 이 훅을 쓰므로, 덮개의 강아지 그림도 여기서 미리 받아 둔다(누른 순간 빈 화면이 보이지 않게).
 export function useHideWhileWorking(working: boolean) {
+  preloadMascot("document", WORKING_ART_SIZES);
   const saved = useRef<number | null>(null);
   useLayoutEffect(() => {
     if (working || saved.current == null) return;
@@ -188,12 +233,24 @@ export function WorkingScreen({
       aria-live="polite"
       className="fixed inset-0 z-50 flex animate-screen-in flex-col items-center justify-center bg-white px-8"
     >
-      <div className="relative animate-float drop-shadow-[0_12px_20px_rgba(36,87,197,0.25)]">
-        {/* eslint-disable-next-line @next/next/no-img-element -- 정적 아이콘 */}
-        <img src="/brand/paycheck-symbol.svg" alt="" width={96} height={96} className="squircle-mask" />
-        <div className="absolute inset-x-3 h-1 animate-scan rounded-full bg-white/80 shadow-[0_0_12px_4px_rgba(255,255,255,0.7)]" />
+      {/* 문서를 든 강아지가 문서를 읽는다: 고개가 줄을 따라 왼쪽에서 오른쪽으로 기울고(animate-read),
+          파란 표시가 문서의 첫째 줄, 둘째 줄을 차례로 따라간다(animate-read-line-*). 둘 다 3초에 한 번 돈다.
+          표시의 자리는 그림(406×427) 속 줄의 자리다: 왼쪽 28%, 폭 37%, 높이 77.5%·86%.
+          동작 줄이기를 켜면 강아지는 가만히 있고 표시는 그리지 않는다 */}
+      <div className="relative w-36 origin-bottom motion-safe:animate-read">
+        <Mascot name="document" eager sizes={WORKING_ART_SIZES} className="w-36" />
+        {[
+          ["top-[77.5%]", "motion-safe:animate-read-line-1"],
+          ["top-[86%]", "motion-safe:animate-read-line-2"],
+        ].map(([top, animation]) => (
+          <span
+            key={top}
+            aria-hidden
+            className={`absolute left-[28.3%] h-[2.4%] w-[37.4%] origin-left scale-x-0 rounded-full bg-blue-700 motion-reduce:hidden ${top} ${animation}`}
+          />
+        ))}
       </div>
-      <p className="mt-12 text-title2 text-zinc-900">{title}</p>
+      <p className="mt-10 text-title2 text-zinc-900">{title}</p>
       {/* 문구가 바뀌어도 높이가 흔들리지 않게 한 줄 높이를 잡아 둔다. 고정 높이가 아니라 행간을 늘리면 같이 커진다 */}
       <p key={current.text} className="mt-2 min-h-[1lh] animate-screen-in text-center text-body text-zinc-500">
         {current.text}

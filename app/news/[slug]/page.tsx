@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PRIMARY_FILL } from "@/components/button-styles";
 import { BackLink } from "@/components/news/BackLink";
 import { NEWS, findNews, koreanDate, newsMeta } from "@/lib/news";
 
@@ -56,7 +57,7 @@ export default async function NewsDetailPage({ params }: PageProps<"/news/[slug]
           target="_blank"
           rel="noopener noreferrer"
           data-press
-          className="flex min-h-14 w-full items-center justify-center gap-1 squircle-2xl bg-blue-600 px-4 py-3 text-center text-headline text-white shadow-sm shadow-blue-600/20 transition active:scale-[0.98] active:bg-blue-700"
+          className={`flex min-h-14 w-full items-center justify-center gap-1 squircle-2xl px-4 py-3 text-center text-headline ${PRIMARY_FILL}`}
         >
           {item.source.name} 안내 보기
           <ExternalLink aria-hidden className="size-5 shrink-0" />
