@@ -193,18 +193,6 @@ export async function deletePayslipResult(userId: string, id: string): Promise<b
   return rows.length > 0;
 }
 
-// 계약 내용을 고치면 그 계약서로 대조한 결과를 지운다(옛 계약으로 계산한 "덜 받은 금액"이 남지 않게). 지운 개수를 돌려준다.
-// user_id 조건이 빠지면 여러 사람의 줄이 지워질 수 있으므로, 빈 값은 요청 전에 막는다.
-export async function deletePayslipResultsOfContract(userId: string, contractId: string): Promise<number> {
-  if (!userId) throw new Error("deletePayslipResultsOfContract: userId가 비었어요.");
-  if (!contractId) throw new Error("deletePayslipResultsOfContract: contractId가 비었어요.");
-  const rows = await db<{ id: string }[]>(
-    `payslip_results?contract_id=${eq(contractId)}&user_id=${eq(userId)}&select=id`,
-    { method: "DELETE", prefer: "return=representation" },
-  );
-  return rows.length;
-}
-
 // 탈퇴할 때 이 사람의 대조 결과를 모두 지운다. 지운 개수를 돌려준다.
 // user_id 조건이 빠지면 표 전체가 지워지므로, 빈 id는 요청 전에 막는다.
 export async function deleteAllPayslipResults(userId: string): Promise<number> {

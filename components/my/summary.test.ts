@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initialOf, periodText, PROVIDER_NAME, providerOf, rowCounts } from "./summary";
+import { initialOf, periodText, PROVIDER_NAME, providerOf } from "./summary";
 
 describe("로그인 수단", () => {
   it("회원 번호의 앞말로 카카오와 구글을 가린다", () => {
@@ -30,18 +30,6 @@ describe("프로필 첫 글자", () => {
   it("이름이 없으면 null", () => {
     expect(initialOf(null)).toBeNull();
     expect(initialOf("   ")).toBeNull();
-  });
-});
-
-describe("계약서 한 줄에 적는 개수", () => {
-  it("기준과 달라요, 확인 필요 가운데 있는 것만 순서대로", () => {
-    expect(rowCounts({ problem: 1, check: 2, ok: 4 })).toEqual(["problem", "check"]);
-    expect(rowCounts({ problem: 0, check: 3, ok: 4 })).toEqual(["check"]);
-    expect(rowCounts({ problem: 2, check: 0, ok: 5 })).toEqual(["problem"]);
-  });
-
-  it("문제 없음만 있으면 비운다 (화면은 '문제 없어요'라고 적는다)", () => {
-    expect(rowCounts({ problem: 0, check: 0, ok: 7 })).toEqual([]);
   });
 });
 

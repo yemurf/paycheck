@@ -6,7 +6,6 @@ import {
   buildPayslipRow,
   deleteAllPayslipResults,
   deletePayslipResult,
-  deletePayslipResultsOfContract,
   getPayslipResult,
   listPayslipResults,
   payMonthOf,
@@ -132,11 +131,10 @@ describe("Supabase 요청", () => {
     await listPayslipResults(USER);
     await getPayslipResult(USER, ID);
     await deletePayslipResult(USER, ID);
-    await deletePayslipResultsOfContract(USER, CONTRACT);
     await deleteAllPayslipResults(USER);
     const problem = row().results.find((r) => r.status !== "ok")!;
     await setPayslipResolved(USER, ID, problem.id, true);
-    expect(calls.length).toBeGreaterThanOrEqual(8);
+    expect(calls.length).toBeGreaterThanOrEqual(7);
     for (const c of calls) expect(c.url).toContain("user_id=eq.kakao%3A12345");
   });
 
@@ -148,14 +146,6 @@ describe("Supabase 요청", () => {
     expect(item.payMonth).toBe("2023-08");
   });
 
-  it("계약서 하나의 대조 결과만 지울 때는 계약서 id와 user_id를 같이 건다", async () => {
-    reply = () => ({ body: [{ id: "a" }, { id: "b" }] });
-    expect(await deletePayslipResultsOfContract(USER, CONTRACT)).toBe(2);
-    expect(calls[0].method).toBe("DELETE");
-    expect(calls[0].url).toContain(`contract_id=eq.${CONTRACT}`);
-    expect(calls[0].url).toContain("user_id=eq.kakao%3A12345");
-  });
-
   it("탈퇴하면 내 user_id의 대조 결과만 모두 지운다", async () => {
     reply = () => ({ body: [{ id: "a" }, { id: "b" }, { id: "c" }] });
     expect(await deleteAllPayslipResults(USER)).toBe(3);
@@ -165,8 +155,6 @@ describe("Supabase 요청", () => {
 
   it("user_id가 비었으면 표 전체를 지우지 않게 요청하지 않는다", async () => {
     await expect(deleteAllPayslipResults("")).rejects.toThrow();
-    await expect(deletePayslipResultsOfContract("", CONTRACT)).rejects.toThrow();
-    await expect(deletePayslipResultsOfContract(USER, "")).rejects.toThrow();
     await expect(savePayslipResult("", CONTRACT, checked(), "2023-08")).rejects.toThrow();
     expect(calls).toHaveLength(0);
   });

@@ -8,12 +8,20 @@ import { LoginButtons, useAuth } from "@/components/AuthArea";
 import { PRIMARY_FILL } from "@/components/button-styles";
 import { savedOn, storeNames } from "@/components/issues/collect";
 import { matchTerms } from "@/components/match-terms";
+import { forgetSavedPayslip } from "@/components/payslip-progress";
+import { listPayslips, type SavedPayslipSummary } from "@/components/payslip-results-api";
+import { RemoveConfirm } from "@/components/RemoveConfirm";
 import { deleteResult, getResult, type SavedSummary } from "@/components/saved-results-api";
 import { ScreenHeader } from "@/components/ui";
+import { PayslipHistory } from "./PayslipHistory";
 import { ResultCounts } from "./ResultCounts";
 import { periodText } from "./summary";
 
-type Loaded = { status: "loading" } | { status: "ok"; item: SavedSummary } | { status: "error"; message: string };
+// payslips: 이 계약서로 대조한 급여명세서 결과. 불러오지 못했으면 null(지난 급여명세서 구역을 두지 않는다)
+type Loaded =
+  | { status: "loading" }
+  | { status: "ok"; item: SavedSummary; payslips: SavedPayslipSummary[] | null }
+  | { status: "error"; message: string };
 
 const TITLE = "내 계약서";
 
@@ -30,9 +38,10 @@ export function ContractDetail({ contractId }: { contractId: string }) {
   useEffect(() => {
     if (!userId) return;
     let alive = true;
-    getResult(contractId).then((res) => {
+    Promise.all([getResult(contractId), listPayslips()]).then(([res, payslips]) => {
       if (!alive) return;
-      setLoaded(res.ok ? { status: "ok", item: res.data.item } : { status: "error", message: res.message });
+      const mine = payslips.ok ? payslips.data.items.filter((p) => p.contractId === contractId) : null;
+      setLoaded(res.ok ? { status: "ok", item: res.data.item, payslips: mine } : { status: "error", message: res.message });
     });
     return () => {
       alive = false;
@@ -83,10 +92,10 @@ export function ContractDetail({ contractId }: { contractId: string }) {
     );
   }
 
-  return <Detail item={loaded.item} />;
+  return <Detail item={loaded.item} payslips={loaded.payslips} />;
 }
 
-function Detail({ item }: { item: SavedSummary }) {
+function Detail({ item, payslips }: { item: SavedSummary; payslips: SavedPayslipSummary[] | null }) {
   const terms = matchTerms(item);
   // 가게 이름이 없으면 "11월 6일 저장한 계약서" (마이의 목록, 홈의 가게 고르기와 같은 이름)
   const name = storeNames([item]).get(item.id) ?? "저장한 계약서";
@@ -156,74 +165,41 @@ function Detail({ item }: { item: SavedSummary }) {
         </p>
       </section>
 
+      {/* 이 계약서로 대조해 저장한 급여명세서 결과 (docs/plan-home.md 6-12). 없으면 구역을 두지 않는다 */}
+      {payslips && payslips.length > 0 && (
+        <section className="mt-8">
+          <h3 className="text-body-sm font-normal text-zinc-500">지난 급여명세서</h3>
+          <PayslipHistory payslips={payslips} contracts={[item]} showStore={false} />
+        </section>
+      )}
+
       <div className="flex-1" />
-      <Remove id={item.id} />
+      <Remove id={item.id} payslipCount={payslips?.length ?? 0} />
     </div>
   );
 }
 
 // 지우기. 되돌릴 수 없는 행동이라 맨 아래에 밑줄 회색 글씨로 두고, 누르면 그 자리에서 확인 상자를 연다(회원 탈퇴와 같은 모양).
+// 이 계약서로 대조한 급여명세서 결과도 DB가 함께 지운다(on delete cascade). 있으면 확인 상자에서 미리 알린다.
 // 지우면 마이로 돌아간다. replace라 폰 뒤로가기로 지운 계약서 화면에 돌아오지 않는다.
-function Remove({ id }: { id: string }) {
+function Remove({ id, payslipCount }: { id: string; payslipCount: number }) {
   const router = useRouter();
-  const [confirming, setConfirming] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function remove() {
-    setDeleting(true);
-    setError(null);
-    const res = await deleteResult(id);
-    if (res.ok) {
-      router.replace("/my");
-      return;
-    }
-    setError(res.message);
-    setDeleting(false);
-    setConfirming(false);
-  }
-
   return (
-    <div className="mt-8 border-t border-zinc-100 pt-4 text-center">
-      {confirming ? (
-        <div className="rounded-xl bg-zinc-50 p-3 text-left">
-          <p className="text-body-sm text-zinc-700">
-            <span className="block text-balance">이 계약서와 점검 결과를 지울까요?</span>
-            <span className="block text-balance">지우면 되돌릴 수 없어요.</span>
-          </p>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setConfirming(false)}
-              disabled={deleting}
-              className="min-h-11 rounded-xl border border-zinc-200 bg-white text-body-sm font-semibold text-zinc-800 active:bg-zinc-50"
-            >
-              취소
-            </button>
-            <button
-              type="button"
-              onClick={remove}
-              disabled={deleting}
-              className="min-h-11 rounded-xl bg-red-600 text-body-sm font-semibold text-white active:bg-red-700 disabled:bg-red-300"
-            >
-              {deleting ? "지우고 있어요…" : "지우기"}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setConfirming(true)}
-          className="inline-flex min-h-11 items-center px-2 text-body-sm text-zinc-500 underline underline-offset-2 active:text-zinc-700"
-        >
-          이 계약서 지우기
-        </button>
-      )}
-      {error && (
-        <p role="alert" className="mt-2 text-body-sm text-red-700">
-          {error}
-        </p>
-      )}
-    </div>
+    <RemoveConfirm
+      className="mt-8 border-t border-zinc-100 pt-4"
+      label="이 계약서 지우기"
+      question={[
+        "이 계약서와 점검 결과를 지울까요?",
+        ...(payslipCount > 0 ? [`이 계약서로 대조한 급여명세서 결과 ${payslipCount}개도 함께 지워져요.`] : []),
+        "지우면 되돌릴 수 없어요.",
+      ]}
+      remove={async () => {
+        const res = await deleteResult(id);
+        if (!res.ok) return res.message;
+        forgetSavedPayslip({ contractId: id }); // 이 탭에 맡겨 둔 대조 결과의 "저장했어요"도 거둔다
+        router.replace("/my");
+        return null;
+      }}
+    />
   );
 }

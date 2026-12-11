@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatWon } from "@/rules/helpers";
 import type { PayslipCheckResult } from "@/rules/payslip";
@@ -9,17 +8,21 @@ import { CallConsult } from "./CallConsult";
 import { CountUp } from "./CountUp";
 import { ResultCard, STATUS_STYLE } from "./ResultScreen";
 import { PAYSLIP_ICON } from "./rule-icons";
-import { Disclaimer, ScreenHeader, SecondaryButton } from "./ui";
+import { Disclaimer, ScreenHeader } from "./ui";
 
 type Props = {
   result: PayslipCheckResult;
-  contractLine: ReactNode; // 어떤 계약서와 견줬는지 (PayslipFlow)
-  onEdit: () => void;
-  onRestart: () => void;
+  contractLine: ReactNode; // 어떤 계약서와 견줬는지
+  onBack: () => void; // 머리줄 ‹
+  note?: ReactNode; // 요약 카드 바로 아래: 저장 표시(대조 직후) 또는 언제 대조한 결과인지(저장한 결과 보기)
+  actions: ReactNode; // 카드 목록 아래의 버튼들
+  bottom?: ReactNode; // 맨 아래 밑줄 회색 글씨(지우기). 되돌릴 수 없는 행동이라 버튼들보다 아래에 둔다
 };
 
 // 급여명세서 대조 결과. 계약서 점검 결과와 같은 틀이고, 맨 위에 덜 받은 금액을 먼저 보여준다.
-export function PayslipResult({ result, contractLine, onEdit, onRestart }: Props) {
+// 대조 직후(PayslipFlow)와 저장한 결과 다시 보기(/my/:id/payslip/:pid, SavedPayslip)가 같이 쓴다.
+// 버튼은 둘이 다르다: 대조 직후에는 "입력한 내용 고치기"가 있고, 저장한 결과에는 명세서 값을 저장하지 않아 고칠 값이 없다.
+export function PayslipResult({ result, contractLine, onBack, note, actions, bottom }: Props) {
   const count = (s: Status) => result.results.filter((r) => r.status === s).length;
   const problems = count("problem");
   const checks = count("check");
@@ -35,7 +38,7 @@ export function PayslipResult({ result, contractLine, onEdit, onRestart }: Props
 
   return (
     <div>
-      <ScreenHeader title="대조 결과" onBack={onEdit} />
+      <ScreenHeader title="대조 결과" onBack={onBack} />
       {contractLine}
 
       <section className="mb-6 squircle-3xl bg-zinc-50 p-4 ring-1 ring-zinc-200">
@@ -58,6 +61,8 @@ export function PayslipResult({ result, contractLine, onEdit, onRestart }: Props
         </dl>
       </section>
 
+      {note}
+
       {result.notice && <p className="mb-4 squircle-2xl bg-zinc-100 px-4 py-3 text-body text-zinc-700">{result.notice}</p>}
 
       <ul className="space-y-4">
@@ -72,13 +77,9 @@ export function PayslipResult({ result, contractLine, onEdit, onRestart }: Props
       {/* 덜 받은 금액을 본 사람이 다음에 할 일. 받는 방법(임금체불 신고 등)은 1350에서 안내한다 */}
       {result.shortfall > 0 && <CallConsult title="덜 받은 돈, 어떻게 받는지 물어볼 수 있어요" className="mt-8" />}
 
-      <div className="mt-8 space-y-3">
-        <SecondaryButton onClick={onEdit}>입력한 내용 고치기</SecondaryButton>
-        <SecondaryButton onClick={onRestart}>다른 명세서 대조하기</SecondaryButton>
-        <Link href="/my" className="flex min-h-11 items-center justify-center text-body-sm text-zinc-600 underline underline-offset-2">
-          내 계약서로 돌아가기
-        </Link>
-      </div>
+      <div className="mt-8 space-y-3">{actions}</div>
+
+      {bottom && <div className="mt-8 border-t border-zinc-100 pt-4">{bottom}</div>}
 
       <Disclaimer note="명세서에 적힌 값과 저장한 계약 내용으로 계산했어요. 실제로 일한 시간과 연장·야간·휴일 수당은 대조하지 않았어요." />
     </div>

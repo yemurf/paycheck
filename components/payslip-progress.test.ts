@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MOCK_PAYSLIP } from "../lib/mock-payslip";
 import type { PayslipCheckResult } from "../rules/payslip/types";
-import { parsePayslipProgress, serializePayslipProgress, type PayslipProgress } from "./payslip-progress";
+import { dropSavedMark, parsePayslipProgress, serializePayslipProgress, type PayslipProgress } from "./payslip-progress";
 
 const VERSION = "2026-11-25.1";
 const CONTRACT = "c1";
@@ -44,5 +44,32 @@ describe("급여명세서 대조: 새로고침 뒤 이어 보기", () => {
   it("결과 없이 결과 화면이라고 맡겨져 있으면 확인 화면으로", () => {
     const raw = serializePayslipProgress(progress({ result: null }), CONTRACT);
     expect(parsePayslipProgress(raw, CONTRACT, VERSION)?.step).toBe("confirm");
+  });
+});
+
+describe("급여명세서 대조: 저장 표시", () => {
+  const saved = { ...result, saved: { status: "saved" as const, id: "p1", payMonth: "2026-11" } };
+
+  it("저장했는지도 맡겨 두어 새로고침해도 표시가 그대로다", () => {
+    const raw = serializePayslipProgress(progress({ result: saved }), CONTRACT);
+    expect(parsePayslipProgress(raw, CONTRACT, VERSION)?.result?.saved).toEqual(saved.saved);
+  });
+
+  it("저장한 결과를 지우면 맡겨 둔 값에서 저장했어요만 거두고 대조 결과는 남긴다", () => {
+    const raw = serializePayslipProgress(progress({ result: saved }), CONTRACT);
+    for (const match of [{ id: "p1" }, { contractId: CONTRACT }]) {
+      const next = parsePayslipProgress(dropSavedMark(raw, match), CONTRACT, VERSION);
+      expect(next?.step).toBe("result");
+      expect(next?.result).toEqual(result);
+    }
+  });
+
+  it("다른 결과나 다른 계약서를 지운 것이면 그대로 둔다", () => {
+    const raw = serializePayslipProgress(progress({ result: saved }), CONTRACT);
+    expect(dropSavedMark(raw, { id: "p2" })).toBeNull();
+    expect(dropSavedMark(raw, { contractId: "c2" })).toBeNull();
+    expect(dropSavedMark(serializePayslipProgress(progress(), CONTRACT), { contractId: CONTRACT })).toBeNull();
+    expect(dropSavedMark(null, { id: "p1" })).toBeNull();
+    expect(dropSavedMark("{", { id: "p1" })).toBeNull();
   });
 });
