@@ -7,14 +7,22 @@ import { checkPayslip, extractPayslip } from "@/lib/api-client";
 import type { Photo } from "@/lib/image";
 import type { PayslipExtraction } from "@/lib/payslip-schema";
 import { formatWon } from "@/rules/helpers";
-import type { PayslipCheckResult } from "@/rules/payslip";
 import { PAYSLIP_RULES_VERSION } from "@/rules/payslip/standards";
 import { LoginButtons, useAuth } from "./AuthArea";
+import { monthLabel } from "./issues/collect";
 import { PayslipConfirm } from "./PayslipConfirm";
-import { clearPayslipProgress, loadPayslipProgress, savePayslipProgress } from "./payslip-progress";
+import {
+  clearPayslipProgress,
+  loadPayslipProgress,
+  savePayslipProgress,
+  type PayslipResultState,
+} from "./payslip-progress";
+import { deletePayslip } from "./payslip-results-api";
 import { PayslipResult } from "./PayslipResult";
+import { PayslipSaveNote } from "./PayslipSaveNote";
+import { RemoveConfirm } from "./RemoveConfirm";
 import { getResult, type SavedSummary } from "./saved-results-api";
-import { ScreenHeader } from "./ui";
+import { ScreenHeader, SecondaryButton } from "./ui";
 import { UploadScreen, type UploadDoc } from "./UploadScreen";
 
 const PAYSLIP_DOC: UploadDoc = {
@@ -61,7 +69,8 @@ export function PayslipLoading() {
 }
 
 // /my/:id/payslip: 저장한 계약서를 기준으로 급여명세서를 대조한다.
-// 계약서 점검과 같은 순서다: 사진 올리기 → 읽은 값 확인 → 결과. 명세서 값과 결과는 서버에 저장하지 않는다.
+// 계약서 점검과 같은 순서다: 사진 올리기 → 읽은 값 확인 → 결과. 사진과 명세서에서 읽은 값은 서버에 저장하지 않는다.
+// 대조 결과(읽은 값은 빼고)는 대조할 때 서버가 내 계정에 자동으로 저장하고, 결과 화면에 저장했는지 보여 준다(PayslipSaveNote).
 // 새로고침해도 이어 볼 수 있게 읽은 값과 결과(글자만)를 이 탭에 맡겨 둔다. 사진을 다시 올려 AI가 또 읽는 일을 줄인다.
 export function PayslipFlow({ contractId }: { contractId: string }) {
   const auth = useAuth();
@@ -127,7 +136,9 @@ function Steps({ contractId, item }: { contractId: string; item: SavedSummary })
   const [step, setStep] = useState<Step>(saved?.step ?? "upload");
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [payslip, setPayslip] = useState<PayslipExtraction | null>(saved?.payslip ?? null);
-  const [result, setResult] = useState<PayslipCheckResult | null>(saved?.result ?? null);
+  const [result, setResult] = useState<PayslipResultState | null>(saved?.result ?? null);
+  // 이 결과 화면에서 저장한 결과를 지웠는지. 지우면 result의 saved를 거두므로(맡겨 둔 값도 따라 바뀐다) 표시는 따로 기억한다
+  const [deleted, setDeleted] = useState(false);
 
   // 처음 뜰 때는 불러오는 화면에서 제자리에서 이어지게 하고, 단계를 옮길 때부터 화면이 올라오는 움직임을 넣는다.
   const [moved, setMoved] = useState(false);
@@ -185,6 +196,7 @@ function Steps({ contractId, item }: { contractId: string; item: SavedSummary })
           check={(p) => checkPayslip(contractId, p)}
           onChecked={(r) => {
             setResult(r);
+            setDeleted(false);
             go("result");
           }}
           onBack={() => go("upload")}
@@ -194,14 +206,47 @@ function Steps({ contractId, item }: { contractId: string; item: SavedSummary })
         <PayslipResult
           result={result}
           contractLine={contractLine}
-          onEdit={() => go("confirm")}
-          onRestart={() => {
-            for (const p of photos) URL.revokeObjectURL(p.src);
-            setPhotos([]);
-            setPayslip(null);
-            setResult(null);
-            go("upload");
-          }}
+          onBack={() => go("confirm")}
+          note={<PayslipSaveNote saved={result.saved} deleted={deleted} onEditMonth={() => go("confirm")} />}
+          actions={
+            <>
+              <SecondaryButton onClick={() => go("confirm")}>입력한 내용 고치기</SecondaryButton>
+              <SecondaryButton
+                onClick={() => {
+                  for (const p of photos) URL.revokeObjectURL(p.src);
+                  setPhotos([]);
+                  setPayslip(null);
+                  setResult(null);
+                  setDeleted(false);
+                  go("upload");
+                }}
+              >
+                다른 명세서 대조하기
+              </SecondaryButton>
+              <Link href="/my" className="flex min-h-11 items-center justify-center text-body-sm text-zinc-600 underline underline-offset-2">
+                내 계약서로 돌아가기
+              </Link>
+            </>
+          }
+          bottom={
+            result.saved?.status === "saved" && (
+              <RemoveConfirm
+                label="저장한 결과 지우기"
+                question={[`저장한 ${monthLabel(result.saved.payMonth)} 대조 결과를 지울까요?`, "사장님께 말할 것에서도 사라져요."]}
+                remove={async () => {
+                  if (result.saved?.status !== "saved") return null;
+                  const res = await deletePayslip(result.saved.id);
+                  // 이미 지워졌으면(다른 화면에서 지움) 지운 것과 같다
+                  if (!res.ok && res.status !== 404) return res.message;
+                  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- 저장 표시를 거둔다(맡겨 둔 값도 effect가 따라 바꾼다)
+                  const { saved: _drop, ...rest } = result;
+                  setResult(rest);
+                  setDeleted(true);
+                  return null;
+                }}
+              />
+            )
+          }
         />
       )}
     </div>

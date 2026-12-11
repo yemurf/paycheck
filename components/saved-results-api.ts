@@ -43,9 +43,9 @@ export const getResult = (id: string) => call<{ item: SavedSummary }>(`/api/resu
 export const getSavedDetail = (id: string) => call<{ item: SavedDetail }>(`/api/results/${encodeURIComponent(id)}`);
 
 // 저장한 계약 내용을 고친다. 결과는 보내지 않는다: 서버가 고친 내용으로 다시 판정해서 함께 바꾼다.
-// 다시 판정했으니 "해결됐어요" 표시가 비고, 이 계약서로 대조한 급여명세서 결과가 지워진다(deletedPayslips: 지운 개수).
+// 다시 판정했으니 "해결됐어요" 표시가 빈다. 이 계약서로 대조한 급여명세서 결과는 그대로 남는다.
 export const updateResult = (id: string, input: SaveInput) =>
-  call<{ item: SavedSummary; deletedPayslips: number }>(`/api/results/${encodeURIComponent(id)}`, {
+  call<{ item: SavedSummary }>(`/api/results/${encodeURIComponent(id)}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),

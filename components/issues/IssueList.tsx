@@ -2,7 +2,6 @@
 
 import { ChevronRight, CircleAlert } from "lucide-react";
 import Link from "next/link";
-import { STATUS_STYLE } from "@/components/ResultScreen";
 import { issueBanner, issueHref, type Issue } from "./collect";
 
 // 사장님께 말할 것의 띠와 항목 목록. 홈(/home)의 미리보기와 전체 목록(/issues)이 같이 쓴다 (DESIGN.md 5장).
@@ -22,8 +21,8 @@ export function IssueBanner({ issues }: { issues: Issue[] }) {
   );
 }
 
-// 항목 하나: 제목, 한 줄 요약(둘 다 판정 결과 그대로), 상태 배지와 출처 칩.
-// 기준과 다른 항목과 확인할 항목이 한 목록에 섞여 있어서, 색 띠만으로 구분하지 않고 항목마다 상태를 글자로 적는다.
+// 항목 하나: 제목과 한 줄 요약(둘 다 판정 결과 그대로)만 적는다. 상태 배지와 출처는 두지 않는다(12/11: 글자와 칩이 많아 보였다.
+// 상태는 목록 위 띠가 개수로 알리고, 출처와 상태는 상세 머리줄에 있다). 해결한 항목은 넘기지 않는다(쓰는 쪽에서 openIssues로 거른다).
 // 항목 전체가 상세(/issues/[id])로 가는 링크이고, 오른쪽 ›로 눌러 들어갈 수 있다는 것을 알린다.
 export function IssueItems({ issues }: { issues: Issue[] }) {
   return (
@@ -39,13 +38,6 @@ export function IssueItems({ issues }: { issues: Issue[] }) {
             <div className="min-w-0 flex-1">
               <h3 className="text-headline">{issue.title}</h3>
               <p className="mt-1 text-body-sm text-zinc-600">{issue.summary}</p>
-              <p className="mt-2 flex flex-wrap gap-1">
-                <span className={`rounded-full px-2 py-0.5 text-caption font-semibold ${STATUS_STYLE[issue.status].badge}`}>
-                  {STATUS_STYLE[issue.status].label}
-                </span>
-                {/* 가게 이름이 길어도 칩은 한 줄로 두고 말줄임한다 (두 줄이 되면 알약 모양이 깨진다) */}
-                <span className="max-w-full truncate rounded-full bg-zinc-100 px-2 py-0.5 text-caption text-zinc-700">{issue.source}</span>
-              </p>
             </div>
             <ChevronRight aria-hidden className="size-5 shrink-0 text-zinc-500" />
           </Link>

@@ -2,23 +2,21 @@
 
 import { useEffect, useState } from "react";
 import { LoginNotice, useAuth } from "@/components/AuthArea";
-import { listResults, type SavedSummary } from "@/components/saved-results-api";
+import { fetchIssueSources, type IssueSources } from "@/components/issues/load";
 import { FirstVisit } from "./FirstVisit";
 import { HomeHeader } from "./HomeHeader";
 import { WithRecords } from "./WithRecords";
 
-type ListState = { status: "loading" } | { status: "ok"; items: SavedSummary[] } | { status: "error"; preparing: boolean };
+type ListState = { status: "loading" } | IssueSources;
 
-async function fetchList(): Promise<ListState> {
-  const res = await listResults();
-  // 503: 저장 기능이 아직 준비되지 않은 것. 사용자가 다시 시도해도 달라지지 않으니 오류로 알리지 않는다
-  return res.ok ? { status: "ok", items: res.data.items } : { status: "error", preparing: res.status === 503 };
-}
+// 저장한 계약서와 급여명세서 대조 결과를 함께 불러온다(components/issues/load.ts).
+// 계약서 목록이 503이면 저장 기능이 아직 준비되지 않은 것이라, 다시 시도해도 달라지지 않으니 오류로 알리지 않는다
+const fetchList = (): Promise<ListState> => fetchIssueSources();
 
 // 홈(/home). 세 가지 상태가 있다 (시안: docs/design/home/).
 // - 로그인 전: 계약서 점검을 권하고, 저장은 로그인하면 된다고 알린다 (FirstVisit guest)
 // - 로그인했지만 저장한 계약서가 없음: 이름을 붙여 인사하고 첫 점검을 권한다 (FirstVisit)
-// - 저장한 계약서가 있음: 급여명세서 확인과 사장님께 말할 것 (WithRecords)
+// - 저장한 계약서가 있음: 급여명세서 확인과 사장님께 말할 것(계약서와 급여명세서 대조 결과의 항목) (WithRecords)
 // 로그인 전에도 막지 않는다(점검은 로그인 없이 된다). 로그인을 마치면 여기로 돌아오고, 실패·취소 안내도 여기서 띄운다(LoginNotice).
 export function HomeScreen() {
   const auth = useAuth();
@@ -59,8 +57,8 @@ export function HomeScreen() {
         </>
       ) : !user ? (
         <FirstVisit guest />
-      ) : list.status === "ok" && list.items.length > 0 ? (
-        <WithRecords name={user.name} items={list.items} />
+      ) : list.status === "ok" && list.contracts.length > 0 ? (
+        <WithRecords name={user.name} items={list.contracts} payslips={list.payslips} payslipsFailed={list.payslipsFailed} />
       ) : (
         <FirstVisit
           guest={false}

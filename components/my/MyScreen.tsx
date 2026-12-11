@@ -6,8 +6,9 @@ import { useEffect, useRef, useState } from "react";
 import { AppLogo } from "@/components/AppLogo";
 import { LoginButtons, LoginNotice, LogoutButton, useAuth, type User } from "@/components/AuthArea";
 import { PRIMARY_FILL } from "@/components/button-styles";
-import { savedOn, storeNames } from "@/components/issues/collect";
+import { storeNames } from "@/components/issues/collect";
 import { NewCheckLink } from "@/components/NewCheckLink";
+import { listPayslips, type SavedPayslipSummary } from "@/components/payslip-results-api";
 import {
   clearPendingSave,
   listResults,
@@ -16,13 +17,14 @@ import {
   type SavedSummary,
 } from "@/components/saved-results-api";
 import { SecondaryButton } from "@/components/ui";
-import { ResultCounts } from "./ResultCounts";
-import { initialOf, PROVIDER_NAME, providerOf, rowCounts } from "./summary";
+import { PayslipHistory } from "./PayslipHistory";
+import { initialOf, PROVIDER_NAME, providerOf } from "./summary";
 import { Withdraw } from "./Withdraw";
 
 type ListState =
   | { status: "loading" }
-  | { status: "ok"; items: SavedSummary[] }
+  // payslips: 급여명세서 대조 결과. 불러오지 못했으면 null(지난 급여명세서 구역을 두지 않는다)
+  | { status: "ok"; items: SavedSummary[]; payslips: SavedPayslipSummary[] | null }
   | { status: "error"; message: string; preparing: boolean };
 
 type SaveNote = { ok: boolean; text: string; retry?: boolean };
@@ -38,20 +40,20 @@ async function savePendingNote(): Promise<SaveNote | null> {
 }
 
 async function fetchList(): Promise<ListState> {
-  const res = await listResults();
+  const [res, payslips] = await Promise.all([listResults(), listPayslips()]);
   return res.ok
-    ? { status: "ok", items: res.data.items }
+    ? { status: "ok", items: res.data.items, payslips: payslips.ok ? payslips.data.items : null }
     : { status: "error", message: res.message, preparing: res.status === 503 };
 }
 
 // 저장한 계약서가 없을 때의 안내. 가운데 정렬이라, 의미 단위(묶음) 사이에서만 줄이 바뀌게 한다.
 const WHY_EMPTY = ["계약서를 점검하고 저장해 두면,", "급여명세서를 받을 때마다", "계약서대로 받았는지 확인할 수 있어요."];
 
-// 마이(/my): 프로필 → 내 계약서 → 설정 → 로그아웃 · 회원 탈퇴 (시안 "17 마이", docs/plan-home.md 4단계).
+// 마이(/my): 프로필 → 내 계약서 → 지난 급여명세서 → 설정 → 로그아웃 · 회원 탈퇴 (시안 "17 마이", docs/plan-home.md 4단계·6-12).
 // 계약서는 한 줄씩만 보여 주고, 누르면 그 계약서 화면(/my/:id)으로 간다. 대조 조건, 수정, 지우기, 급여명세서 확인은 거기에 있다.
 // 결과 화면에서 로그인 전에 저장을 누르면, 맡겨 둔 값(pc_pending_save)을 여기서 저장한다.
 // 저장에 실패하면 맡겨 둔 값을 남겨 두고 "다시 저장하기"를 보여준다 (다시 분석하지 않아도 되게).
-// 시안의 "지난 급여명세서"는 대조 결과를 저장하기 시작할 때(6단계) 넣는다.
+// 지난 급여명세서는 저장한 급여명세서 대조 결과가 있을 때만 보인다. 누르면 저장한 결과 보기(/my/:id/payslip/:pid)로 간다.
 export function MyScreen() {
   const auth = useAuth();
   const [list, setList] = useState<ListState>({ status: "loading" });
@@ -152,6 +154,13 @@ export function MyScreen() {
               )}
             </section>
 
+            {list.status === "ok" && list.payslips && list.payslips.some((p) => list.items.some((c) => c.id === p.contractId)) && (
+              <section className="mt-8">
+                <h2 className="text-title3">지난 급여명세서</h2>
+                <PayslipHistory payslips={list.payslips} contracts={list.items} showStore />
+              </section>
+            )}
+
             <section className="mt-8">
               <h2 className="text-title3">설정</h2>
               {/* 누를 수 있는 줄이 아니라서 시안의 › 는 두지 않는다 */}
@@ -176,7 +185,11 @@ export function MyScreen() {
           <div className="flex justify-center">
             <LogoutButton />
           </div>
-          <Withdraw savedCount={list.status === "ok" ? list.items.length : null} google={providerOf(user.id) === "google"} />
+          <Withdraw
+            savedCount={list.status === "ok" ? list.items.length : null}
+            payslipCount={list.status === "ok" ? (list.payslips?.length ?? null) : null}
+            google={providerOf(user.id) === "google"}
+          />
         </div>
       )}
       {/* 앱 화면의 로고는 홈으로 가므로, 랜딩(서비스 소개)으로 가는 길을 여기에 남긴다 */}
@@ -219,34 +232,20 @@ function Profile({ user }: { user: User }) {
 
 // 내 계약서 목록: 카드 하나에 계약서마다 한 줄. 줄 전체가 그 계약서 화면(/my/:id)으로 가는 링크다.
 // 이름은 홈의 가게 고르기와 같은 규칙이다(가게 이름이 없으면 저장한 날짜, 같은 이름이 둘이면 날짜를 붙인다).
+// 이름 아래 점검한 날짜와 개수는 적지 않는다(12/11: 글자가 많아 읽기 어려웠다). 개수는 계약서 화면과 사장님께 말할 것에 있다.
 // 줄 사이는 24px로 띄우고 구분선은 두지 않는다(사장님께 말할 것 목록과 같다).
 function ContractList({ items }: { items: SavedSummary[] }) {
   const names = storeNames(items);
   return (
     <ul className="mt-4 squircle-3xl bg-white px-4 py-1 ring-1 ring-zinc-200">
-      {items.map((item) => {
-        const shown = rowCounts(item.counts);
-        return (
-          <li key={item.id}>
-            <Link href={`/my/${item.id}`} className="flex items-center gap-2 py-3 transition active:opacity-60">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-headline">{names.get(item.id) ?? "저장한 계약서"}</span>
-                {/* 줄이 바뀌더라도 · 에서만 */}
-                <span className="mt-1 block text-body-sm text-zinc-500">
-                  <span className="whitespace-nowrap">{savedOn(item.createdAt)} 점검</span>
-                  {" · "}
-                  {shown.length > 0 ? (
-                    <ResultCounts counts={item.counts} only={shown} />
-                  ) : (
-                    <span className="whitespace-nowrap">문제 없어요</span>
-                  )}
-                </span>
-              </span>
-              <ChevronRight aria-hidden className="size-5 shrink-0 text-zinc-500" />
-            </Link>
-          </li>
-        );
-      })}
+      {items.map((item) => (
+        <li key={item.id}>
+          <Link href={`/my/${item.id}`} className="flex items-center gap-2 py-3 transition active:opacity-60">
+            <span className="min-w-0 flex-1 truncate text-headline">{names.get(item.id) ?? "저장한 계약서"}</span>
+            <ChevronRight aria-hidden className="size-5 shrink-0 text-zinc-500" />
+          </Link>
+        </li>
+      ))}
     </ul>
   );
 }

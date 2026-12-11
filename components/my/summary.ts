@@ -29,12 +29,6 @@ export const COUNTS = [
 
 export type CountKey = (typeof COUNTS)[number]["key"];
 
-// 마이의 계약서 한 줄에 적는 개수: 사장님께 말할 것이 있는 상태(기준과 달라요, 확인 필요)만, 0개인 것은 뺀다.
-// 빈 배열이면 화면은 "문제 없어요" 한마디만 적는다.
-export function rowCounts(counts: SavedSummary["counts"]): CountKey[] {
-  return COUNTS.filter((c) => c.key !== "ok" && counts[c.key] > 0).map((c) => c.key);
-}
-
 const dot = (iso: string | null) => (iso ? iso.replaceAll("-", ".") : null);
 
 // 계약 기간: "2026.09.01 – 2027.02.28", 기간을 정하지 않았으면 "2026.09.01부터 · 기간 정함 없음"

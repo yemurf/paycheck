@@ -2,14 +2,18 @@ import { describe, expect, it } from "vitest";
 import type { SavedIssue } from "../../lib/saved-results";
 import { BASIS, BASIS_CONVERTED } from "../../rules/standards";
 import type { RuleResult } from "../../rules/types";
+import { parseIssueKey } from "../../lib/issue-key";
+import type { SavedPayslipIssue } from "../../lib/payslip-results";
 import {
   collectIssues,
   contractSource,
   findIssue,
   issueBanner,
   issueHref,
-  parseIssueKey,
+  monthLabel,
+  openIssues,
   payMonth,
+  payslipDetailSource,
   savedOn,
   splitBasis,
   storeNames,
@@ -33,9 +37,10 @@ const store = {
 
 describe("사장님께 말할 것 모으기", () => {
   it("계약서가 하나면 출처는 근로계약서만 적는다", () => {
+    const base = { kind: "contract", docId: "cafe", contractId: "cafe", source: "근로계약서", resolved: false };
     expect(collectIssues([cafe])).toEqual([
-      { ...cafe.issues[0], key: "cafe-R2", contractId: "cafe", source: "근로계약서" },
-      { ...cafe.issues[1], key: "cafe-R4", contractId: "cafe", source: "근로계약서" },
+      { ...base, key: "cafe-R2", ruleId: "R2", status: "problem", title: "수습 기간 급여", summary: "수습 기간 급여 요약" },
+      { ...base, key: "cafe-R4", ruleId: "R4", status: "check", title: "휴게시간", summary: "휴게시간 요약" },
     ]);
   });
 
@@ -53,6 +58,80 @@ describe("사장님께 말할 것 모으기", () => {
   it("문제 없는 계약서만 있으면 비어 있다", () => {
     expect(collectIssues([{ ...cafe, issues: [] }])).toEqual([]);
     expect(collectIssues([])).toEqual([]);
+  });
+});
+
+const pIssue = (ruleId: SavedPayslipIssue["ruleId"], status: SavedPayslipIssue["status"] = "problem", shortfall?: number): SavedPayslipIssue => ({
+  ruleId,
+  status,
+  title: `${ruleId} 제목`,
+  summary: `${ruleId} 요약`,
+  ...(shortfall != null && { shortfall }),
+});
+const payslip = (payMonth: string, issues: SavedPayslipIssue[], extra: Partial<{ id: string; contractId: string; createdAt: string; resolved: SavedPayslipIssue["ruleId"][] }> = {}) => ({
+  id: `p-${payMonth}`,
+  contractId: "cafe",
+  createdAt: "2026-12-01T01:00:00Z",
+  payMonth,
+  issues,
+  resolved: [],
+  ...extra,
+});
+
+describe("급여명세서 항목 모으기", () => {
+  it("계약서 항목과 섞여도 상태 순서를 지키고, 같은 상태 안에서는 최근에 저장한 서류부터", () => {
+    const issues = collectIssues([cafe], [payslip("2026-11", [pIssue("P1", "problem", 12000), pIssue("P4", "check")])]);
+    expect(issues.map((i) => [i.key, i.source])).toEqual([
+      ["p-2026-11-P1", "11월 급여명세서"], // 대조 결과(12월 1일)가 계약서(11월 6일)보다 최근
+      ["cafe-R2", "근로계약서"],
+      ["p-2026-11-P4", "11월 급여명세서"],
+      ["cafe-R4", "근로계약서"],
+    ]);
+    expect(issues[0]).toMatchObject({ kind: "payslip", docId: "p-2026-11", contractId: "cafe", shortfall: 12000, resolved: false });
+    expect(issues[2]).not.toHaveProperty("shortfall");
+  });
+
+  it("계약서가 여럿이면 어느 가게의 급여명세서인지 붙인다", () => {
+    const issues = collectIssues([cafe, store], [payslip("2026-11", [pIssue("P1")], { contractId: "store" })]);
+    expect(issues.find((i) => i.kind === "payslip")?.source).toBe("편의점 한빛점 11월 급여명세서");
+    const unnamed = collectIssues([cafe, { ...store, workplace: null }], [payslip("2026-11", [pIssue("P1")], { contractId: "store" })]);
+    expect(unnamed.find((i) => i.kind === "payslip")?.source).toBe("6월 3일 저장한 계약서의 11월 급여명세서");
+  });
+
+  it("해가 달라도 달 이름만 쓰고, 같은 계약서에 같은 달 이름이 둘이면 연도를 붙인다", () => {
+    const issues = collectIssues(
+      [cafe],
+      [
+        payslip("2027-01", [pIssue("P1")], { createdAt: "2027-02-01T01:00:00Z" }),
+        payslip("2026-12", [pIssue("P1")], { createdAt: "2027-01-01T01:00:00Z" }),
+      ],
+    );
+    expect(issues.map((i) => i.source).slice(0, 2)).toEqual(["1월 급여명세서", "12월 급여명세서"]);
+    const twice = collectIssues([cafe], [payslip("2026-11", [pIssue("P1")]), payslip("2025-11", [pIssue("P1")], { createdAt: "2025-12-01T01:00:00Z" })]);
+    expect(twice.filter((i) => i.kind === "payslip").map((i) => i.source)).toEqual(["2026년 11월 급여명세서", "2025년 11월 급여명세서"]);
+  });
+
+  it("계약서가 목록에 없는 대조 결과는 건너뛴다", () => {
+    expect(collectIssues([cafe], [payslip("2026-11", [pIssue("P1")], { contractId: "gone" })]).map((i) => i.kind)).toEqual(["contract", "contract"]);
+  });
+
+  it("해결한 항목은 목록에서 빠진다", () => {
+    const issues = collectIssues([{ ...cafe, resolved: ["R2"] }], [payslip("2026-11", [pIssue("P1"), pIssue("P4", "check")], { resolved: ["P4"] })]);
+    expect(issues.find((i) => i.key === "cafe-R2")?.resolved).toBe(true);
+    expect(openIssues(issues).map((i) => i.key)).toEqual(["p-2026-11-P1", "cafe-R4"]);
+  });
+});
+
+describe("달 이름", () => {
+  it("달은 앞의 0 없이, 연도는 원할 때만", () => {
+    expect(monthLabel("2026-03")).toBe("3월");
+    expect(monthLabel("2026-11", true)).toBe("2026년 11월");
+  });
+
+  it("급여명세서 상세의 출처 칩은 늘 가게 이름을 붙인다", () => {
+    expect(payslipDetailSource("카페 봄날", "2026-11")).toBe("카페 봄날 11월 급여명세서");
+    expect(payslipDetailSource(" ", "2026-11")).toBe("11월 급여명세서");
+    expect(payslipDetailSource(null, "2026-01")).toBe("1월 급여명세서");
   });
 });
 
@@ -104,16 +183,14 @@ describe("항목 상세 주소", () => {
   it("목록 항목의 key로 주소를 만들고, 주소에서 계약서 id와 규칙 id를 다시 나눈다", () => {
     const [issue] = collectIssues([{ ...cafe, id: uuid }]);
     expect(issueHref(issue.key)).toBe(`/issues/${uuid}-R2`);
-    expect(parseIssueKey(issue.key)).toEqual({ contractId: uuid, ruleId: "R2" });
+    expect(parseIssueKey(issue.key)).toEqual({ kind: "contract", docId: uuid, ruleId: "R2" });
   });
 
-  it("모양이 다른 주소는 받지 않는다", () => {
-    expect(parseIssueKey(uuid)).toBeNull(); // 규칙 id가 없다
-    expect(parseIssueKey(`${uuid}-`)).toBeNull();
-    expect(parseIssueKey(`${uuid}-P3`)).toBeNull(); // 급여명세서 항목은 아직 상세에서 열지 않는다(키 모양은 lib/issue-key.test.ts)
-    expect(parseIssueKey("cafe-R2")).toBeNull(); // 계약서 id가 uuid가 아니다
-    expect(parseIssueKey(`${uuid}-R2-R3`)).toBeNull();
-    expect(parseIssueKey(`x${uuid}-R2`)).toBeNull();
+  it("급여명세서 항목의 key도 주소에서 대조 결과 id와 규칙 id로 다시 나뉜다", () => {
+    const pid = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
+    const [issue] = collectIssues([{ ...cafe, id: uuid, issues: [] }], [{ ...payslip("2026-11", [pIssue("P3")]), id: pid, contractId: uuid }]);
+    expect(issueHref(issue.key)).toBe(`/issues/${pid}-P3`);
+    expect(parseIssueKey(issue.key)).toEqual({ kind: "payslip", docId: pid, ruleId: "P3" });
   });
 });
 

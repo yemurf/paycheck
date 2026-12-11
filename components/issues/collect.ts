@@ -1,17 +1,29 @@
-// 사장님께 말할 것: 저장한 계약서들의 판정 결과에서 "기준과 달라요"·"확인이 필요해요" 항목을 모은다.
+// 사장님께 말할 것: 저장한 계약서들과 급여명세서 대조 결과들의 판정에서 "기준과 달라요"·"확인이 필요해요" 항목을 모은다.
 // 홈(/home)의 세 개 미리보기, 전체 목록(/issues), 항목 상세(/issues/[id])가 같이 쓴다. 화면 코드 없이 계산만 둔다(테스트하기 쉽게).
-// 급여명세서 항목은 대조 결과를 저장하기 시작하면(docs/plan-home.md 6단계) 여기에 더한다.
-import { parseIssueKey as parseKey } from "../../lib/issue-key";
+// 항목의 키 모양은 lib/issue-key.ts가 정한다(서버의 "해결됐어요" API도 같이 쓴다).
+import type { SavedPayslipSummary } from "../../lib/payslip-results";
 import type { SavedIssue, SavedSummary } from "../../lib/saved-results";
-import type { RuleId, RuleResult } from "../../rules/types";
+import type { PayslipRuleId } from "../../rules/payslip/types";
+import type { RuleId, Status } from "../../rules/types";
 
-// 이 계산에 필요한 만큼만 받는다 (SavedSummary를 그대로 넘기면 된다)
-type Contract = Pick<SavedSummary, "id" | "createdAt" | "workplace" | "issues">;
+// 이 계산에 필요한 만큼만 받는다 (SavedSummary·SavedPayslipSummary를 그대로 넘기면 된다)
+type Contract = Pick<SavedSummary, "id" | "createdAt" | "workplace" | "issues"> & Partial<Pick<SavedSummary, "resolved">>;
+type Payslip = Pick<SavedPayslipSummary, "id" | "contractId" | "createdAt" | "payMonth" | "issues" | "resolved">;
 
-export type Issue = SavedIssue & {
-  key: string; // 목록에서 항목을 구분하는 값이자 상세 주소(/issues/[key]): 계약서 id + 규칙 id
-  contractId: string;
-  source: string; // 어느 서류에서 나온 항목인지. 예: "근로계약서", "카페 봄날 근로계약서"
+// 사장님께 말할 것 항목 하나 (docs/plan-home.md 6.2).
+// 전체 복사(F 묶음)가 사장님께 보낼 문장을 모을 때는 여기에 request를 더한다.
+export type Issue = {
+  key: string; // "{계약서 id}-R2" 또는 "{대조 결과 id}-P3". 목록에서 항목을 구분하는 값이자 상세 주소(/issues/[key])
+  kind: "contract" | "payslip";
+  docId: string; // 계약서 id 또는 대조 결과 id
+  contractId: string; // 어느 계약서(가게)의 것인지
+  ruleId: RuleId | PayslipRuleId;
+  status: SavedIssue["status"];
+  title: string;
+  summary: string;
+  source: string; // 어느 서류에서 나온 항목인지. 예: "근로계약서", "11월 급여명세서", "카페 봄날 11월 급여명세서"
+  shortfall?: number; // 급여명세서 항목에서 덜 받은 금액(원)
+  resolved: boolean; // "해결됐어요"를 눌렀는지
 };
 
 // 저장한 날짜는 한국 시간으로 "11월 6일"
@@ -32,28 +44,99 @@ export function storeNames(contracts: Pick<Contract, "id" | "createdAt" | "workp
   return names;
 }
 
-// 모든 계약서의 항목을 한 줄로 모은다. 기준과 달라요가 먼저, 그다음 확인이 필요해요.
-// 같은 상태 안에서는 받은 순서(최근에 저장한 계약서부터)와 판정 결과의 순서를 지킨다.
-// 계약서가 하나뿐이면 출처는 "근로계약서"만, 둘 이상이면 어느 가게 것인지 이름을 붙인다.
-export function collectIssues(contracts: Contract[]): Issue[] {
+// 일한 달 "2026-11" → "11월". withYear면 "2026년 11월"
+export function monthLabel(payMonth: string, withYear = false): string {
+  const [year, month] = payMonth.split("-").map(Number);
+  return withYear ? `${year}년 ${month}월` : `${month}월`;
+}
+
+// 대조 결과마다 부를 달 이름. 같은 계약서에 달 이름이 같은 결과가 둘 이상이면(1년이 넘게 대조했을 때) 연도를 붙인다.
+// storeNames가 같은 가게 이름에 날짜를 붙이는 것과 같은 방식이다.
+export function payslipMonths(payslips: Pick<Payslip, "id" | "contractId" | "payMonth">[]): Map<string, string> {
+  const months = new Map<string, string>();
+  for (const p of payslips) {
+    const month = p.payMonth.slice(5);
+    const twins = payslips.filter((other) => other.contractId === p.contractId && other.payMonth.slice(5) === month);
+    months.set(p.id, monthLabel(p.payMonth, twins.length > 1));
+  }
+  return months;
+}
+
+// 급여명세서 항목의 출처. 계약서가 여럿이면 어느 가게 것인지 붙인다: "11월 급여명세서", "카페 봄날 11월 급여명세서".
+// 가게 이름이 없는 계약서("11월 6일 저장한 계약서")는 "…의"로 잇는다.
+export function payslipSource(month: string, store: { name: string; named: boolean } | null): string {
+  if (!store) return `${month} 급여명세서`;
+  return store.named ? `${store.name} ${month} 급여명세서` : `${store.name}의 ${month} 급여명세서`;
+}
+
+// 모든 서류의 항목을 한 줄로 모은다. 기준과 달라요가 먼저, 그다음 확인이 필요해요.
+// 같은 상태 안에서는 최근에 저장한 서류부터(계약서와 대조 결과가 섞여도), 한 서류 안에서는 판정 결과의 순서를 지킨다.
+// 계약서가 하나뿐이면 출처는 "근로계약서", "11월 급여명세서"만, 둘 이상이면 어느 가게 것인지 이름을 붙인다.
+// 해결한 항목도 resolved: true로 담는다(홈이 "모두 해결했어요"를 가리려고 센다). 목록에는 openIssues로 거른 것만 보여 준다.
+// 계약서가 목록에 없는 대조 결과(지워졌거나 최근 50개 밖)는 어느 가게 것인지 알 수 없어 건너뛴다.
+export function collectIssues(contracts: Contract[], payslips: Payslip[] = []): Issue[] {
   const names = storeNames(contracts);
-  const all = contracts.flatMap((c) =>
-    c.issues.map((issue) => ({
-      ...issue,
-      key: `${c.id}-${issue.ruleId}`,
-      contractId: c.id,
-      source: contracts.length > 1 ? sourceName(c, names) : "근로계약서",
+  const many = contracts.length > 1;
+  const byId = new Map(contracts.map((c) => [c.id, c]));
+  const paired = payslips.filter((p) => byId.has(p.contractId));
+  const months = payslipMonths(paired);
+
+  const docs: { createdAt: string; issues: Issue[] }[] = [
+    ...contracts.map((c) => ({
+      createdAt: c.createdAt,
+      issues: c.issues.map(
+        (issue): Issue => ({
+          key: `${c.id}-${issue.ruleId}`,
+          kind: "contract",
+          docId: c.id,
+          contractId: c.id,
+          ruleId: issue.ruleId,
+          status: issue.status,
+          title: issue.title,
+          summary: issue.summary,
+          source: many ? contractSourceName(c, names) : "근로계약서",
+          resolved: c.resolved?.includes(issue.ruleId) ?? false,
+        }),
+      ),
     })),
-  );
+    ...paired.map((p) => {
+      const c = byId.get(p.contractId)!;
+      const store = many ? { name: names.get(c.id) ?? "저장한 계약서", named: !!c.workplace?.trim() } : null;
+      const source = payslipSource(months.get(p.id) ?? monthLabel(p.payMonth), store);
+      return {
+        createdAt: p.createdAt,
+        issues: p.issues.map(
+          (issue): Issue => ({
+            key: `${p.id}-${issue.ruleId}`,
+            kind: "payslip",
+            docId: p.id,
+            contractId: p.contractId,
+            ruleId: issue.ruleId,
+            status: issue.status,
+            title: issue.title,
+            summary: issue.summary,
+            source,
+            ...(issue.shortfall != null && { shortfall: issue.shortfall }),
+            resolved: p.resolved.includes(issue.ruleId),
+          }),
+        ),
+      };
+    }),
+  ];
+  // 정렬은 안정적이라 같은 때에 저장한 서류는 받은 순서(계약서 먼저)를 지킨다
+  const all = docs.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).flatMap((d) => d.issues);
   return [...all.filter((i) => i.status === "problem"), ...all.filter((i) => i.status === "check")];
 }
 
-function sourceName(c: Contract, names: Map<string, string>): string {
+function contractSourceName(c: Contract, names: Map<string, string>): string {
   // 가게 이름이 없어 "11월 6일 저장한 계약서"로 부르는 것은 그 말에 이미 '계약서'가 있다
   return c.workplace?.trim() ? `${names.get(c.id)} 근로계약서` : (names.get(c.id) ?? "근로계약서");
 }
 
-// 목록 위 띠의 문구와 색. 항목이 없으면 null (띠를 두지 않는다).
+// 아직 해결하지 않은 항목(목록·홈 미리보기·띠)
+export const openIssues = (issues: Issue[]) => issues.filter((i) => !i.resolved);
+
+// 목록 위 띠의 문구와 색. 항목이 없으면 null (띠를 두지 않는다). 해결하지 않은 항목만 넘긴다.
 // 빨강은 "기준과 달라요", 노랑은 "직접 확인하세요" (DESIGN.md 4장). 기준과 다른 항목이 하나라도 있으면 빨강이다.
 export function issueBanner(issues: Pick<Issue, "status">[]): { tone: "problem" | "check"; text: string } | null {
   const problems = issues.filter((i) => i.status === "problem").length;
@@ -68,29 +151,29 @@ export function issueBanner(issues: Pick<Issue, "status">[]): { tone: "problem" 
 export const payMonth = (now: Date) =>
   Number(new Intl.DateTimeFormat("en-US", { month: "numeric", timeZone: "Asia/Seoul" }).format(now));
 
-// 항목 상세 주소. key가 "{계약서 id}-{규칙 id}"라서 주소에서 둘을 다시 나눌 수 있다.
+// 항목 상세 주소. key가 "{서류 id}-{규칙 id}"라서 주소에서 둘을 다시 나눌 수 있다(lib/issue-key.ts의 parseIssueKey).
 export const issueHref = (key: string) => `/issues/${key}`;
 
-// 상세 주소의 id를 계약서 id와 규칙 id로 나눈다. 키 모양은 lib/issue-key.ts가 정하고, 서버("해결됐어요" API)도 같이 쓴다.
-// 규칙 id가 실제로 있는지는 저장한 결과에서 찾아볼 때(findIssue) 가린다. 모양이 다르면 null.
-// 상세 화면은 아직 계약서 항목만 보여 주므로 급여명세서 항목("{대조 결과 id}-P3")도 null이다.
-// 상세가 급여명세서 항목을 열 수 있게 되면(docs/plan-home.md 6-11) lib/issue-key.ts의 것을 바로 쓴다.
-export function parseIssueKey(id: string): { contractId: string; ruleId: RuleId } | null {
-  const key = parseKey(id);
-  return key?.kind === "contract" ? { contractId: key.docId, ruleId: key.ruleId } : null;
-}
-
-// 저장한 판정 결과에서 상세로 보여 줄 항목을 찾는다. "문제 없어요"는 사장님께 말할 것이 아니라서 없는 것으로 본다
-// (계약 내용을 고쳐서 다시 판정했더니 문제가 없어진 경우).
-export function findIssue(results: RuleResult[], ruleId: RuleId): (RuleResult & { status: SavedIssue["status"] }) | null {
+// 저장한 판정 결과에서 상세로 보여 줄 항목을 찾는다. 계약서 점검 결과와 급여명세서 대조 결과 모두 받는다.
+// "문제 없어요"는 사장님께 말할 것이 아니라서 없는 것으로 본다(계약 내용을 고쳐서 다시 판정했더니 문제가 없어진 경우).
+export function findIssue<R extends { id: string; status: Status }>(
+  results: R[],
+  ruleId: string,
+): (R & { status: SavedIssue["status"] }) | null {
   const found = results.find((r) => r.id === ruleId);
-  return found && found.status !== "ok" ? (found as RuleResult & { status: SavedIssue["status"] }) : null;
+  return found && found.status !== "ok" ? (found as R & { status: SavedIssue["status"] }) : null;
 }
 
-// 상세의 출처 칩. 상세는 계약서 하나만 불러와서 몇 개를 저장했는지 모르므로, 목록과 달리 늘 어느 계약서인지 적는다.
+// 상세의 출처 칩. 상세는 서류 하나만 불러와서 몇 개를 저장했는지 모르므로, 목록과 달리 늘 어느 계약서인지 적는다.
 export function contractSource(c: Pick<SavedSummary, "createdAt" | "workplace">): string {
   const name = c.workplace?.trim();
   return name ? `${name} 근로계약서` : `${savedOn(c.createdAt)} 저장한 계약서`;
+}
+
+// 급여명세서 항목 상세의 출처 칩: "카페 봄날 11월 급여명세서". 가게 이름이 없으면 "11월 급여명세서"
+export function payslipDetailSource(workplace: string | null, payMonth: string): string {
+  const name = workplace?.trim();
+  return name ? `${name} ${monthLabel(payMonth)} 급여명세서` : `${monthLabel(payMonth)} 급여명세서`;
 }
 
 // 근거 문장 "근로기준법 제55조 제1항: 1주에 …"를 조문과 설명으로 나눈다. 상세의 기준 상자는 설명을 먼저, 조문을 작게 적는다.
