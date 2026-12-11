@@ -3,7 +3,7 @@ import { z } from "zod";
 import { CheckableContractSchema } from "./contract-schema";
 import type { ContractExtraction } from "./contract-schema";
 import { db, DbError, eq } from "./db";
-import { checkContract, type CheckResult, type Status } from "../rules";
+import { checkContract, type CheckResult, type RuleId, type Status } from "../rules";
 import { contractWeeklyMinutes } from "../rules/payslip/helpers";
 
 export type SaveInput = { contract: ContractExtraction; weeklyHours?: number | null; minor?: boolean };
@@ -29,6 +29,10 @@ type Row = {
   result: CheckResult;
 };
 
+// 사장님께 말할 것(홈, /issues)에 보여 줄 항목: "기준과 달라요"와 "확인이 필요해요"만.
+// 제목과 한 줄 요약은 판정 결과(RuleResult)의 것을 그대로 쓴다. 화면에서 다시 지어내지 않는다(결과 화면과 같은 말이어야 한다).
+export type SavedIssue = { ruleId: RuleId; status: Exclude<Status, "ok">; title: string; summary: string };
+
 // 목록에 보여줄 요약. 내 계약서 카드는 급여명세서를 무엇과 대조하는지(시급, 주 근로시간, 주휴수당, 수습)를 보여준다.
 export type SavedSummary = {
   id: string;
@@ -39,6 +43,7 @@ export type SavedSummary = {
   weeklyMinutes: number | null; // 주 근로시간(분). 급여명세서 대조와 같은 함수로 구한다. 모르면 null
   probation: SavedContract["probation"];
   counts: Record<Status, number>;
+  issues: SavedIssue[]; // 판정 결과와 같은 순서: 기준과 달라요 → 확인이 필요해요
   rulesVersion: string;
 };
 
@@ -53,7 +58,11 @@ export function summarize(
   row: Pick<Row, "id" | "created_at" | "contract" | "weekly_hours" | "result" | "rules_version">,
 ): SavedSummary {
   const counts: Record<Status, number> = { problem: 0, check: 0, ok: 0 };
-  for (const r of row.result.results) counts[r.status]++;
+  const issues: SavedIssue[] = [];
+  for (const r of row.result.results) {
+    counts[r.status]++;
+    if (r.status !== "ok") issues.push({ ruleId: r.id, status: r.status, title: r.title, summary: r.summary });
+  }
   return {
     id: row.id,
     createdAt: row.created_at,
@@ -63,6 +72,7 @@ export function summarize(
     weeklyMinutes: contractWeeklyMinutes(row.contract, row.weekly_hours),
     probation: row.contract.probation,
     counts,
+    issues,
     rulesVersion: row.rules_version,
   };
 }

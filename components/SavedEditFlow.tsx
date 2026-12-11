@@ -27,7 +27,7 @@ const EDIT_TEXT: ConfirmText = {
 
 type Loaded = { status: "loading" } | { status: "ok"; item: SavedDetail } | { status: "error"; message: string };
 
-// /my/:id/edit: 저장한 계약 내용을 고친다.
+// /my/:id/edit: 저장한 계약 내용을 고친다. 내 계약서 화면(/my/:id)의 "수정"으로 들어오고, 돌아갈 곳도 그 화면이다.
 // 점검 결과를 직접 고치는 화면이 아니다. 계약 내용을 고치면 규칙 코드가 다시 판정하고, 서버가 내용과 결과를 함께 바꾼다.
 // 급여명세서 대조가 저장한 계약 내용을 기준으로 하니, 잘못 저장된 값을 사진부터 다시 올리지 않고 바로잡게 한다.
 export function SavedEditFlow({ contractId }: { contractId: string }) {
@@ -58,7 +58,7 @@ function Loader({ contractId }: { contractId: string }) {
   if (auth.status === "loading" || (userId && loaded.status === "loading")) {
     return (
       <>
-        <ScreenHeader title={TITLE} backHref="/my" />
+        <ScreenHeader title={TITLE} backHref={`/my/${contractId}`} />
         <p role="status" className="py-12 text-center text-body-sm text-zinc-500">
           불러오고 있어요…
         </p>
@@ -69,11 +69,11 @@ function Loader({ contractId }: { contractId: string }) {
   if (!userId) {
     return (
       <>
-        <ScreenHeader title={TITLE} backHref="/my" />
+        <ScreenHeader title={TITLE} backHref={`/my/${contractId}`} />
         <section className="squircle-3xl bg-zinc-50 p-4 ring-1 ring-zinc-200">
           <p className="text-body text-zinc-700">로그인하면 저장한 계약 내용을 고칠 수 있어요.</p>
           <div className="mt-4">
-            <LoginButtons next="/my" />
+            <LoginButtons next={`/my/${contractId}/edit`} />
           </div>
         </section>
       </>
@@ -83,6 +83,7 @@ function Loader({ contractId }: { contractId: string }) {
   if (loaded.status !== "ok") {
     return (
       <>
+        {/* 계약서를 못 찾았으면 그 계약서 화면(/my/:id)도 열리지 않으니 마이로 돌아간다 */}
         <ScreenHeader title={TITLE} backHref="/my" />
         <div className="flex flex-col items-center py-12 text-center">
           <p role="alert" className="text-body text-red-700">
@@ -92,7 +93,7 @@ function Loader({ contractId }: { contractId: string }) {
             href="/my"
             className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl border border-zinc-200 px-4 text-body-sm font-semibold text-zinc-800 active:bg-zinc-50"
           >
-            내 계약서로 돌아가기
+            마이로 돌아가기
           </Link>
         </div>
       </>
@@ -137,13 +138,13 @@ function Steps({ contractId, item }: { contractId: string; item: SavedDetail }) 
             setResult(r);
             go("result");
           }}
-          onBack={() => router.push("/my")}
+          onBack={() => router.push(`/my/${contractId}`)}
         />
       )}
       {step === "result" && result && (
         <ResultScreen
           result={result}
-          banner={<SavedBanner />}
+          banner={<SavedBanner contractId={contractId} />}
           saveInput={null /* 이미 저장했으니 저장 카드는 띄우지 않는다 */}
           // 사진 없이 저장한 값만 고치는 화면이라 '사진 더 넣기'는 없다
           canAddPhoto={false}
@@ -161,7 +162,7 @@ function Steps({ contractId, item }: { contractId: string; item: SavedDetail }) 
 }
 
 // 결과 화면 제목 아래: 고친 내용이 저장됐다는 것과 돌아갈 곳. 내 계약서의 저장 안내(파란 상자)와 같은 모양이다.
-function SavedBanner() {
+function SavedBanner({ contractId }: { contractId: string }) {
   return (
     <div role="status" className="mb-4 squircle-2xl bg-blue-50 px-4 pt-3 pb-1 text-body text-blue-800">
       <p className="flex gap-2">
@@ -172,7 +173,7 @@ function SavedBanner() {
         고친 내용으로 다시 점검하고 저장했어요. 급여명세서도 이제 고친 내용을 기준으로 확인해요.
       </p>
       <Link
-        href="/my"
+        href={`/my/${contractId}`}
         className="ml-7 inline-flex min-h-11 items-center text-body-sm font-semibold text-blue-700 underline underline-offset-2"
       >
         내 계약서로 돌아가기
