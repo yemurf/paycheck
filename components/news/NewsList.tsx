@@ -66,7 +66,7 @@ export function NewsList({ items }: { items: NewsItem[] }) {
       <ul className="mt-4 space-y-4">
         {shown.map((item) => (
           <li key={item.slug}>
-            <NewsCard item={item} heading="h2" meta />
+            <NewsCard item={item} heading="h2" meta newBadge={!!item.isNew} />
           </li>
         ))}
       </ul>
