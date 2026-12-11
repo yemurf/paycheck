@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
 import type { SavedIssue } from "../../lib/saved-results";
-import { collectIssues, issueBanner, payMonth, savedOn, storeNames } from "./collect";
+import { BASIS, BASIS_CONVERTED } from "../../rules/standards";
+import type { RuleResult } from "../../rules/types";
+import {
+  collectIssues,
+  contractSource,
+  findIssue,
+  issueBanner,
+  issueHref,
+  parseIssueKey,
+  payMonth,
+  savedOn,
+  splitBasis,
+  storeNames,
+} from "./collect";
 
 const problem = (ruleId: SavedIssue["ruleId"], title: string): SavedIssue => ({ ruleId, status: "problem", title, summary: `${title} 요약` });
 const check = (ruleId: SavedIssue["ruleId"], title: string): SavedIssue => ({ ruleId, status: "check", title, summary: `${title} 요약` });
@@ -82,5 +95,75 @@ describe("이번 달", () => {
     expect(payMonth(new Date("2026-12-10T03:00:00Z"))).toBe(12);
     expect(payMonth(new Date("2026-11-30T15:00:00Z"))).toBe(12); // 한국은 12월 1일 0시
     expect(payMonth(new Date("2026-12-31T15:00:00Z"))).toBe(1); // 한국은 1월 1일 0시
+  });
+});
+
+describe("항목 상세 주소", () => {
+  const uuid = "3f2a9c1e-5b7d-4e8f-9a0b-1c2d3e4f5a6b";
+
+  it("목록 항목의 key로 주소를 만들고, 주소에서 계약서 id와 규칙 id를 다시 나눈다", () => {
+    const [issue] = collectIssues([{ ...cafe, id: uuid }]);
+    expect(issueHref(issue.key)).toBe(`/issues/${uuid}-R2`);
+    expect(parseIssueKey(issue.key)).toEqual({ contractId: uuid, ruleId: "R2" });
+  });
+
+  it("모양이 다른 주소는 받지 않는다", () => {
+    expect(parseIssueKey(uuid)).toBeNull(); // 규칙 id가 없다
+    expect(parseIssueKey(`${uuid}-`)).toBeNull();
+    expect(parseIssueKey(`${uuid}-P3`)).toBeNull(); // 급여명세서 항목은 아직 저장하지 않는다
+    expect(parseIssueKey("cafe-R2")).toBeNull(); // 계약서 id가 uuid가 아니다
+    expect(parseIssueKey(`${uuid}-R2-R3`)).toBeNull();
+    expect(parseIssueKey(`x${uuid}-R2`)).toBeNull();
+  });
+});
+
+describe("상세로 보여 줄 항목 찾기", () => {
+  const result = (id: RuleResult["id"], status: RuleResult["status"]): RuleResult => ({
+    id,
+    status,
+    title: id,
+    summary: "",
+    detail: "",
+    basis: "",
+  });
+  const results = [result("R2", "problem"), result("R4", "check"), result("R1", "ok")];
+
+  it("기준과 달라요·확인이 필요해요 항목을 찾는다", () => {
+    expect(findIssue(results, "R2")?.status).toBe("problem");
+    expect(findIssue(results, "R4")?.status).toBe("check");
+  });
+
+  it("문제 없어요이거나 결과에 없으면 찾지 못한 것으로 본다 (고쳐서 다시 판정한 경우)", () => {
+    expect(findIssue(results, "R1")).toBeNull();
+    expect(findIssue(results, "R7")).toBeNull();
+  });
+});
+
+describe("상세의 출처 칩", () => {
+  it("상세는 계약서 하나만 보므로 늘 어느 계약서인지 적는다", () => {
+    expect(contractSource(cafe)).toBe("카페 봄날 근로계약서");
+    expect(contractSource({ ...cafe, workplace: null })).toBe("11월 6일 저장한 계약서");
+    expect(contractSource({ ...cafe, workplace: " " })).toBe("11월 6일 저장한 계약서");
+  });
+});
+
+describe("근거 문장 나누기", () => {
+  it("조문과 설명을 첫 콜론에서 나눈다", () => {
+    expect(splitBasis(BASIS.R3)).toEqual({
+      law: "근로기준법 제55조 제1항, 제18조 제3항",
+      text: "1주에 평균 1회 이상 유급휴일(주휴)을 줘야 해요. 4주 평균 1주 소정근로시간이 15시간 미만이면 적용되지 않아요.",
+    });
+  });
+
+  it("지금 쓰는 근거 문장은 모두 나뉜다", () => {
+    for (const basis of [...Object.values(BASIS), ...Object.values(BASIS_CONVERTED)]) {
+      const { law, text } = splitBasis(basis);
+      expect(law, basis).toMatch(/법/);
+      expect(text.length, basis).toBeGreaterThan(0);
+    }
+  });
+
+  it("콜론이 없으면 통째로 설명으로 둔다", () => {
+    expect(splitBasis("근로기준법 제17조")).toEqual({ law: null, text: "근로기준법 제17조" });
   });
 });

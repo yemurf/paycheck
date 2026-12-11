@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LoginButtons, LoginNotice, useAuth } from "@/components/AuthArea";
+import { LoginNotice, useAuth } from "@/components/AuthArea";
 import { NewCheckLink } from "@/components/NewCheckLink";
 import { listResults, type SavedSummary } from "@/components/saved-results-api";
 import { ScreenHeader } from "@/components/ui";
 import { collectIssues } from "./collect";
 import { IssueBanner, IssueItems } from "./IssueList";
+import { IssuesDisclaimer, IssuesLogin, IssuesNote } from "./IssueNotes";
 
 type ListState = { status: "loading" } | { status: "ok"; items: SavedSummary[] } | { status: "error"; message: string };
 
@@ -18,7 +19,7 @@ async function fetchList(): Promise<ListState> {
 // 사장님께 말할 것 전체(/issues): 저장한 계약서들의 "기준과 달라요"·"확인이 필요해요" 항목을 모두 보여 준다.
 // 홈의 "전체 보기"로 온다. 시안: docs/design/issues.png.
 // 시안의 거르기 칩(전체 / 근로계약서 / 급여명세서)은 급여명세서 결과를 저장하기 시작할 때 넣는다(docs/plan-home.md 6단계).
-// 지금은 근로계약서 항목뿐이라 칩을 눌러도 달라지는 것이 없다. 항목 상세와 요청 문장은 5단계.
+// 지금은 근로계약서 항목뿐이라 칩을 눌러도 달라지는 것이 없다. 항목을 누르면 상세(/issues/[id], IssueDetail)로 간다.
 export function IssuesScreen() {
   const auth = useAuth();
   const [list, setList] = useState<ListState>({ status: "loading" });
@@ -43,30 +44,18 @@ export function IssuesScreen() {
       <div className="flex-1">
         <Body auth={auth} list={list} />
       </div>
-      <p className="mt-8 pb-4 text-center text-caption text-zinc-500">
-        <span className="block">페이체크의 결과는 참고용이에요.</span>
-        <span className="block">정확한 확인은 고용노동부 고객상담센터에 물어보세요.</span>
-      </p>
+      <IssuesDisclaimer />
     </div>
   );
 }
 
 function Body({ auth, list }: { auth: ReturnType<typeof useAuth>; list: ListState }) {
-  if (auth.status === "loading") return <Note text="불러오고 있어요…" status />;
+  if (auth.status === "loading") return <IssuesNote text="불러오고 있어요…" status />;
   if (!auth.user) {
-    return (
-      <section className="squircle-3xl bg-zinc-50 p-4 ring-1 ring-zinc-200">
-        <p className="text-body text-zinc-700">
-          <span className="block text-balance">로그인하면 저장한 계약서에서 사장님께 말할 것을 모아 볼 수 있어요.</span>
-        </p>
-        <div className="mt-4">
-          <LoginButtons next="/issues" />
-        </div>
-      </section>
-    );
+    return <IssuesLogin next="/issues" text="로그인하면 저장한 계약서에서 사장님께 말할 것을 모아 볼 수 있어요." />;
   }
-  if (list.status === "loading") return <Note text="불러오고 있어요…" status />;
-  if (list.status === "error") return <Note text={list.message} />;
+  if (list.status === "loading") return <IssuesNote text="불러오고 있어요…" status />;
+  if (list.status === "error") return <IssuesNote text={list.message} />;
 
   if (list.items.length === 0) {
     return (
@@ -102,13 +91,5 @@ function Body({ auth, list }: { auth: ReturnType<typeof useAuth>; list: ListStat
         <IssueItems issues={issues} />
       </div>
     </>
-  );
-}
-
-function Note({ text, status = false }: { text: string; status?: boolean }) {
-  return (
-    <p role={status ? "status" : "alert"} className="py-12 text-center text-body-sm text-zinc-500">
-      {text}
-    </p>
   );
 }
