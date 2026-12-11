@@ -171,7 +171,7 @@ export function WorkingScreen({
     >
       <div className="relative animate-float drop-shadow-[0_12px_20px_rgba(36,87,197,0.25)]">
         {/* eslint-disable-next-line @next/next/no-img-element -- 정적 아이콘 */}
-        <img src="/icons/icon.svg" alt="" width={96} height={96} className="squircle-mask" />
+        <img src="/brand/paycheck-symbol.svg" alt="" width={96} height={96} className="squircle-mask" />
         <div className="absolute inset-x-3 h-1 animate-scan rounded-full bg-white/80 shadow-[0_0_12px_4px_rgba(255,255,255,0.7)]" />
       </div>
       <p className="mt-12 text-title2 text-zinc-900">{title}</p>

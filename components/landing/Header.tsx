@@ -10,7 +10,7 @@ export function Header() {
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 py-2">
         <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element -- 정적 아이콘 */}
-          <img src="/icons/icon.svg" alt="" width={32} height={32} className="squircle-mask" />
+          <img src="/brand/paycheck-symbol.svg" alt="" width={32} height={32} className="squircle-mask" />
           <span className="text-title3 text-blue-600">페이체크</span>
         </Link>
         <div className="min-w-0">

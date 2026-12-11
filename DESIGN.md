@@ -189,6 +189,7 @@ Tailwind 기본 4px 단위에서 아래 값만 쓴다.
 
 ## 6. 아이콘과 문구
 
+- 로고는 브랜드 파랑(#2457C5) 타일에 흰 강아지 얼굴이다(12/10, 서류 모양에서 바꿈). 화면 안 로고는 `public/brand/paycheck-symbol.svg`에 `squircle-mask`를 씌우고 옆에 "페이체크" 글자를 둔다. 파비콘·홈 화면 아이콘·공유 썸네일은 `app/`과 `public/icons/`에 있다. 파란 바탕 위에는 `paycheck-symbol-white.svg`·`paycheck-logo-white.svg`(흰 얼굴, 타일 없음)를 쓴다. 원본과 쓰는 곳 표는 `docs/design/paycheck-brand-kit/README.md`.
 - lucide-react 선 아이콘. 점검 항목 아이콘은 `components/rule-icons.ts` 한 곳에서 정한다.
 - 이모지를 아이콘으로 쓰지 않는다. 글자 문자(＋, ×)도 아이콘 대신 쓰지 않는다. `Plus`, `X`를 쓴다.
 - 숫자나 아이콘을 작은 네모 상자 안에 넣어 꾸미지 않는다.
