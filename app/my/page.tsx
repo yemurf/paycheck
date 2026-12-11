@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { MyContracts } from "@/components/MyContracts";
+import { TabScreen } from "@/components/TabScreen";
 
 export const metadata: Metadata = {
   title: "내 계약서 | 페이체크",
@@ -8,8 +9,8 @@ export const metadata: Metadata = {
 
 export default function MyPage() {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
+    <TabScreen active="my">
       <MyContracts />
-    </main>
+    </TabScreen>
   );
 }

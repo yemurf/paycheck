@@ -4,7 +4,8 @@ import { CARD_STEP } from "./styles";
 
 // 연파랑 띠: 사용 방법 3단계 + 사진을 남기지 않는다는 약속 + 계약서를 못 받았을 때의 길.
 // 화면 끝까지 닿는 띠라 모서리를 두지 않는다(DESIGN.md 3장). 단계 번호는 상자 없이 숫자만(6장).
-const STEPS = [
+// 홈 첫 방문 화면(components/home/HomeScreen.tsx)도 같은 세 단계를 같은 말로 보여 준다.
+export const STEPS = [
   {
     title: "가린 사진 올리기",
     body: "주민등록번호, 계좌번호, 주소, 연락처, 서명, 사업주 정보를 가리고 사진이나 PDF를 골라요. 30장까지 돼요.",

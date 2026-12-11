@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 };
 
 // 랜딩 헤더의 "로그인"을 누르면 오는 곳. 카카오와 구글 중 하나를 고른다.
-// 로그인을 마치면 랜딩(/)으로 돌아간다. 실패·취소 안내도 랜딩에서 띄운다(LoginNotice).
+// 로그인을 마치면 홈(/home)으로 간다. 실패·취소 안내도 홈에서 띄운다(LoginNotice).
 // 저장 카드, /my, 급여명세서 화면은 이 화면을 거치지 않고 그 자리에서 두 버튼을 바로 보여준다.
 export default function LoginPage() {
   return (
@@ -19,7 +19,7 @@ export default function LoginPage() {
       </p>
       <p className="mt-2 text-body-sm text-zinc-500">계약서 점검은 로그인 없이 돼요.</p>
       <div className="mt-6">
-        <LoginButtons next="/" />
+        <LoginButtons next="/home" />
       </div>
     </main>
   );

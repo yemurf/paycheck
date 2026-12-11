@@ -20,7 +20,10 @@ export function Hero() {
             <CtaButtons layout="row" />
           </div>
         </div>
-        <HeroArt />
+        <HeroArt
+          className="order-first mt-3 mb-2 w-[min(210px,56vw)] md:order-none md:m-0 md:w-[260px] md:justify-self-center lg:w-[290px]"
+          sizes="(min-width: 1024px) 186px, (min-width: 768px) 167px, 135px"
+        />
       </div>
     </section>
   );
@@ -29,16 +32,14 @@ export function Hero() {
 // 기울어진 문서 카드 속 강아지(wave) + 체크 배지. 장식이라 통째로 화면 낭독기에서 가린다.
 // 첫 화면이라 항상 보이므로 화면 관찰 없이 CSS로 한 번만: 글이 올라온 뒤 강아지가 손을 흔들고(0.3초 뒤),
 // 흔들기가 끝날 즈음 체크 배지가 톡 튀어나와 "확인 완료"를 보여 준다(1.1초 뒤). 동작 줄이기를 켜면 처음부터 최종 모습.
-// 파란 오프셋 그림자는 랜딩에서만 쓰는 예외(styles.ts).
-function HeroArt() {
+// 파란 오프셋 그림자는 랜딩과 홈 첫 방문 화면에서만 쓰는 예외(styles.ts).
+// 홈 첫 방문 화면(components/home/HomeScreen.tsx)도 같은 그림을 쓴다. className: 폭과 놓는 자리, sizes: 강아지가 보이는 폭(카드 폭의 64%).
+export function HeroArt({ className, sizes }: { className: string; sizes: string }) {
   return (
-    <div
-      aria-hidden
-      className="relative order-first mt-3 mb-2 aspect-[4/5] w-[min(210px,56vw)] md:order-none md:m-0 md:w-[260px] md:justify-self-center lg:w-[290px]"
-    >
+    <div aria-hidden className={`relative aspect-[4/5] ${className}`}>
       <div className={`absolute inset-0 -rotate-[8deg] overflow-hidden squircle-3xl ${HERO_DOC}`}>
         <div className="absolute top-[9%] left-1/2 w-[64%] -translate-x-1/2">
-          <Mascot name="wave" eager sizes="(min-width: 1024px) 186px, (min-width: 768px) 167px, 135px" className="w-full origin-bottom motion-safe:animate-wave motion-safe:[animation-delay:300ms]" />
+          <Mascot name="wave" eager sizes={sizes} className="w-full origin-bottom motion-safe:animate-wave motion-safe:[animation-delay:300ms]" />
         </div>
         <div className="absolute inset-x-[14%] bottom-[17%] flex flex-col gap-2">
           <span className="h-2 rounded-full bg-blue-200" />
