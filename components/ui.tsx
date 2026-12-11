@@ -145,23 +145,19 @@ export const COPY_DONE_COLOR = "cursor-default bg-zinc-200 text-zinc-600";
 // 카드 안 복사 버튼의 평소 색(연한 파랑)
 export const COPY_SOFT_COLOR = "bg-blue-50 text-blue-700 [--press-color:rgb(36_87_197/0.16)] active:scale-[0.98] active:bg-blue-100";
 
-// label: 버튼 이름(기본 "문장 복사하기"). collapsed: 문장 상자를 접어 두고 버튼만 보인다(사장님께 말할 것의 전체 문장 복사).
-// 접어 둔 것은 복사가 안 되면 안내와 함께 글 상자를 펼쳐, 길게 눌러 직접 고를 수 있게 한다.
+// label: 버튼 이름(기본 "문장 복사하기").
 export function CopyMessage({
   message,
   compact = false,
   label = "문장 복사하기",
-  collapsed = false,
 }: {
   message: string;
   compact?: boolean;
   label?: string;
-  collapsed?: boolean;
 }) {
   const { copied, done, copy } = useCopy(message);
 
-  // 버튼 위 간격은 문장 상자가 위에 있을 때만 둔다
-  const gap = collapsed ? "" : compact ? "mt-2" : "mt-3";
+  const gap = compact ? "mt-2" : "mt-3";
   const size = compact ? `${gap} min-h-11 squircle-xl px-4 py-2 text-body-sm font-semibold` : `${gap} ${BUTTON_SIZE.md}`;
   // 기본형(카드 밖)은 화면의 주된 행동이라 파란 주 버튼과 같은 모양이다. 복사하면 두께가 사라진 회색이 된다
   const color = done
@@ -174,7 +170,7 @@ export function CopyMessage({
 
   return (
     <div>
-      {!collapsed && <blockquote className={box}>{message}</blockquote>}
+      <blockquote className={box}>{message}</blockquote>
       {/* disabled 대신 aria-disabled: 버튼에 둔 초점이 사라지지 않고, 바뀐 글자를 화면 낭독기가 읽는다. 누름 빛(PressGlow)도 aria-disabled면 꺼진다 */}
       <button
         data-press
@@ -198,18 +194,9 @@ export function CopyMessage({
           )}
         </span>
       </button>
-      {copied === false &&
-        (collapsed ? (
-          <>
-            <p role="alert" className="mt-2 text-center text-body-sm text-zinc-500">
-              복사가 안 됐어요. 아래 글을 길게 눌러 복사해 주세요.
-            </p>
-            {/* 한 번 눌러 글 전체가 골라지게 한다(select-all) */}
-            <blockquote className={`mt-2 select-all ${box}`}>{message}</blockquote>
-          </>
-        ) : (
-          <p className="mt-2 text-center text-body-sm text-zinc-500">복사가 안 됐어요. 문장을 길게 눌러 복사해 주세요.</p>
-        ))}
+      {copied === false && (
+        <p className="mt-2 text-center text-body-sm text-zinc-500">복사가 안 됐어요. 문장을 길게 눌러 복사해 주세요.</p>
+      )}
     </div>
   );
 }

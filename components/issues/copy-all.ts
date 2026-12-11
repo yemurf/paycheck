@@ -2,6 +2,7 @@
 // 보이는 항목의 사장님께 보낼 문장을 가게(계약서)마다 한 글로 잇는다. 화면 코드 없이 계산만 둔다(테스트하기 쉽게).
 // 문장 본문은 판정 결과(request)의 것 그대로다. 새로 짓는 말은 첫인사·번호·달 표시·끝인사뿐이다.
 import type { Issue } from "./collect";
+import { REQUEST_BREAK_UNSTATED } from "../../rules/correction-requests";
 
 // 문장이 둘 이상일 때 글 맨 앞과 맨 뒤에 한 번씩 붙인다
 export const COPY_GREETING = "사장님, 여쭤볼 것이 몇 가지 있어서 정리해서 보내 드려요.";
@@ -69,6 +70,16 @@ export function joinRequests(items: Line[]): string {
   return [COPY_GREETING, ...lines, COPY_CLOSING].join("\n\n");
 }
 
+// 임시 하드코딩(12/11): 필수 기재사항(R5)이 휴게시간 하나만 빠졌다고 할 때의 문장은 휴게시간 카드의 문장(REQUEST_BREAK_UNSTATED)과
+// 같은 말이라, 둘 다 있으면 한 글로 이을 때 R5 쪽을 뺀다. 카드·상세에서는 따로 읽으니 둘 다 그대로 둔다(rules/correction-requests.ts).
+// R5 문장 틀(correctionRequest)이 바뀌면 이 글자도 같이 고쳐야 한다. 휴게시간 말고 다른 항목도 빠졌으면 빼지 않는다.
+export const R5_BREAK_ONLY =
+  "사장님, 근로계약서에 휴게시간 항목이 빠져 있는 것 같아서요. 이 항목도 계약서에 적어 주실 수 있을까요? 감사합니다!";
+function dropBreakDuplicate<T extends Pick<Issue, "request">>(items: T[]): T[] {
+  if (!items.some((i) => i.request === REQUEST_BREAK_UNSTATED)) return items;
+  return items.filter((i) => i.request !== R5_BREAK_ONLY);
+}
+
 // 보이는 항목(거르기 칩을 거치고 해결한 것을 뺀 것)을 가게마다 나눠 글을 만든다.
 // 사장님이 다르니 두 가게의 문장을 한 글에 섞지 않는다. 가게는 계약서로 가른다(같은 이름의 다른 계약서도 따로).
 export function copyAll(issues: Issue[], names: Map<string, string>): CopyAll {
@@ -87,7 +98,7 @@ export function copyAll(issues: Issue[], names: Map<string, string>): CopyAll {
     byContract.get(issue.contractId)!.push(issue);
   }
   const groups = order.map((contractId) => {
-    const items = byContract.get(contractId)!;
+    const items = dropBreakDuplicate(byContract.get(contractId)!);
     return {
       contractId,
       store: names.get(contractId) ?? "저장한 계약서",

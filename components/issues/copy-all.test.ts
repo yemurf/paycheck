@@ -10,6 +10,7 @@ import {
   copyButtonLabel,
   joinRequests,
   NO_REQUESTS,
+  R5_BREAK_ONLY,
   skippedNote,
   stripGreeting,
 } from "./copy-all";
@@ -260,5 +261,26 @@ describe("가게마다 나눠 글 만들기", () => {
     );
     expect(groups[0].text).not.toContain("계약서 문장");
     expect(groups[0].count).toBe(1);
+  });
+});
+
+describe("휴게시간 문장 겹침 (임시)", () => {
+  const r5 = correctionRequest(rule("R5", { status: "check", missing: ["휴게시간"] }));
+
+  it("R5 문장 틀이 바뀌면 이 테스트가 알린다", () => {
+    expect(r5).toBe(R5_BREAK_ONLY);
+  });
+
+  it("휴게시간 카드 문장이 같이 있으면 R5의 '휴게시간 항목이 빠져' 문장은 빠진다", () => {
+    const result = copyAll([issue({ request: REQUEST_BREAK_UNSTATED }), issue({ request: r5 }), issue()], names);
+    expect(result.groups[0].text).not.toContain("휴게시간 항목이 빠져");
+    expect(result.groups[0].text).toContain(stripGreeting(REQUEST_BREAK_UNSTATED));
+    expect(result.groups[0].count).toBe(2);
+  });
+
+  it("휴게시간 카드 문장이 없거나, R5가 다른 항목도 말하면 그대로 둔다", () => {
+    expect(copyAll([issue({ request: r5 }), issue()], names).groups[0].text).toContain("휴게시간 항목이 빠져");
+    const both = correctionRequest(rule("R5", { status: "check", missing: ["휴게시간", "휴일(주휴일)"] }));
+    expect(copyAll([issue({ request: REQUEST_BREAK_UNSTATED }), issue({ request: both })], names).groups[0].text).toContain("휴게시간, 휴일(주휴일) 항목이 빠져");
   });
 });
