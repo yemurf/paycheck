@@ -3,8 +3,8 @@ import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PRIMARY_FILL } from "@/components/button-styles";
-import { BackLink } from "@/components/news/BackLink";
-import { NEWS, findNews, koreanDate, newsMeta } from "@/lib/news";
+import { ScreenHeader } from "@/components/ui";
+import { NEWS, findNews, koreanDate } from "@/lib/news";
 
 // 소식은 코드 파일(lib/news.ts)에 있어서 빌드할 때 모두 만들어 둔다. 목록에 없는 주소는 404.
 export function generateStaticParams() {
@@ -21,18 +21,20 @@ export async function generateMetadata({ params }: PageProps<"/news/[slug]">): P
   return { title: `${item.title} | 페이체크`, description: item.summary };
 }
 
-// /news/:slug — 소식 상세 (피그마 "16 소식 상세")
+// /news/:slug — 소식 상세 (피그마 "16 소식 상세", 12/11에 고친 시안: ‹ 옆에 카테고리, 날짜 알약 없음).
+// 날짜(when)는 상세에 따로 보이지 않는다. 언제 일인지는 본문에 적는다(lib/news.ts 맨 위 규칙).
+// 머리줄의 카테고리는 화면 제목이 아니라서 p로 두고, 화면 제목(h1)은 소식 제목이다.
+// ‹ 는 늘 목록으로 간다(공개 화면이라 밖에서 바로 들어와도 페이체크 안에 남게. app/news/page.tsx 참고).
 export default async function NewsDetailPage({ params }: PageProps<"/news/[slug]">) {
   const item = findNews((await params).slug);
   if (!item) notFound();
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <BackLink href="/news" />
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <ScreenHeader title={item.category} titleAs="p" backHref="/news" />
 
-      <article className="mt-2">
-        <p className="inline-block rounded-full bg-zinc-100 px-3 py-0.5 text-caption text-zinc-700">{newsMeta(item)}</p>
-        <h1 className="mt-3 text-balance text-title1 text-zinc-900">{item.title}</h1>
+      <article>
+        <h1 className="text-balance text-title1 text-zinc-900">{item.title}</h1>
 
         <section className="mt-6 squircle-3xl bg-blue-50 p-4">
           <h2 className="text-headline text-blue-700">한 줄 요약</h2>

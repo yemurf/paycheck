@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { LoginNotice, useAuth } from "@/components/AuthArea";
 import { fetchIssueSources, type IssueSources } from "@/components/issues/load";
 import { FirstVisit } from "./FirstVisit";
@@ -18,7 +18,10 @@ const fetchList = (): Promise<ListState> => fetchIssueSources();
 // - 로그인했지만 저장한 계약서가 없음: 이름을 붙여 인사하고 첫 점검을 권한다 (FirstVisit)
 // - 저장한 계약서가 있음: 급여명세서 확인과 사장님께 말할 것(계약서와 급여명세서 대조 결과의 항목) (WithRecords)
 // 로그인 전에도 막지 않는다(점검은 로그인 없이 된다). 로그인을 마치면 여기로 돌아오고, 실패·취소 안내도 여기서 띄운다(LoginNotice).
-export function HomeScreen() {
+// news: "알바 소식" 섹션. 서버에서 그린 것을 app/home/page.tsx가 넘긴다. 로그인한 사람에게만 보인다(12/11 사용자 결정):
+// 로그인 전 화면과 불러오는 중에는 넘기지 않는다. 소식은 공개된 글이라 HTML에 들어 있어도 괜찮지만,
+// 로그인한 사람만 봐야 하는 내용을 이 방식으로 넣으면 안 된다(그릴지만 여기서 고르고, 내용은 누구에게나 간다).
+export function HomeScreen({ news }: { news: ReactNode }) {
   const auth = useAuth();
   const [list, setList] = useState<ListState>({ status: "loading" });
 
@@ -58,11 +61,18 @@ export function HomeScreen() {
       ) : !user ? (
         <FirstVisit guest />
       ) : list.status === "ok" && list.contracts.length > 0 ? (
-        <WithRecords name={user.name} items={list.contracts} payslips={list.payslips} payslipsFailed={list.payslipsFailed} />
+        <WithRecords
+          name={user.name}
+          items={list.contracts}
+          payslips={list.payslips}
+          payslipsFailed={list.payslipsFailed}
+          news={news}
+        />
       ) : (
         <FirstVisit
           guest={false}
           name={user.name}
+          news={news}
           note={
             list.status === "error" &&
             !list.preparing && (
