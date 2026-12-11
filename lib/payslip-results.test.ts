@@ -223,11 +223,28 @@ describe("목록 요약", () => {
         title: r.title,
         summary: r.summary,
         ...(r.shortfall != null && { shortfall: r.shortfall }),
+        ...(r.request && { request: r.request }),
       }));
     expect(expected.length).toBeGreaterThan(0); // 샘플 명세서에는 확인이 필요한 항목이 있다
     expect(summary.issues).toEqual(expected);
     expect(summary.counts.problem + summary.counts.check + summary.counts.ok).toBe(built.results.length);
     expect(summary.contractId).toBe(CONTRACT);
+  });
+
+  it("사장님께 보낼 문장은 저장한 판정 결과의 것을 그대로 싣는다 (F 묶음 전체 복사)", () => {
+    const built = row();
+    const issues = summarizePayslip(built).issues;
+    expect(issues.length).toBeGreaterThan(0);
+    for (const issue of issues) expect(issue.request).toBe(built.results.find((r) => r.id === issue.ruleId)!.request);
+  });
+
+  it("문장이 생기기 전에 저장한 결과에는 request 칸이 없다 (다시 채우지 않는다)", () => {
+    const built = row();
+    const old = { ...built, rules_version: "2026-12-10", results: built.results.map((r) => ({ ...r, request: undefined })) };
+    const summary = summarizePayslip(old);
+    for (const issue of summary.issues) expect("request" in issue).toBe(false);
+    // 판정은 그대로
+    expect(summary.issues.map((i) => i.summary)).toEqual(summarizePayslip(built).issues.map((i) => i.summary));
   });
 
   it("해결한 항목을 resolved로 준다", () => {

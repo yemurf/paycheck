@@ -5,7 +5,8 @@ import { LoginNotice, useAuth } from "@/components/AuthArea";
 import { PRIMARY_FILL } from "@/components/button-styles";
 import { NewCheckLink } from "@/components/NewCheckLink";
 import { ScreenHeader } from "@/components/ui";
-import { collectIssues, openIssues, type Issue } from "./collect";
+import { collectIssues, openIssues, storeNames, type Issue } from "./collect";
+import { CopyAll } from "./CopyAll";
 import { IssueBanner, IssueItems } from "./IssueList";
 import { IssuesDisclaimer, IssuesLogin, IssuesNote } from "./IssueNotes";
 import { fetchIssueSources, type IssueSources } from "./load";
@@ -24,7 +25,7 @@ const FILTERS: { id: Filter; label: string; empty?: string }[] = [
 // 사장님께 말할 것 전체(/issues): 저장한 계약서와 급여명세서 대조 결과의 "기준과 달라요"·"확인이 필요해요" 항목을 모두 보여 준다.
 // 홈의 "전체 보기"로 온다. 시안: docs/design/issues.png, 거르기 칩은 리디자인 시안 "13".
 // "해결됐어요"를 누른 항목은 보여 주지 않는다(12/11: 해결한 것을 이 화면에서 다시 볼 필요가 없다. 되돌리기는 누른 직후 상세에서).
-// 항목을 누르면 상세(/issues/[id], IssueDetail)로 간다.
+// 항목을 누르면 상세(/issues/[id], IssueDetail)로 간다. 목록 아래 "전체 문장 복사하기"는 보이는 항목의 문장을 한 번에 복사한다(CopyAll).
 export function IssuesScreen() {
   const auth = useAuth();
   const [list, setList] = useState<ListState>({ status: "loading" });
@@ -113,6 +114,10 @@ function Body({ auth, list }: { auth: ReturnType<typeof useAuth>; list: ListStat
           <IssueBanner issues={open} />
           <div className="mt-4 squircle-3xl bg-white p-4 ring-1 ring-zinc-200">
             <IssueItems issues={open} />
+          </div>
+          {/* 보이는 항목의 사장님께 보낼 문장을 가게마다 한 글로 복사한다 (요약-목록 간격 24px) */}
+          <div className="mt-6">
+            <CopyAll issues={open} names={storeNames(list.contracts)} />
           </div>
         </div>
       ) : shown.length === 0 ? (

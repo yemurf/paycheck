@@ -29,6 +29,9 @@ export type SavedPayslipIssue = {
   title: string;
   summary: string;
   shortfall?: number;
+  // 사장님께 보낼 문장. 저장한 판정 결과의 것 그대로다(명세서 값을 저장하지 않아 다시 채울 수 없다).
+  // 문장이 생기기 전(대조 기준 2026-12-11 전)에 저장한 결과나 문장을 두지 않는 경우에는 칸이 없다.
+  request?: string;
 };
 
 export type SavedPayslipSummary = {
@@ -102,6 +105,7 @@ export function summarizePayslip(
         title: r.title,
         summary: r.summary,
         ...(r.shortfall != null && { shortfall: r.shortfall }),
+        ...(r.request && { request: r.request }),
       });
     }
   }
