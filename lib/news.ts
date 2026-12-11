@@ -24,6 +24,7 @@ export type NewsItem = {
   // name은 버튼 "{name} 안내 보기"에 들어간다. date는 출처 글이 나온 날("2026. 8. 5."), 날짜가 없는 안내 페이지는 비운다
   source: { name: string; title: string; date?: string; url: string };
   action?: { label: string; href: string }; // 페이체크 안에서 이어서 할 일 (상세 아래 보조 버튼)
+  isNew?: boolean; // 켜면 소식 전체 목록에서 제목 끝에 빨간 "N" 배지가 붙는다(화면 낭독기는 "새 소식")
 };
 
 const won = (n: number) => formatWon(n);
@@ -65,6 +66,7 @@ export const NEWS: NewsItem[] = [
       url: "https://www.moel.go.kr/policy/policydata/view.do?bbs_seq=20261200141",
     },
     action: { label: "내 계약서 다시 확인하기", href: "/my" },
+    isNew: true,
   },
   {
     slug: "minimum-wage-2027",

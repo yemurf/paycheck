@@ -69,13 +69,33 @@ export function NewsList({ items }: { items: NewsItem[] }) {
               href={`/news/${item.slug}`}
               className="block squircle-3xl bg-zinc-100 p-4 transition active:scale-[0.98] active:bg-zinc-200"
             >
-              <h2 className="text-title3 text-zinc-900">{item.title}</h2>
+              <h2 className="text-title3 text-zinc-900">
+                {item.isNew ? <TitleWithNewBadge title={item.title} /> : item.title}
+              </h2>
               <p className="mt-2 text-body-sm text-zinc-700">{item.summary}</p>
               <p className="mt-3 text-caption text-zinc-600">{newsMeta(item)}</p>
             </Link>
           </li>
         ))}
       </ul>
+    </>
+  );
+}
+
+// 제목 끝 "N" 배지. 마지막 낱말과 배지를 한 덩어리로 묶어, 제목이 두 줄로 넘어가도 배지만 다음 줄로 떨어지지 않는다.
+// 빨강은 #DC2626: 더 밝은 빨강은 16px 원 안 흰 10px 글자가 4.5:1이 안 된다(이 색은 4.8:1).
+function TitleWithNewBadge({ title }: { title: string }) {
+  const cut = title.lastIndexOf(" ") + 1;
+  return (
+    <>
+      {title.slice(0, cut)}
+      <span className="whitespace-nowrap">
+        {title.slice(cut)}
+        <span className="ml-1 inline-flex size-4 items-center justify-center rounded-full bg-[#DC2626] align-middle text-[10px] leading-none font-bold text-white">
+          <span aria-hidden="true">N</span>
+          <span className="sr-only">새 소식</span>
+        </span>
+      </span>
     </>
   );
 }
