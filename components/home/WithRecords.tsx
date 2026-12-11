@@ -7,6 +7,7 @@ import { PRIMARY_FILL } from "@/components/button-styles";
 import { collectIssues, openIssues, payMonth } from "@/components/issues/collect";
 import { IssueBanner, IssueItems } from "@/components/issues/IssueList";
 import { Mascot } from "@/components/landing/Mascot";
+import { payslipHref } from "@/components/check-chooser-text";
 import { NewCheckLink } from "@/components/NewCheckLink";
 import type { SavedPayslipSummary } from "@/components/payslip-results-api";
 import type { SavedSummary } from "@/components/saved-results-api";
@@ -32,8 +33,8 @@ export function WithRecords({
   payslipsFailed: boolean;
   news: ReactNode;
 }) {
-  // 계약서가 하나면 그 계약서로 바로 대조하고, 여럿이면 내 계약서(/my)에서 가게를 고른다(계약서 화면마다 "급여명세서 확인하기"가 있다)
-  const payslipHref = items.length === 1 ? `/my/${items[0].id}/payslip` : "/my";
+  // 가장 최근에 저장한 계약서의 급여명세서 사진 올리기로 바로 간다. 여럿이면 그 화면 위의 "기준 계약서"에서 가게를 바꾼다
+  const href = payslipHref(items[0].id);
   // 이 화면을 처음 그릴 때의 달 (한국 시간). 그리는 중에 시계를 읽지 않게 한 번만 구해 둔다
   const [month] = useState(() => payMonth(new Date()));
 
@@ -69,7 +70,7 @@ export function WithRecords({
       </div>
 
       <Link
-        href={payslipHref}
+        href={href}
         data-press
         className={`group mt-8 flex min-h-14 w-full items-center justify-center gap-1 squircle-2xl px-4 py-3 text-center text-headline ${PRIMARY_FILL}`}
       >

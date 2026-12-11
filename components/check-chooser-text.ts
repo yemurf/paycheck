@@ -58,15 +58,16 @@ export function savedContractsNote(saved: SavedContracts): Note | null {
 
 // "급여명세서 확인"을 누르면 갈 곳. 주소면 그 화면으로, "gate"면 안내 화면(로그인 또는 먼저 점검)을 보여 준다.
 // 아직 불러오는 중이면 null(다 불러온 뒤에 다시 묻는다).
-// - 계약서 1개: 그 계약서의 급여명세서 대조로 바로 간다.
-// - 여러 개: 내 계약서(/my)로 보낸다. 카드마다 "급여명세서 확인하기"가 있어서 거기서 가게를 고른다.
-//   가게 고르기 전용 화면(시안 09)을 만들면 이 줄만 바꾼다.
+// - 계약서가 있으면: 가장 최근에 저장한 계약서의 급여명세서 사진 올리기로 바로 간다(payslipHref).
+//   여러 개면 사진 올리기 화면 위의 "기준 계약서"에서 다른 가게로 바꾼다(components/PayslipFlow.tsx).
 // - 불러오지 못함: 내 계약서로 보낸다. 다시 불러오고, 안 되면 그 화면이 이유를 알려 준다.
 export function payslipTarget(saved: SavedContracts): string | "gate" | null {
   if (saved.status === "loading") return null;
   if (saved.status === "guest") return "gate";
   if (saved.status === "error") return "/my";
   if (saved.items.length === 0) return "gate";
-  if (saved.items.length === 1) return `/my/${encodeURIComponent(saved.items[0].id)}/payslip`;
-  return "/my";
+  return payslipHref(saved.items[0].id);
 }
+
+// 급여명세서 확인(사진 올리기부터)의 주소. 목록은 최근에 저장한 것부터 오니, 홈과 점검 탭은 items[0]을 넘긴다.
+export const payslipHref = (contractId: string) => `/my/${encodeURIComponent(contractId)}/payslip`;

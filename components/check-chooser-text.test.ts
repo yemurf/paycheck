@@ -64,12 +64,15 @@ describe("급여명세서 확인을 누르면 갈 곳", () => {
     expect(payslipTarget(ok())).toBe("gate");
   });
 
-  it("계약서가 하나면 그 계약서의 급여명세서 대조로 바로 간다", () => {
+  it("계약서가 하나면 그 계약서의 급여명세서 사진 올리기로 바로 간다", () => {
     expect(payslipTarget(ok(item("abc-123", "카페 봄날")))).toBe("/my/abc-123/payslip");
   });
 
-  it("여러 개이거나 목록을 불러오지 못했으면 내 계약서로 보낸다", () => {
-    expect(payslipTarget(ok(item("a", "카페 봄날"), item("b", "편의점 한빛점")))).toBe("/my");
+  it("여러 개면 가장 최근에 저장한 계약서(목록의 첫째)로 바로 간다", () => {
+    expect(payslipTarget(ok(item("a", "카페 봄날"), item("b", "편의점 한빛점")))).toBe("/my/a/payslip");
+  });
+
+  it("목록을 불러오지 못했으면 내 계약서로 보낸다", () => {
     expect(payslipTarget({ status: "error" })).toBe("/my");
   });
 });
