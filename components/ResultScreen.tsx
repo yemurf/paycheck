@@ -28,7 +28,7 @@ export const STATUS_STYLE: Record<Status, { label: string; badge: string; card: 
     count: "text-amber-700",
   },
   ok: {
-    label: "문제 없어요",
+    label: "문제없어요",
     badge: "bg-green-100 text-green-700",
     card: "border-zinc-200",
     count: "text-green-700",

@@ -19,7 +19,7 @@ const PERIOD_OPTIONS: { value: Period; label: string }[] = [
   { value: "7d", label: "7일" },
   { value: "30d", label: "30일" },
   { value: "this_month", label: "이번 달" },
-  { value: "last_month", label: "지난 달" },
+  { value: "last_month", label: "지난달" },
 ];
 const ENV_OPTIONS: { value: DataEnv; label: string }[] = [
   { value: "production", label: "실제 서비스" },

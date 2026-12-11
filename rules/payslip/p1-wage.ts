@@ -15,7 +15,7 @@ function withoutPayslipWage({ contract, payslip }: PayslipCheckInput, contractWa
   const min = year != null ? minWageFor(year) : null;
   const parts = [
     estimate
-      ? `기본급 ${formatWon(estimate.basePay)}을 계약서 시급으로 나누면 약 ${formatHours(estimate.hours)}치예요. 실제로 일한 시간이 이보다 많다면 덜 받았을 수 있어요.`
+      ? `기본급 ${formatWon(estimate.basePay)}을 계약서 시급으로 나누면 약 ${formatHours(estimate.hours)} 치예요. 실제로 일한 시간이 이보다 많다면 덜 받았을 수 있어요.`
       : "명세서에 기본급과 근무시간이 같이 적혀 있지 않아, 실제로 시급을 얼마로 계산했는지는 확인하지 못했어요.",
     min != null && contractWage < min
       ? `계약서 시급이 ${year}년 최저시급 ${formatWon(min)}보다 낮아요. ${year}년에 일한 시간은 최저시급 이상으로 받아야 하니 같이 확인해 보세요.`

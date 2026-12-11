@@ -24,7 +24,7 @@ export function initialOf(name: string | null | undefined): string | null {
 export const COUNTS = [
   { key: "problem", label: "기준과 달라요", tone: "text-red-600" },
   { key: "check", label: "확인 필요", tone: "text-amber-700" },
-  { key: "ok", label: "문제 없음", tone: "text-green-700" },
+  { key: "ok", label: "문제없음", tone: "text-green-700" },
 ] as const;
 
 export type CountKey = (typeof COUNTS)[number]["key"];

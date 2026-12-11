@@ -33,7 +33,7 @@ export function SavedPayslipLoading() {
 
 // /my/:id/payslip/:pid: 저장한 급여명세서 대조 결과 하나 (docs/plan-home.md 6-13). 마이와 내 계약서 화면의 "지난 급여명세서"에서 온다.
 // 대조 직후의 결과 화면(PayslipResult)을 그대로 쓴다. 명세서 값을 저장하지 않아서 "입력한 내용 고치기"는 없고,
-// 대신 "이 달 다시 대조하기"(/my/:id/payslip, 사진부터)와 "이 대조 결과 지우기"를 둔다.
+// 대신 "이달 다시 대조하기"(/my/:id/payslip, 사진부터)와 "이 대조 결과 지우기"를 둔다.
 // 다른 사람 것이거나 없는 id, 주소의 계약서(:id)와 대조한 계약서가 다르면 찾지 못한 것으로 본다.
 export function SavedPayslip({ contractId, payslipId }: { contractId: string; payslipId: string }) {
   const auth = useAuth();
@@ -111,7 +111,7 @@ function View({ item }: { item: SavedPayslipDetail }) {
             data-press
             className="flex min-h-14 w-full items-center justify-center squircle-2xl border border-zinc-200 bg-white px-4 py-3 text-center text-headline text-zinc-800 [--press-color:rgb(36_87_197/0.16)] transition active:scale-[0.98] active:bg-zinc-50"
           >
-            이 달 다시 대조하기
+            이달 다시 대조하기
           </Link>
         }
         bottom={

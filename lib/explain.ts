@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { RuleResult } from "@/rules";
 import { anthropic, MODEL, usageOf, type TokenUsage } from "./claude";
 
-const STATUS_LABEL = { problem: "기준과 달라요", check: "확인이 필요해요", ok: "문제 없어요" } as const;
+const STATUS_LABEL = { problem: "기준과 달라요", check: "확인이 필요해요", ok: "문제없어요" } as const;
 
 const ExplanationSchema = z.object({
   items: z.array(
