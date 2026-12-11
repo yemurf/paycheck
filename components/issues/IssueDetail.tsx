@@ -190,7 +190,7 @@ function Detail({
         </section>
       ) : (
         // 문장이 생기기 전(D 묶음 전)에 저장한 급여명세서 대조 결과. 같은 달을 다시 대조하면 덮어써서 문장이 생긴다
-        noRequestYet && <p className="mt-8 rounded-xl bg-zinc-100 px-4 py-3 text-body-sm text-zinc-700">다시 대조하면 보낼 문장이 생겨요.</p>
+        noRequestYet && <p className="mt-8 rounded-xl bg-zinc-100 px-4 py-3 text-body-sm text-zinc-700">다시 계산하면 보낼 문장이 생겨요.</p>
       )}
 
       {/* 결과 화면과 같은 규칙: 확인이 필요한 항목에는 물어볼 곳을 알린다 (DESIGN.md 5장 1350 상담 카드) */}
@@ -211,7 +211,7 @@ function Missing({ kind }: { kind: IssueKey["kind"] }) {
         이 항목을 찾지 못했어요
       </p>
       <p className="mt-2 text-body-sm text-zinc-500">
-        <span className="block">{kind === "payslip" ? "대조 결과를 지웠거나 다시 대조해서" : "계약서를 지웠거나 계약 내용을 고쳐서"}</span>
+        <span className="block">{kind === "payslip" ? "계산 결과를 지웠거나 다시 계산해서" : "계약서를 지웠거나 계약 내용을 고쳐서"}</span>
         <span className="block">지금은 말할 것이 아닐 수 있어요.</span>
       </p>
       <Link

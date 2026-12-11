@@ -95,9 +95,9 @@ export function PayslipFlow({ contractId }: { contractId: string }) {
   if (!userId) {
     return (
       <>
-        <ScreenHeader title="급여명세서 대조" backHref="/my" />
+        <ScreenHeader title="급여명세서 확인" backHref="/my" />
         <section className="squircle-3xl bg-zinc-50 p-4 ring-1 ring-zinc-200">
-          <p className="text-body text-zinc-700">로그인하면 저장한 계약서를 기준으로 급여명세서를 대조할 수 있어요.</p>
+          <p className="text-body text-zinc-700">로그인하면 저장한 계약서를 기준으로 급여명세서를 확인할 수 있어요.</p>
           <div className="mt-4">
             <LoginButtons next="/my" />
           </div>
@@ -109,7 +109,7 @@ export function PayslipFlow({ contractId }: { contractId: string }) {
   if (contract.status !== "ok") {
     return (
       <>
-        <ScreenHeader title="급여명세서 대조" backHref="/my" />
+        <ScreenHeader title="급여명세서 확인" backHref="/my" />
         <div className="flex flex-col items-center py-12 text-center">
           <p role="alert" className="text-body text-red-700">
             {contract.status === "error" ? contract.message : "저장한 계약서를 찾지 못했어요."}
@@ -225,7 +225,7 @@ function Steps({ contractId, item }: { contractId: string; item: SavedSummary })
                   go("upload");
                 }}
               >
-                다른 명세서 대조하기
+                다른 명세서 확인하기
               </SecondaryButton>
               <Link href="/my" className="flex min-h-11 items-center justify-center text-body-sm text-zinc-600 underline underline-offset-2">
                 내 계약서로 돌아가기
@@ -236,7 +236,7 @@ function Steps({ contractId, item }: { contractId: string; item: SavedSummary })
             result.saved?.status === "saved" && (
               <RemoveConfirm
                 label="저장한 결과 지우기"
-                question={[`저장한 ${monthLabel(result.saved.payMonth)} 대조 결과를 지울까요?`, "사장님께 말할 것에서도 사라져요."]}
+                question={[`저장한 ${monthLabel(result.saved.payMonth)} 계산 결과를 지울까요?`, "사장님께 말할 것에서도 사라져요."]}
                 remove={async () => {
                   if (result.saved?.status !== "saved") return null;
                   const res = await deletePayslip(result.saved.id);

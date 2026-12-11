@@ -235,7 +235,7 @@ function Report({ data }: { data: StatsResponse }) {
           <Figure label="계약서 점검" value={counts.contractChecks} note={sampleNote(counts.sampleChecks)} />
           <Figure label="결과 저장" value={counts.saves} />
           <Figure label="급여명세서 읽기" value={counts.payslipReads} />
-          <Figure label="급여명세서 대조" value={counts.payslipChecks} />
+          <Figure label="급여명세서 확인" value={counts.payslipChecks} />
         </dl>
         <p className="mt-4 text-caption text-zinc-500">
           신규 가입만 사람 수예요(처음 로그인한 사람). 나머지는 횟수예요. 누가 했는지 남기지 않아서, 한 사람이 값을 고쳐 다시 점검하면 여러 번으로 세요.
@@ -457,7 +457,7 @@ const DAILY_COLUMNS: { label: string; pick: (d: StatsResponse["daily"][number]) 
   { label: "계약서 점검", pick: (d) => d.contractChecks },
   { label: "결과 저장", pick: (d) => d.saves },
   { label: "급여명세서 읽기", pick: (d) => d.payslipReads },
-  { label: "급여명세서 대조", pick: (d) => d.payslipChecks },
+  { label: "급여명세서 확인", pick: (d) => d.payslipChecks },
   { label: "AI 호출", pick: (d) => d.aiCalls },
   { label: "AI 비용", pick: (d) => d.costUsd, cost: true },
 ];
@@ -669,7 +669,7 @@ function Rules({ rules }: { rules: StatsResponse["rules"] }) {
   if (rules.length === 0) return <p className="text-body-sm text-zinc-500">아직 점검 기록이 없어요.</p>;
   const groups = [
     { title: "계약서 점검", items: rules.filter((r) => !r.id.startsWith("P")) },
-    { title: "급여명세서 대조", items: rules.filter((r) => r.id.startsWith("P")) },
+    { title: "급여명세서 확인", items: rules.filter((r) => r.id.startsWith("P")) },
   ].filter((g) => g.items.length > 0);
 
   return (

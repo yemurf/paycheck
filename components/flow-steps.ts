@@ -20,7 +20,7 @@ export const CONTRACT_STEPS = {
 export const PAYSLIP_STEPS = {
   upload: { at: 1, of: 3, label: "사진 올리기" },
   confirm: { at: 2, of: 3, label: "읽은 내용 확인" },
-  result: { at: 3, of: 3, label: "대조 결과" },
+  result: { at: 3, of: 3, label: "계산 결과" },
 } as const satisfies Record<string, FlowStep>;
 
 // 막대 밑에 보이는 글씨. 시안의 "1 / 3 · 사진 올리기"에서 이름은 뺐다(위 제목 "계약서 사진 올리기"와 같은 말)

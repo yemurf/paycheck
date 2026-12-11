@@ -40,7 +40,7 @@ export const costKrw = (usd: number) => Math.round(usd * KRW_PER_USD * 10) / 10;
 
 export function dailyCsv(daily: DailyRow[]): string {
   return toCsv([
-    ["날짜", "요일", "방문", "신규 가입", "계약서 읽기", "계약서 점검", "결과 저장", "급여명세서 읽기", "급여명세서 대조", "AI 호출", "AI 비용(원)"],
+    ["날짜", "요일", "방문", "신규 가입", "계약서 읽기", "계약서 점검", "결과 저장", "급여명세서 읽기", "급여명세서 확인", "AI 호출", "AI 비용(원)"],
     ...daily.map((d) => [
       d.date,
       weekday(d.date),

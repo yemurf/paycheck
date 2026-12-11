@@ -190,7 +190,7 @@ function Remove({ id, payslipCount }: { id: string; payslipCount: number }) {
       label="이 계약서 지우기"
       question={[
         "이 계약서와 점검 결과를 지울까요?",
-        ...(payslipCount > 0 ? [`이 계약서로 대조한 급여명세서 결과 ${payslipCount}개도 함께 지워져요.`] : []),
+        ...(payslipCount > 0 ? [`이 계약서로 계산한 급여명세서 결과 ${payslipCount}개도 함께 지워져요.`] : []),
         "지우면 되돌릴 수 없어요.",
       ]}
       remove={async () => {

@@ -101,7 +101,7 @@ export function Features() {
           <>
             저장하면
             <br />
-            급여명세서도 대조해요
+            제대로 받았는지 계산해 줘요
           </>
         }
         art={<CompareArt />}

@@ -84,7 +84,7 @@ function Body({ auth, list }: { auth: ReturnType<typeof useAuth>; list: ListStat
   }
 
   const failed = list.payslipsFailed && (
-    <p className="mt-4 text-body-sm text-zinc-500">급여명세서 대조 결과를 불러오지 못했어요.</p>
+    <p className="mt-4 text-body-sm text-zinc-500">급여명세서 계산 결과를 불러오지 못했어요.</p>
   );
 
   const all = collectIssues(list.contracts, list.payslips);
@@ -94,7 +94,7 @@ function Body({ auth, list }: { auth: ReturnType<typeof useAuth>; list: ListStat
         <p className="text-body text-zinc-700">지금은 사장님께 말할 것이 없어요</p>
         <p className="mt-2 text-body-sm text-zinc-500">
           {list.payslips.length > 0
-            ? "저장한 계약서와 급여명세서 대조 결과가 모두 기준에 맞아요."
+            ? "저장한 계약서와 급여명세서 계산 결과가 모두 기준에 맞아요."
             : "저장한 계약서의 점검 항목이 모두 기준에 맞아요."}
         </p>
         {failed}

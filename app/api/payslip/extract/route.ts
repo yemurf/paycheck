@@ -16,7 +16,7 @@ export const maxDuration = 60;
 // 이미지는 메모리에서만 쓰고 저장·로그하지 않는다.
 export async function POST(request: Request) {
   const user = await getSessionUser();
-  if (!user) return failure({ status: 401, code: "LOGIN_REQUIRED", message: "로그인하면 급여명세서를 대조할 수 있어요." });
+  if (!user) return failure({ status: 401, code: "LOGIN_REQUIRED", message: "로그인하면 급여명세서를 확인할 수 있어요." });
   if (isRateLimited(`payslip-extract:${clientIp(request)}`)) {
     return failure({ status: 429, code: "RATE_LIMITED", message: "잠시 후 다시 시도해 주세요." });
   }

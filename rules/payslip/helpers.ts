@@ -154,7 +154,7 @@ export function monthInContract(c: ContractForPayslip, year: number, month: numb
   if (start > last || (end && end < first)) {
     return {
       full: false,
-      why: "이 달은 계약서에 적힌 계약기간 밖이에요. 계약을 새로 했다면 새 계약서를 점검해 저장한 뒤 그 계약서로 대조해 보세요.",
+      why: "이 달은 계약서에 적힌 계약기간 밖이에요. 계약을 새로 했다면 새 계약서를 점검해 저장한 뒤 그 계약서로 계산해 보세요.",
     };
   }
   if (start > first) {

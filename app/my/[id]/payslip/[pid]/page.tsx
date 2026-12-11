@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { SavedPayslip, SavedPayslipLoading } from "@/components/my/SavedPayslip";
 
 export const metadata: Metadata = {
-  title: "저장한 대조 결과 | 페이체크",
+  title: "저장한 계산 결과 | 페이체크",
   robots: { index: false }, // 사람마다 다른 개인 화면이라 검색에 노출하지 않는다
 };
 

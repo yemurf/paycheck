@@ -9,7 +9,7 @@ import { getSessionUser } from "@/lib/session";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const fail = (status: number, code: string, message: string) =>
   Response.json({ error: { code, message } }, { status, headers: { "Cache-Control": "no-store" } });
-const NOT_FOUND = "저장한 대조 결과를 찾지 못했어요.";
+const NOT_FOUND = "저장한 계산 결과를 찾지 못했어요.";
 
 export async function GET(_request: Request, ctx: RouteContext<"/api/payslips/[id]">) {
   const user = await getSessionUser();

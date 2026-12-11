@@ -176,7 +176,7 @@ function OwnContractCard({ onStart }: { onStart: () => void }) {
         <li>
           {/* 괄호 안에서 줄이 바뀌지 않게 묶는다 */}
           급여명세서를 받을 때마다 급여·주휴수당·<span className="whitespace-nowrap">뗀 돈(세금·보험료)이</span> 계약서대로인지
-          대조해요
+          확인해요
         </li>
       </ul>
       {/* 로그인은 저장할 때만 필요하다는 것. 이미 로그인했으면 할 말이 없다. 연한 파랑 위에서는 zinc-500이 4.3:1이라 zinc-600을 쓴다 */}
