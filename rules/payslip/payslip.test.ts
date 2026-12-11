@@ -128,7 +128,7 @@ describe("금액만 적힌 명세서는 계약서 시급으로 어림한다", ()
   it("P1: 기본급 항목도 없으면 어림하지 않고 계약서 시급만 알려 준다", () => {
     const r = pick(run({ ...amountsOnly, earnings: [{ name: "수당", kind: "other", amount: 165_000, hours: null }] }), "P1");
     expect(r.summary).toContain("계약서 시급은 9,620원");
-    expect(r.detail).not.toContain("시간치");
+    expect(r.detail).not.toContain("시간 치");
   });
   it("P1: 계약서 시급도 모르면 예전처럼 찾지 못했다고 알린다", () => {
     const r = pick(run(amountsOnly, { wage: { ...contract.wage, amount: null } }), "P1");
@@ -639,7 +639,7 @@ describe("P1 일급", () => {
     const p1 = pick(runDaily({ daily_wage: null, work_days: null }), "P1");
     expect(p1.status).toBe("check");
     expect(p1.summary).toContain("계약서 일급은 100,000원");
-    expect(p1.detail).toContain("약 8일치");
+    expect(p1.detail).toContain("약 8일 치");
     expect(p1.shortfall).toBeUndefined();
   });
   it("근무일마다 근로시간이 다르면 가장 긴 날을 기준으로 보고, 한 달 금액은 계산하지 않는다", () => {
