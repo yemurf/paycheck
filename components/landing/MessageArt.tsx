@@ -1,4 +1,4 @@
-import { MockCopyButton } from "@/components/MockCopyButton";
+import { CopyMessage } from "@/components/ui";
 import { correctionRequest } from "@/rules/correction-requests";
 import type { RuleResult } from "@/rules/types";
 import { Peek } from "./Peek";
@@ -25,8 +25,10 @@ export function MessageArt() {
       />
       <div className={`relative z-10 squircle-3xl p-6 ${CARD}`}>
         <h3 className="text-headline">사장님께 이렇게 말해 보세요</h3>
-        <blockquote className="mt-3 rounded-xl bg-zinc-100 p-4 text-body-sm text-zinc-800">{MESSAGE}</blockquote>
-        <MockCopyButton message={MESSAGE} />
+        {/* 결과 카드와 같은 문장 상자·복사 버튼(CopyMessage compact)이다. 예시 카드지만 실제로 복사된다 */}
+        <div className="mt-3">
+          <CopyMessage message={MESSAGE} compact />
+        </div>
       </div>
     </div>
   );

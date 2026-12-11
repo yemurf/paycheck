@@ -8,6 +8,7 @@ import { CallConsult } from "@/components/CallConsult";
 import { STATUS_STYLE } from "@/components/ResultScreen";
 import { getSavedDetail, type SavedDetail } from "@/components/saved-results-api";
 import { CopyMessage } from "@/components/ui";
+import { refreshRequests } from "@/rules";
 import { formatWon } from "@/rules/helpers";
 import { contractSource, findIssue, issueHref, parseIssueKey, splitBasis } from "./collect";
 import { IssuesDisclaimer, IssuesLogin, IssuesNote } from "./IssueNotes";
@@ -49,7 +50,19 @@ export function IssueDetail({ id }: { id: string }) {
   }, [userId, contractId]);
 
   const item = state.status === "ok" ? state.item : null;
-  const issue = item && key ? findIssue(item.result.results, key.ruleId) : null;
+  // 문장이 생기기 전에 저장한 계약서에도 지금 규칙의 사장님께 보낼 문장을 채운다. 판정은 저장한 그대로다 (rules/index.ts)
+  const results = item
+    ? refreshRequests(
+        item.result,
+        {
+          contract: { ...item.contract, evidence: [], low_confidence_fields: [] },
+          weeklyHours: item.weeklyHours,
+          minor: item.minor,
+        },
+        new Date(item.createdAt),
+      ).results
+    : null;
+  const issue = results && key ? findIssue(results, key.ruleId) : null;
 
   return (
     <div className="flex flex-1 flex-col">

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check, ChevronLeft, CircleAlert } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, CircleAlert, Copy } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -109,7 +109,7 @@ export function ErrorBox({ children }: { children: ReactNode }) {
 // 작은 체크 표시만으로는 복사된 것이 눈에 안 띄어서, 버튼 색과 글자를 함께 바꾼다.
 const COPIED_MS = 2000;
 
-// 복사 버튼의 동작. 모든 복사 버튼이 같이 쓴다: 결과 카드, 계약서를 못 받았을 때의 요청 문장, 랜딩 문장 카드(MockCopyButton).
+// 복사 버튼의 동작. 모든 복사 버튼이 같이 쓴다(CopyMessage): 결과 카드, 상세, 계약서를 못 받았을 때의 요청 문장, 랜딩 문장 카드.
 // copied: 아직 안 눌렀으면 null, 복사했으면 true(2초 뒤 null로 돌아온다), 복사가 안 됐으면 false.
 export function useCopy(message: string) {
   const [copied, setCopied] = useState<boolean | null>(null);
@@ -173,7 +173,11 @@ export function CopyMessage({ message, compact = false }: { message: string; com
               복사했어요
             </>
           ) : (
-            "문장 복사하기"
+            <>
+              {/* 무엇을 하는 버튼인지 글자보다 먼저 보이게 복사 아이콘(16px)을 둔다. 모든 복사 버튼이 같다 (DESIGN.md 5장) */}
+              <Copy aria-hidden className="size-4 shrink-0" />
+              문장 복사하기
+            </>
           )}
         </span>
       </button>

@@ -11,7 +11,8 @@ import {
   spanMinutes,
   weeklyWorkMinutes,
 } from "./helpers";
-import { checkContract } from "./index";
+import { ASK } from "./correction-requests";
+import { checkContract, refreshRequests } from "./index";
 import { checkMinWage } from "./r1-min-wage";
 import { checkProbation } from "./r2-probation";
 import { checkWeeklyHoliday, minWageWithHolidayPay } from "./r3-weekly-holiday";
@@ -1413,5 +1414,188 @@ describe("요일 없이 적힌 하루 근무 (일용직 등)", () => {
     const { results } = checkContract({ contract: c, today: TODAY });
     const status = Object.fromEntries(results.map((r) => [r.id, r.status]));
     expect(status).toMatchObject({ R1: "ok", R4: "ok", R5: "ok" });
+  });
+});
+
+// D 묶음: "확인이 필요해요" 항목에 붙이는 묻는 문장 (docs/plan-sentences.md 4.1절 분류, 5.1절 문구)
+describe("확인이 필요해요: 사장님께 묻는 문장", () => {
+  const byId = (input: Parameters<typeof checkContract>[0]) =>
+    Object.fromEntries(checkContract(input).results.map((r) => [r.id, r]));
+
+  it("R1 시급: 계약기간 중에 최저시급이 오르면 오르는 해에 올려 주는지 묻는다", () => {
+    const r = checkMinWage(contract({ ...period("2025-03-01", "2026-06-30"), ...wage(10_030) }), TODAY);
+    expect(r.status).toBe("check");
+    expect(r.summary).toContain("2026년 1월 1일부터");
+    expect(r.request).toBe(ASK.raisePlanned("시급", 2026));
+  });
+
+  it("R1 시급: 끝나는 날이 없고 이미 올랐으면 지금도 일하고 있다는 전제로 말한다", () => {
+    const r = checkMinWage(contract({ ...period("2024-03-01", null), ...wage(9_860) }), TODAY);
+    expect(r.summary).toContain("지금도 일하고 있다면");
+    expect(r.request).toBe(ASK.raiseNow("시급"));
+    expect(r.request).toContain("지금도 계속 일하고 있는데");
+  });
+
+  it("R1 시급: 끝나는 날이 없고 아직 오르기 전이면 오르는 해를 넣어 묻는다", () => {
+    const r = checkMinWage(contract({ ...period("2025-03-01", null), ...wage(10_030) }), TODAY);
+    expect(r.summary).toContain("2026년 1월 1일부터");
+    expect(r.request).toBe(ASK.raisePlanned("시급", 2026));
+  });
+
+  it("R1 월급: 따로 받는 수당이 있어 계산만으로 낮게 나오면 임금 구성을 묻는다", () => {
+    const r = checkMinWage(contract({ ...YEAR_2026, schedule: FULL_TIME, ...monthly(2_000_000, { other_pay: true }) }), TODAY, 40 * 60);
+    expect(r.status).toBe("check");
+    expect(r.request).toBe(ASK.wageMakeup("월급"));
+  });
+
+  it("R1 월급: 연장근로수당이 섞여 있어 확인이 더 필요하면 임금 구성을 묻는다", () => {
+    const r = checkMinWage(
+      contract({ ...YEAR_2026, schedule: FULL_TIME, ...monthly(2_300_000, { overtime_included: true }) }),
+      TODAY,
+      40 * 60,
+    );
+    expect(r.summary).toContain("확인이 더 필요해요");
+    expect(r.request).toBe(ASK.wageMakeup("월급"));
+  });
+
+  it("R1 일급: 임금 이름이 일급으로 들어간다", () => {
+    const r = checkMinWage(contract({ ...YEAR_2026, schedule: FULL_TIME, ...daily(80_000, { other_pay: true }) }), TODAY);
+    expect(r.status).toBe("check");
+    expect(r.request).toBe(ASK.wageMakeup("일급"));
+    expect(r.request).toContain("계약서의 일급에");
+  });
+
+  it("R2: 수습 중 급여가 적혀 있지 않으면 같은지 묻는다", () => {
+    const r = checkProbation(contract(probation(3, null)), TODAY);
+    expect(r.status).toBe("check");
+    expect(r.request).toBe(ASK.probationWage("시급"));
+  });
+
+  it("R2 월급: 수습 중 금액만 계산하면 낮게 나오면 임금 구성을 묻는다", () => {
+    const r = checkProbation(
+      contract({ ...YEAR_2026, schedule: FULL_TIME, ...monthly(2_000_000, { other_pay: true }), ...probation(3, 0.9) }),
+      TODAY,
+      40 * 60,
+    );
+    expect(r.status).toBe("check");
+    expect(r.request).toBe(ASK.wageMakeup("월급"));
+  });
+
+  it("R3: 주휴수당 대상인데 언급이 없으면 어떻게 받는지 묻는다", () => {
+    const r = checkWeeklyHoliday(contract(wage(10_320, null)), 15 * 60, TODAY);
+    expect(r.status).toBe("check");
+    expect(r.request).toBe(ASK.holidayPay());
+  });
+
+  it("R3: 시급에 포함돼 있다고 적혀 있으면 얼마가 주휴수당인지 묻는다", () => {
+    const r = checkWeeklyHoliday(contract(wage(11_000, "included")), 15 * 60, TODAY);
+    expect(r.status).toBe("check");
+    expect(r.request).toBe(ASK.holidayPayIncluded("시급"));
+  });
+
+  it("R3 월급: 주휴수당이 없다고 적혀 있으면 어떻게 받는지 묻는다", () => {
+    const r = checkWeeklyHoliday(
+      contract({ ...YEAR_2026, schedule: FULL_TIME, ...monthly(2_500_000, { weekly_holiday_pay: "none" }) }),
+      40 * 60,
+      TODAY,
+    );
+    expect(r.status).toBe("check");
+    expect(r.request).toBe(ASK.holidayPay());
+  });
+
+  it("'없음'으로 정한 경우에는 문장을 붙이지 않는다", () => {
+    // 급여 형태 모름 (4.1절 1번)
+    expect(byId({ contract: contract({ wage: { type: null, amount: 10_000, weekly_holiday_pay: null } }), today: TODAY }).R1.request).toBeUndefined();
+    // 시급을 확인할 수 없음 (2번)
+    const noWage = checkMinWage(contract(wage(null)), TODAY);
+    expect(noWage.status).toBe("check");
+    expect(noWage.request).toBeUndefined();
+    // 수습 중 업무에 따라서는 줄일 수 없어요 (12번)
+    const simple = checkProbation(contract({ ...period("2026-03-01", null, true), ...probation(3, 0.9) }), TODAY);
+    expect(simple.summary).toContain("업무에 따라서는");
+    expect(simple.request).toBeUndefined();
+    // 계약기간이 일주일이 안 됨, 근무 시간이 정해져 있지 않음 (13, 14번)
+    const short = checkWeeklyHoliday(contract({ ...period("2026-03-01", "2026-03-03"), ...wage(10_320, null) }), 15 * 60, TODAY);
+    expect(short.status).toBe("check");
+    expect(short.request).toBeUndefined();
+    const unknownHours = checkWeeklyHoliday(contract(wage(10_320, null)), null, TODAY);
+    expect(unknownHours.status).toBe("check");
+    expect(unknownHours.request).toBeUndefined();
+  });
+
+  it("'기준과 달라요' 문장은 그대로다", () => {
+    const r1 = byId({ contract: contract(wage(9_000)), today: TODAY }).R1;
+    expect(r1.status).toBe("problem");
+    expect(r1.request).toBe(
+      "사장님, 계약서를 다시 보다가 시급이 올해 최저시급보다 낮게 적혀 있는 것 같아서요. 최저시급에 맞게 고쳐 주실 수 있을까요? 감사합니다!",
+    );
+  });
+
+  it("모든 문장은 '사장님,'으로 시작해 '감사합니다!'로 끝나고 빈 자리가 없다. '문제 없어요'에는 문장이 없다", () => {
+    const inputs: Parameters<typeof checkContract>[0][] = [
+      { contract: contract(), today: TODAY },
+      { contract: contract({ ...period("2025-03-01", "2026-06-30"), ...wage(10_030, null) }), today: TODAY },
+      { contract: contract({ ...period("2024-03-01", null), ...wage(9_860, "included"), ...probation(3, null) }), today: TODAY },
+      { contract: contract({ ...YEAR_2026, schedule: FULL_TIME, ...monthly(2_000_000, { other_pay: true }), ...probation(3, 0.9) }), weeklyHours: 40, today: TODAY },
+      { contract: contract({ ...YEAR_2026, schedule: FULL_TIME, ...daily(90_000, { overtime_included: true, weekly_holiday_pay: "included" }) }), today: TODAY },
+      { contract: contract({ ...YEAR_2026, schedule: FULL_TIME, ...monthly(2_500_000, { weekly_holiday_pay: "none" }) }), weeklyHours: 40, today: TODAY },
+      { contract: contract(wage(9_000, "none")), today: TODAY },
+    ];
+    let checked = 0;
+    for (const input of inputs) {
+      for (const r of checkContract(input).results) {
+        if (r.status === "ok") expect(r.request, `${r.id} ${r.summary}`).toBeUndefined();
+        if (!r.request) continue;
+        checked++;
+        expect(r.request.startsWith("사장님, ")).toBe(true);
+        expect(r.request.endsWith("감사합니다!")).toBe(true);
+        expect(r.request).not.toMatch(/undefined|NaN|null|\$\{/);
+        expect(r.request.split(/(?<=[.?!])\s/).length).toBeLessThanOrEqual(3);
+      }
+    }
+    expect(checked).toBeGreaterThan(8);
+  });
+});
+
+// D-5: 문장이 생기기 전에 저장한 계약서에도 상세에서 문장을 보여 준다
+describe("refreshRequests: 예전에 저장한 판정 결과에 문장 채우기", () => {
+  // 문장이 없던 때처럼 "확인이 필요해요"의 문장을 지운다
+  const withoutAsks = (r: ReturnType<typeof checkContract>) => ({
+    ...r,
+    results: r.results.map((x) => (x.status === "check" && x.id !== "R4" && x.id !== "R5" ? { ...x, request: undefined } : x)),
+  });
+  const input = { contract: contract({ ...period("2025-03-01", "2026-06-30"), ...wage(10_030, null) }), today: TODAY };
+
+  it("문장이 없는 저장 결과에 문장을 채우고, 판정은 그대로 둔다", () => {
+    const stored = withoutAsks(checkContract(input));
+    expect(stored.results.find((r) => r.id === "R1")!.request).toBeUndefined();
+    const refreshed = refreshRequests(stored, input);
+    const r1 = refreshed.results.find((r) => r.id === "R1")!;
+    expect(r1.request).toBe(ASK.raisePlanned("시급", 2026));
+    expect(refreshed.results.find((r) => r.id === "R3")!.request).toBe(ASK.holidayPay());
+    // 문장 말고는 저장한 것과 같다
+    const withoutRequest = (r: (typeof stored.results)[number]) => ({ ...r, request: undefined });
+    expect(refreshed.results.map(withoutRequest)).toEqual(stored.results.map(withoutRequest));
+    expect(refreshed.ruleset).toEqual(stored.ruleset);
+  });
+
+  it("저장한 요약과 다시 판정한 요약이 다르면 채우지 않는다", () => {
+    const stored = withoutAsks(checkContract(input));
+    const changed = {
+      ...stored,
+      results: stored.results.map((r) => (r.id === "R1" ? { ...r, summary: "예전 규칙의 요약" } : r)),
+    };
+    expect(refreshRequests(changed, input).results.find((r) => r.id === "R1")!.request).toBeUndefined();
+  });
+
+  it("오늘 날짜로 판정이 달라졌으면 저장한 날짜로 한 번 더 맞춰 본다", () => {
+    // 시작일을 모르는 시급 10,030원 계약: 2025년에 저장했을 때는 "2026년부터 올라야 해요", 지금은 "기준과 달라요"
+    const savedAt = new Date(Date.UTC(2025, 5, 1));
+    const old = { contract: contract({ ...period(null, null), ...wage(10_030) }) };
+    const stored = withoutAsks(checkContract({ ...old, today: savedAt }));
+    expect(stored.results.find((r) => r.id === "R1")!.status).toBe("check");
+    expect(refreshRequests(stored, { ...old, today: TODAY }).results.find((r) => r.id === "R1")!.request).toBeUndefined();
+    const filled = refreshRequests(stored, { ...old, today: TODAY }, savedAt);
+    expect(filled.results.find((r) => r.id === "R1")!.request).toBe(ASK.raisePlanned("시급", 2026));
   });
 });

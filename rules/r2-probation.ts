@@ -1,4 +1,5 @@
 import type { ContractExtraction } from "../lib/contract-schema";
+import { ASK } from "./correction-requests";
 import { formatPercent, formatWon, isAtLeastOneYear, parseDate } from "./helpers";
 import { BASIS, BASIS_CONVERTED, minWageFor, PROBATION_MAX_MONTHS, PROBATION_MIN_PERCENT } from "./standards";
 import type { RuleResult } from "./types";
@@ -36,6 +37,7 @@ export function checkProbation(c: ContractExtraction, today: Date, weeklyMinutes
       status: "check",
       summary: "수습 기간 중 급여가 적혀 있지 않아요.",
       detail: `수습 기간이 있지만 그동안 급여를 얼마나 주는지 적혀 있지 않아요. 수습 중에도 ${label}이 같은지 확인해 보세요. ${SIMPLE_LABOR_NOTE}`,
+      request: ASK.probationWage(label),
     };
   }
 
@@ -94,6 +96,7 @@ export function checkProbation(c: ContractExtraction, today: Date, weeklyMinutes
         status: "check",
         summary: `수습 중 ${perHourName} ${formatWon(shown)}은 계산으로는 최저시급 이상인데, 확인이 더 필요해요.`,
         detail: `${how}수습 기간에 ${label}을 ${percent}로 줄여도 ${startYear}년 최저시급 ${formatWon(min)} 이상으로 계산돼요. 다만 ${b.over.join(" ")}`,
+        request: ASK.wageMakeup(label),
       };
     }
     return {
@@ -124,6 +127,7 @@ export function checkProbation(c: ContractExtraction, today: Date, weeklyMinutes
         status: "check",
         summary: `수습 중 ${label}만 계산하면 기준보다 낮게 나와요.`,
         detail: `${how}${reducing} ${reasons.join(" ")} 다만 이 계산만으로는 판단하기 어려워요. ${b.under.join(" ")} 수습 기간에 급여를 줄이는 건 1년 이상 계약에서 처음 3개월까지, 최저시급의 90%까지만 가능해요.`,
+        request: ASK.wageMakeup(label),
       };
     }
     // 급여를 줄일 수 없는 경우는 최저시급 전액과, 그 외에는 90% 기준과 비교한다.

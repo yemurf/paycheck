@@ -1,4 +1,5 @@
 import type { ContractExtraction } from "../lib/contract-schema";
+import { ASK } from "./correction-requests";
 import { formatWon, parseDate } from "./helpers";
 import { BASIS, BASIS_CONVERTED, LATEST_MIN_WAGE_YEAR, minWageFor } from "./standards";
 import type { RuleResult } from "./types";
@@ -65,6 +66,7 @@ function checkConvertedMinWage(c: ContractExtraction, today: Date, weeklyMinutes
         status: "check",
         summary: `${b.label}만 시간당으로 계산하면 ${formatWon(shown)}으로 ${startYear}년 최저시급 ${formatWon(min)}보다 낮게 나와요.`,
         detail: `${note}${v.how} ${startYear}년 최저시급 ${formatWon(min)}보다 낮아요. 다만 이 계산만으로는 판단하기 어려워요. ${b.under.join(" ")} 사장님께 임금이 어떻게 구성되는지 확인해 보세요.`,
+        request: ASK.wageMakeup(b.label),
       };
     }
     return {
@@ -89,6 +91,7 @@ function checkConvertedMinWage(c: ContractExtraction, today: Date, weeklyMinutes
       status: "check",
       summary: `${b.label}을 시간당으로 계산하면 최저시급 이상인데, 확인이 더 필요해요.`,
       detail: `${note}${v.how} ${startYear}년 최저시급 ${formatWon(min)} 이상이에요. 다만 ${b.over.join(" ")}`,
+      request: ASK.wageMakeup(b.label),
     };
   }
 
@@ -102,6 +105,7 @@ function checkConvertedMinWage(c: ContractExtraction, today: Date, weeklyMinutes
       summary: `${shortYear}년 1월 1일부터는 ${b.label}이 ${formatWon(needNext)} 이상이어야 해요.`,
       detail: `${note}${v.how} 계약이 ${formatDate(end)}까지라 ${shortYear}년 최저시급도 적용돼요. ${shortYear}년 최저시급은 ${formatWon(minWageFor(shortYear))}이라서, 그때부터는 ${b.label}이 ${formatWon(needNext - b.amount)} 올라야 해요. 인상 약속이 있는지 확인해 보세요.`,
       amount: { label: `${shortYear}년부터 ${per} 올라야 할 금액`, value: needNext - b.amount },
+      request: ASK.raisePlanned(b.label, shortYear),
     };
   }
   if (shortYear != null) {
@@ -123,6 +127,7 @@ function checkConvertedMinWage(c: ContractExtraction, today: Date, weeklyMinutes
         label: already ? `${year}년 기준 ${per} 올라야 할 금액` : `${shortYear}년부터 ${per} 올라야 할 금액`,
         value: needNow - b.amount,
       },
+      request: already ? ASK.raiseNow(b.label) : ASK.raisePlanned(b.label, shortYear),
     };
   }
 
@@ -179,6 +184,7 @@ export function checkMinWage(c: ContractExtraction, today: Date, weeklyMinutes: 
       summary: `${shortYear}년 1월 1일부터는 시급이 ${formatWon(next)} 이상이어야 해요.`,
       detail: `${note}계약이 ${formatDate(end)}까지라 ${shortYear}년 최저시급도 적용돼요. ${shortYear}년 최저시급은 ${formatWon(next)}이라서, 그때부터는 시급이 시간당 ${formatWon(next - wage)} 올라야 해요. 인상 약속이 있는지 확인해 보세요.`,
       amount: { label: `${shortYear}년부터 시간당 올라야 할 금액`, value: next - wage },
+      request: ASK.raisePlanned("시급", shortYear),
     };
   }
 
@@ -202,6 +208,7 @@ export function checkMinWage(c: ContractExtraction, today: Date, weeklyMinutes: 
         label: already ? `${year}년 기준 시간당 올라야 할 금액` : `${shortYear}년부터 시간당 올라야 할 금액`,
         value: nowMin - wage,
       },
+      request: already ? ASK.raiseNow("시급") : ASK.raisePlanned("시급", shortYear),
     };
   }
 

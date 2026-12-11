@@ -3,7 +3,7 @@
 // 아래 요지에 조문을 더하거나 빼면 그 파일도 같이 고친다(테스트가 조 번호가 서로 맞는지 본다).
 
 // 대조 규칙을 바꾸면 날짜로 올린다. 저장한 대조 결과가 어떤 기준으로 나왔는지 남기는 데 쓴다.
-export const PAYSLIP_RULES_VERSION = "2026-12-09.1";
+export const PAYSLIP_RULES_VERSION = "2026-12-11";
 
 // 금액 비교에서 봐주는 차이(원). 명세서는 10원 단위로 끊어 적는 경우가 많다.
 export const WON_TOLERANCE = 10;

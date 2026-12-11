@@ -3,6 +3,8 @@ import type { PayslipExtraction } from "../../lib/payslip-schema";
 import { CheckablePayslipSchema } from "../../lib/payslip-schema";
 import { scheduledMinutesInMonth } from "./helpers";
 import { checkPayslip } from "./index";
+import { PAYSLIP_ASK, PAYSLIP_FIX } from "./requests";
+import { formatWon } from "../helpers";
 import type { ContractForPayslip, PayslipRuleId } from "./types";
 
 // 실제 명세서(설빙, 2023년 8월 근무분)를 옮긴 값. 월~목 13:00~17:00, 시급 9,620원.
@@ -44,8 +46,14 @@ const payslip: PayslipExtraction = {
   low_confidence_fields: [],
 };
 
+// 이 파일의 도우미(run, runMonthly, runDaily)가 만든 대조 결과. 맨 끝에서 사장님께 보낼 문장을 한꺼번에 검사한다
+const seen: ReturnType<typeof checkPayslip>[] = [];
+const record = (r: ReturnType<typeof checkPayslip>) => {
+  seen.push(r);
+  return r;
+};
 const run = (p: Partial<PayslipExtraction> = {}, c: Partial<ContractForPayslip> = {}, weeklyHours?: number) =>
-  checkPayslip({ contract: { ...contract, ...c }, payslip: { ...payslip, ...p }, weeklyHours });
+  record(checkPayslip({ contract: { ...contract, ...c }, payslip: { ...payslip, ...p }, weeklyHours }));
 const pick = (r: ReturnType<typeof run>, id: PayslipRuleId) => r.results.find((x) => x.id === id)!;
 
 describe("달력으로 세는 계약서 근무시간", () => {
@@ -374,11 +382,13 @@ const monthlyPayslip: PayslipExtraction = {
 };
 type MonthlyWage = Partial<ContractForPayslip["wage"]>;
 const runMonthly = (p: Partial<PayslipExtraction> = {}, c: Partial<ContractForPayslip> = {}, wage: MonthlyWage = {}, weeklyHours?: number) =>
-  checkPayslip({
-    contract: { ...monthlyContract, ...c, wage: { ...monthlyContract.wage, ...wage } },
-    payslip: { ...monthlyPayslip, ...p },
-    weeklyHours,
-  });
+  record(
+    checkPayslip({
+      contract: { ...monthlyContract, ...c, wage: { ...monthlyContract.wage, ...wage } },
+      payslip: { ...monthlyPayslip, ...p },
+      weeklyHours,
+    }),
+  );
 // 기본급만 있는 명세서 (합계도 같이 맞춘다)
 const basePay = (amount: number, extra: PayslipExtraction["earnings"] = []) => {
   const earnings = [earning("base", amount, "기본급"), ...extra];
@@ -585,7 +595,7 @@ const dailyPayslip: PayslipExtraction = {
   low_confidence_fields: [],
 };
 const runDaily = (p: Partial<PayslipExtraction> = {}, c: Partial<ContractForPayslip> = {}, wage: MonthlyWage = {}) =>
-  checkPayslip({ contract: { ...dailyContract, ...c, wage: { ...dailyContract.wage, ...wage } }, payslip: { ...dailyPayslip, ...p } });
+  record(checkPayslip({ contract: { ...dailyContract, ...c, wage: { ...dailyContract.wage, ...wage } }, payslip: { ...dailyPayslip, ...p } }));
 
 describe("일급 계약: 대조 항목", () => {
   it("일급, 기본급 계산, 주휴수당, 근무일수를 본다", () => {
@@ -766,5 +776,79 @@ describe("법적 근거 페이지와 대조 결과 카드의 조문이 같다", 
     for (const result of [run(), runMonthly(), runDaily()]) {
       for (const r of result.results) expect([PAYSLIP_RULE_TITLES[r.id], ...PAYSLIP_RULE_TITLES[r.id].split("·")]).toContain(r.title);
     }
+  });
+});
+
+// D 묶음: 사장님께 보낼 문장 (docs/plan-sentences.md 4.2절 분류, 5.1절 문구)
+describe("사장님께 보낼 문장", () => {
+  it("최저시급보다 낮으면 덜 받은 금액을 넣어 고쳐 달라고 한다", () => {
+    const r = pick(run({ hourly_wage: 9000 }), "P1");
+    expect(r.status).toBe("problem");
+    expect(r.request).toBe(PAYSLIP_FIX.belowMinWage("시급", false, (9620 - 9000) * 76));
+    expect(r.request).toContain("제가 계산해 보니 47,120원 차이가 나는데,");
+  });
+
+  it("계약서보다 낮으면 계약서대로 고쳐 달라고 한다", () => {
+    const r = pick(run({ hourly_wage: 10_000 }, { wage: { ...contract.wage, amount: 11_000 } }), "P1");
+    expect(r.request).toBe(PAYSLIP_FIX.belowContract("시급", 76_000));
+  });
+
+  it("덜 받은 금액을 계산하지 못했으면 금액 없는 문장을 쓴다", () => {
+    for (const request of [
+      PAYSLIP_FIX.belowMinWage("시급", false, undefined),
+      PAYSLIP_FIX.belowMinWage("일급", true, undefined),
+      PAYSLIP_FIX.belowContract("월급", 0),
+    ]) {
+      expect(request).not.toContain("차이");
+      expect(request).not.toMatch(/undefined|0원/);
+      expect(request).toMatch(/요\. (최저시급에 맞게|계약서대로) 고쳐 주실 수 있을까요\? 감사합니다!$/);
+    }
+    expect(PAYSLIP_FIX.belowMinWage("일급", true, 10_000)).toContain("일급을 시간당으로 계산해 보니 최저시급보다 낮은 것 같아서요.");
+  });
+
+  it("월급은 계약서 금액과 최저임금 두 판정 가운데 앞세운 쪽의 문장을 쓴다", () => {
+    const r = pick(runMonthly(basePay(2_000_000)), "P1");
+    expect(r.status).toBe("problem");
+    expect(r.request).toBeDefined();
+    expect(r.request).toContain(formatWon(r.shortfall!));
+    expect(r.summary.includes("계약서 월급") === r.request!.includes("계약서에 적힌")).toBe(true);
+  });
+
+  it("3.3%를 떼면 세금·4대보험을 어떻게 처리하는지 묻는다", () => {
+    const r = pick(run({ deductions: [{ name: "소득세", kind: "income_tax", amount: 28_190 }], deduction_total: 28_190, net_pay: 826_066, tax_notes: ["3.3%"] }), "P6");
+    expect(r.request).toBe(PAYSLIP_ASK.taxMethod());
+  });
+
+  it("합계가 다르면 묻고, 합계를 못 읽었으면 문장이 없다", () => {
+    expect(pick(run({ net_pay: 700_000 }), "P5").request).toBe(PAYSLIP_ASK.totalsMismatch());
+    const unread = pick(run({ net_pay: null }), "P5");
+    expect(unread.status).toBe("check");
+    expect(unread.request).toBeUndefined();
+  });
+
+  it("빠진 항목은 괄호 설명 없는 짧은 이름으로 말한다", () => {
+    const r = pick(run({ pay_date: null }), "P7");
+    expect(r.request).toBe(PAYSLIP_ASK.missingItems(["지급일"]));
+  });
+
+  it("모든 문장은 '사장님,'으로 시작해 '감사합니다!'로 끝나고, '기준과 달라요'에는 모두 문장이 있다", () => {
+    let requests = 0;
+    for (const { results } of seen) {
+      for (const r of results) {
+        const where = `${r.id} ${r.summary}`;
+        if (r.status === "ok") expect(r.request, where).toBeUndefined();
+        if (r.status === "problem") {
+          expect(r.request, where).toBeDefined();
+          if (r.shortfall != null && r.shortfall > 0) expect(r.request, where).toContain(formatWon(r.shortfall));
+        }
+        if (!r.request) continue;
+        requests++;
+        expect(r.request.startsWith("사장님, "), where).toBe(true);
+        expect(r.request.endsWith("감사합니다!"), where).toBe(true);
+        expect(r.request, where).not.toMatch(/undefined|NaN|null|\$\{|\(|  |에 항목이/);
+        expect(r.request.split(/(?<=[.?!])\s/).length, where).toBeLessThanOrEqual(3);
+      }
+    }
+    expect(requests).toBeGreaterThan(50);
   });
 });

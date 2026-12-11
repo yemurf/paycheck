@@ -1,3 +1,4 @@
+import { PAYSLIP_ASK } from "./requests";
 import type { PayslipExtraction } from "../../lib/payslip-schema";
 import type { WageKind } from "../wage-basis";
 import { basePayOf, payKindOf, sum } from "./helpers";
@@ -62,6 +63,7 @@ export function checkPayslipItems({ contract, payslip }: PayslipCheckInput): Pay
   return {
     ...base,
     status: "check",
+    request: PAYSLIP_ASK.missingItems(items.filter((item) => !item.present(payslip)).map((item) => item.short)),
     summary: `명세서에 ${missing.join(", ")} 항목이 안 보여요.`,
     detail: "임금명세서에는 이 항목들을 적어서 줘야 해요. 사진에서 잘린 부분에 있는지 확인하고, 없다면 사장님께 적어 달라고 요청할 수 있어요.",
     missing,

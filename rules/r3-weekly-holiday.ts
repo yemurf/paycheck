@@ -1,4 +1,5 @@
 import type { ContractExtraction } from "../lib/contract-schema";
+import { ASK } from "./correction-requests";
 import { formatDuration, formatWon, parseDate } from "./helpers";
 import { BASIS, BASIS_CONVERTED, minWageFor, WEEKLY_HOLIDAY_MAX_MINUTES, WEEKLY_HOLIDAY_MIN_MINUTES } from "./standards";
 import type { RuleResult } from "./types";
@@ -87,6 +88,7 @@ export function checkWeeklyHoliday(
         summary: `주 ${hours} 일하는 월급 계약인데 주휴수당이 없다고 적혀 있어요.`,
         detail:
           "일주일에 15시간 이상 일하면 주휴수당을 받아야 해요. 월급은 보통 주휴수당까지 들어 있는 금액으로 보는데, 이 계약서에는 주휴수당이 없다고 적혀 있어요. 월급에 주휴수당이 들어 있는 것이 맞는지 사장님께 확인해 보세요.",
+        request: ASK.holidayPay(),
       };
     }
     if (pay === "separate") {
@@ -137,6 +139,7 @@ export function checkWeeklyHoliday(
           detail: converted
             ? `${label}에 주휴수당을 포함하는 계약도 있어요. 다만 ${perHourName}이 최저시급에 주휴수당분까지 더한 금액 이상이어야 해요. ${found && !found.basis ? found.detail : ""}`
             : "시급에 주휴수당을 포함하는 계약도 있어요. 다만 그 시급이 최저시급에 주휴수당분까지 더한 금액 이상이어야 해요. 시급을 확인해 보세요.",
+          request: ASK.holidayPayIncluded(label),
         };
       }
       const year = (parseDate(c.contract_period.start) ?? today).getUTCFullYear();
@@ -152,6 +155,7 @@ export function checkWeeklyHoliday(
             status: "check",
             summary: `주휴수당이 ${label}에 포함돼 있고 계산으로는 기준을 넘는데, 확인이 더 필요해요.`,
             detail: `${how}${label}에 주휴수당을 포함하려면 ${perHourName}이 ${year}년 최저시급 ${formatWon(min)}에 주휴수당분을 더한 시간당 ${formatWon(required)} 이상이어야 하고, 계산으로는 그 이상이에요. 다만 ${b.over.join(" ")}`,
+            request: ASK.holidayPayIncluded(label),
           };
         }
         return {
@@ -167,6 +171,7 @@ export function checkWeeklyHoliday(
         summary: `주휴수당이 ${label}에 포함돼 있다고 적혀 있는데, 포함하기엔 ${label}이 낮아요.`,
         detail: `${how}${label}에 주휴수당을 포함하는 계약도 있어요. 다만 그러려면 ${perHourName}이 ${year}년 최저시급 ${formatWon(min)}에 주휴수당분을 더한 시간당 ${formatWon(required)} 이상이어야 해요. 이 계약의 ${converted ? "시간당 금액" : "시급"} ${formatWon(shown)}은 그보다 ${formatWon(required - shown)} 적어서, 주휴수당을 따로 받아야 할 수 있어요.`,
         amount: { label: "주휴수당 포함 시 시간당 부족한 금액", value: required - shown },
+        request: ASK.holidayPayIncluded(label),
       };
     }
     case "separate":
@@ -184,6 +189,7 @@ export function checkWeeklyHoliday(
         summary: `주 ${hours} 일해서 주휴수당 대상인데, 계약서에 언급이 없어요.`,
         detail: `일주일에 15시간 이상 일하면 주휴수당을 받아야 해요.${payText} 주휴수당을 주는지 확인해 보세요.`,
         amount,
+        request: ASK.holidayPay(),
       };
   }
 }
