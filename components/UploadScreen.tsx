@@ -100,7 +100,6 @@ export function UploadScreen<T>({
   const maskChecked = maskCheckedFor === photos;
   const input = useRef<HTMLInputElement>(null);
 
-  const hasPdf = photos.some((p) => p.fromPdf);
   // 장이 많으면(긴 PDF) 3열로 작게 보여 준다
   const compact = photos.length > 4;
 
@@ -316,20 +315,6 @@ export function UploadScreen<T>({
           </PrimaryButton>
         ) : (
           <>
-            {!isSample &&
-              (hasPdf ? (
-                // 긴 경고라 문장마다 줄을 나누면 다섯 줄로 잘게 쪼개진다. 굵은 첫 문장만 한 줄로 두고 나머지는 이어 쓴다.
-                // 마지막 줄에 낱말 하나만 남지 않게 하고(text-pretty), '갤러리에서'는 갈라지지 않게 묶는다
-                <p role="alert" className="squircle-xl bg-amber-50 p-4 text-body text-pretty text-amber-900 ring-1 ring-amber-200">
-                  <strong className="block">PDF는 올린 그대로 보내요.</strong>
-                  사진을 눌러{" "}
-                  <strong className="rounded bg-red-200 box-decoration-clone px-1 text-zinc-900">
-                    {doc.maskItems}가 보이는지 확인해 주세요.
-                  </strong>{" "}
-                  보이면 ✕로 빼고, 화면을 캡처해 사진 앱이나 <span className="whitespace-nowrap">갤러리에서</span> 가린 뒤
-                  사진으로 올려 주세요.
-                </p>
-              ) : null)}
             {/* 보내기 전에 가렸는지 확인받는다: 체크해야 분석하기가 켜진다. 12/11까지는 작은 회색 글씨 안내뿐이라 눈에 띄지 않았다.
                 샘플은 이미 가린 예시라 묻지 않는다(하나를 골라야 분석할 수 있다) */}
             {!isSample && (
@@ -459,7 +444,7 @@ function PhotoViewer({ name, srcs, start, onClose }: { name: string; srcs: strin
 // 이 화면이 할 일은 가리게 하는 것이라 가릴 정보만 빨간 상자로 눈에 띄게 하고, 나머지는 상자 없이 회색 작은 글씨로 둔다(12/11).
 // 가리는 방법은 기종별 메뉴 경로 대신 한 줄로 둔다: 사용자가 모르는 것은 조작법이 아니라 '사진 앱에서 가려 와야 한다'는 것이고,
 // 메뉴 이름은 OS 버전마다 바뀐다. 아이폰은 "사진", 갤럭시는 "갤러리"라 둘 다 적는다.
-// 빨강은 "기준과 달라요"와 가리기 경고에만 쓴다(DESIGN.md 4장). PDF 경고는 '직접 확인해야 하는 것'이라 노랑이다.
+// 빨강은 "기준과 달라요"와 가리기 경고에만 쓴다(DESIGN.md 4장).
 function MaskGuide({ items, note, tips }: { items: string; note?: string[]; tips: string[][] }) {
   return (
     <div className="space-y-4">
