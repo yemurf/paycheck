@@ -93,7 +93,7 @@ export function WithRecords({
               <p className="text-headline">지금은 사장님께 말할 것이 없어요</p>
               <p className="mt-1 text-body-sm text-zinc-600">
                 {payslips.length > 0
-                  ? "저장한 계약서와 급여명세서 대조 결과가 모두 기준에 맞아요."
+                  ? "저장한 계약서와 급여명세서 계산 결과가 모두 기준에 맞아요."
                   : "저장한 계약서의 점검 항목이 모두 기준에 맞아요."}
               </p>
             </>
@@ -107,7 +107,7 @@ export function WithRecords({
             </>
           )}
           {/* 대조 결과만 못 불러왔으면 계약서 항목은 그대로 두고 한 줄로 알린다("말할 것이 없어요"로 잘못 읽히지 않게) */}
-          {payslipsFailed && <p className="mt-4 text-body-sm text-zinc-500">급여명세서 대조 결과를 불러오지 못했어요.</p>}
+          {payslipsFailed && <p className="mt-4 text-body-sm text-zinc-500">급여명세서 계산 결과를 불러오지 못했어요.</p>}
           {issues.length > 0 && (
             <Link
               href="/issues"

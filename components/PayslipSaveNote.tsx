@@ -21,7 +21,7 @@ export function PayslipSaveNote({
   onEditMonth: () => void;
 }) {
   if (deleted) {
-    return <Gray lines={["저장한 결과를 지웠어요.", "아래 대조 결과는 이 화면에서만 볼 수 있어요."]} />;
+    return <Gray lines={["저장한 결과를 지웠어요.", "아래 계산 결과는 이 화면에서만 볼 수 있어요."]} />;
   }
   if (!saved) return null;
   if (saved.status === "saved") {
@@ -54,7 +54,7 @@ export function PayslipSaveNote({
       </div>
     );
   }
-  return <Gray lines={["결과를 저장하지 못했어요.", "대조 결과는 아래에서 그대로 볼 수 있어요."]} />;
+  return <Gray lines={["결과를 저장하지 못했어요.", "계산 결과는 아래에서 그대로 볼 수 있어요."]} />;
 }
 
 function Gray({ lines }: { lines: string[] }) {

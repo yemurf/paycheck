@@ -48,7 +48,7 @@ export function Withdraw({
   // 한도만큼 있으면 더 있을 수 있어서 개수를 말하지 않는다. 대조 결과가 0개면 그 말은 뺀다.
   const contracts = savedCount && savedCount < 50 ? `저장한 계약서와 점검 결과 ${savedCount}개` : "저장한 계약서와 점검 결과";
   const payslips =
-    payslipCount === 0 ? null : payslipCount && payslipCount < 100 ? `급여명세서 대조 결과 ${payslipCount}개` : "급여명세서 대조 결과";
+    payslipCount === 0 ? null : payslipCount && payslipCount < 100 ? `급여명세서 계산 결과 ${payslipCount}개` : "급여명세서 계산 결과";
   const what = payslips ? `${contracts}, ${payslips}가` : `${contracts}가`;
 
   return (

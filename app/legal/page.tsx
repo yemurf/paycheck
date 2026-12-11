@@ -11,7 +11,7 @@ import type { RuleId } from "@/rules";
 
 export const metadata: Metadata = {
   title: "법적 근거 | 페이체크",
-  description: "페이체크가 근로계약서를 점검하고 급여명세서를 대조할 때 쓰는 법 조항과 원문 (출처: 국가법령정보센터)",
+  description: "페이체크가 근로계약서를 점검하고 급여명세서를 확인할 때 쓰는 법 조항과 원문 (출처: 국가법령정보센터)",
 };
 
 const RULE_IDS: RuleId[] = ["R1", "R2", "R3", "R4", "R5", "R7"];
@@ -37,13 +37,13 @@ export default function LegalPage() {
       </Link>
       <h1 className="mt-2 text-title1 text-zinc-900">법적 근거</h1>
       <p className="mt-2">
-        페이체크가 근로계약서를 점검하고 급여명세서를 대조할 때 쓰는 법 조항과 그 원문이에요. 판정은 아래 조항을 옮긴
+        페이체크가 근로계약서를 점검하고 급여명세서를 확인할 때 쓰는 법 조항과 그 원문이에요. 판정은 아래 조항을 옮긴
         규칙 코드가 하고, AI는 계약서와 명세서를 읽고 계약서 점검 결과를 쉽게 풀어 쓰는 일만 해요.
       </p>
       <p className="mt-3 rounded-2xl bg-zinc-50 px-4 py-3 text-body-sm ring-1 ring-zinc-200">
         출처: <a href={LAW_HOME} className="font-semibold text-blue-700 underline underline-offset-2">국가법령정보센터(법제처)</a>{" "}
         현행 법령 · {LEGAL_VERIFIED_ON} 확인{" "}
-        <span className="whitespace-nowrap">(급여명세서 대조 조항은 {koreanDate(PAYSLIP_LEGAL_VERIFIED_DATE)} 확인)</span>
+        <span className="whitespace-nowrap">(급여명세서 확인 조항은 {koreanDate(PAYSLIP_LEGAL_VERIFIED_DATE)} 확인)</span>
       </p>
 
       {/* 점검별 근거 한눈에 */}
@@ -76,9 +76,9 @@ export default function LegalPage() {
 
       {/* 급여명세서 대조 항목별 근거. 대조 결과 카드의 "조문 원문 보기"가 여기(#P1 …)로 온다 */}
       <section className="mt-8">
-        <h2 className="text-title3 text-zinc-900">급여명세서 대조 항목별 근거 조항</h2>
+        <h2 className="text-title3 text-zinc-900">급여명세서 확인 항목별 근거 조항</h2>
         <p className="mt-1 text-body-sm">
-          저장한 계약서를 기준으로 급여명세서를 대조할 때 쓰는 조항이에요. 조항을 누르면 아래 원문으로 가요.
+          저장한 계약서를 기준으로 급여명세서를 확인할 때 쓰는 조항이에요. 조항을 누르면 아래 원문으로 가요.
         </p>
         <ul className="mt-3 divide-y divide-zinc-100 rounded-2xl ring-1 ring-zinc-200">
           {PAYSLIP_RULE_IDS.map((id) => (
@@ -152,7 +152,7 @@ export default function LegalPage() {
 
       {/* 급여명세서 대조에 쓰는 조항의 원문. 계약서 점검과 같이 쓰는 조항도 대조에서 어떻게 쓰는지와 함께 다시 보여 준다 */}
       <section id="payslip-articles" className="mt-12 scroll-mt-6">
-        <h2 className="text-title2 text-zinc-900">급여명세서 대조에 쓰는 조항</h2>
+        <h2 className="text-title2 text-zinc-900">급여명세서 확인에 쓰는 조항</h2>
         <p className="mt-1 text-body-sm">
           명세서에 적힌 값과 저장한 계약 내용으로 계산해요. 실제로 일한 시간은 페이체크가 알 수 없어서, 계산으로 확실한
           경우가 아니면 ‘확인이 필요해요’까지만 알려요.
@@ -186,7 +186,7 @@ export default function LegalPage() {
                   </div>
                   <blockquote className="mt-2 border-l-4 border-zinc-200 pl-3 text-body-sm text-zinc-800">{a.text}</blockquote>
                   <p className="mt-3 text-body-sm">
-                    <span className="font-semibold text-zinc-900">급여명세서 대조에서는 </span>
+                    <span className="font-semibold text-zinc-900">급여명세서 확인에서는 </span>
                     {a.use}
                   </p>
                   <a href={payslipLawUrl(source, a)} className="mt-2 inline-block text-caption text-blue-700 underline underline-offset-2">

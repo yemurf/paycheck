@@ -52,8 +52,8 @@ export function checkPayslip(raw: PayslipCheckInput): PayslipCheckResult {
     notice: compared
       ? undefined
       : wageType == null
-        ? "급여 형태(시급·월급·일급)를 몰라 금액은 대조하지 못했어요. 합계, 공제, 필수 기재사항은 확인했어요."
-        : "지금은 시급·월급·일급 계약만 금액을 대조할 수 있어요. 합계, 공제, 필수 기재사항은 확인했어요.",
+        ? "급여 형태(시급·월급·일급)를 몰라 금액은 계산하지 못했어요. 합계, 공제, 필수 기재사항은 확인했어요."
+        : "지금은 시급·월급·일급 계약만 금액을 계산할 수 있어요. 합계, 공제, 필수 기재사항은 확인했어요.",
     version: PAYSLIP_RULES_VERSION,
   };
 }

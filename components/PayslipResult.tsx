@@ -40,11 +40,11 @@ export function PayslipResult({ result, contractLine, onBack, note, actions, bot
 
   return (
     <div>
-      <ScreenHeader title="대조 결과" onBack={onBack} step={step} />
+      <ScreenHeader title="계산 결과" onBack={onBack} step={step} />
       {contractLine}
 
       <section className="mb-6 squircle-3xl bg-zinc-50 p-4 ring-1 ring-zinc-200">
-        <p className="text-body-sm text-zinc-500">항목 {result.results.length}개를 대조했어요</p>
+        <p className="text-body-sm text-zinc-500">항목 {result.results.length}개를 확인했어요</p>
         <p className="mt-1 text-title2">{headline}</p>
         {result.shortfall > 0 && (
           <p className="mt-2 text-body text-zinc-700">
@@ -83,7 +83,7 @@ export function PayslipResult({ result, contractLine, onBack, note, actions, bot
 
       {bottom && <div className="mt-8 border-t border-zinc-100 pt-4">{bottom}</div>}
 
-      <Disclaimer note="명세서에 적힌 값과 저장한 계약 내용으로 계산했어요. 실제로 일한 시간과 연장·야간·휴일 수당은 대조하지 않았어요." />
+      <Disclaimer note="명세서에 적힌 값과 저장한 계약 내용으로 계산했어요. 실제로 일한 시간과 연장·야간·휴일 수당은 확인하지 않았어요." />
     </div>
   );
 }

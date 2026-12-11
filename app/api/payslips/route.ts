@@ -12,7 +12,7 @@ const fail = (status: number, code: string, message: string) =>
 
 export async function GET() {
   const user = await getSessionUser();
-  if (!user) return fail(401, "LOGIN_REQUIRED", "로그인하면 저장한 대조 결과를 볼 수 있어요.");
+  if (!user) return fail(401, "LOGIN_REQUIRED", "로그인하면 저장한 계산 결과를 볼 수 있어요.");
   try {
     return Response.json(
       { data: { items: await listPayslipResults(user.id) } },

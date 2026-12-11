@@ -362,10 +362,10 @@ export function PayslipConfirm({ payslip: p, contractLine, contractPay, onChange
       <div className="sticky bottom-0 z-10 -mx-5 mt-8 space-y-2 border-t border-zinc-100 bg-white/95 px-5 pt-3 pb-4 backdrop-blur">
         {error && <ErrorBox>{error}</ErrorBox>}
         <PrimaryButton arrow disabled={loading} onClick={submit}>
-          {loading ? "대조하고 있어요" : "대조하기"}
+          {loading ? "계산하고 있어요" : "계산해 보기"}
         </PrimaryButton>
         {/* 로그인해서 대조하면 결과를 자동으로 저장하므로 누르기 전에 알린다 (개인정보처리방침 2번) */}
-        <p className="text-center text-caption text-zinc-500">대조 결과는 내 계정에 저장돼요. 사진은 저장하지 않아요.</p>
+        <p className="text-center text-caption text-zinc-500">계산 결과는 내 계정에 저장돼요. 사진은 저장하지 않아요.</p>
       </div>
     </div>
   );

@@ -11,7 +11,7 @@ import { PayslipResult } from "@/components/PayslipResult";
 import { RemoveConfirm } from "@/components/RemoveConfirm";
 import { ScreenHeader } from "@/components/ui";
 
-const TITLE = "대조 결과";
+const TITLE = "계산 결과";
 
 type Loaded =
   | { status: "loading" }
@@ -61,7 +61,7 @@ export function SavedPayslip({ contractId, payslipId }: { contractId: string; pa
       <>
         <ScreenHeader title={TITLE} backHref="/my" />
         <section className="squircle-3xl bg-zinc-50 p-4 ring-1 ring-zinc-200">
-          <p className="text-body text-zinc-700">로그인하면 저장한 급여명세서 대조 결과를 볼 수 있어요.</p>
+          <p className="text-body text-zinc-700">로그인하면 저장한 급여명세서 계산 결과를 볼 수 있어요.</p>
           <div className="mt-4">
             <LoginButtons next={`/my/${contractId}/payslip/${payslipId}`} />
           </div>
@@ -76,7 +76,7 @@ export function SavedPayslip({ contractId, payslipId }: { contractId: string; pa
         <ScreenHeader title={TITLE} backHref="/my" />
         {/* 돌아가는 길은 머리줄의 ‹ 하나로 충분하다(12/11: "마이로 돌아가기" 버튼을 뺐다) */}
         <p role="alert" className={`py-12 text-center text-body ${loaded.status === "error" ? "text-red-700" : "text-zinc-700"}`}>
-          {loaded.status === "error" ? loaded.message : "저장한 대조 결과를 찾지 못했어요."}
+          {loaded.status === "error" ? loaded.message : "저장한 계산 결과를 찾지 못했어요."}
         </p>
       </>
     );
@@ -103,7 +103,7 @@ function View({ item }: { item: SavedPayslipDetail }) {
             <span className="whitespace-nowrap">{monthLabel(item.payMonth, true)} 급여명세서</span>
           </p>
         }
-        note={<p className="mb-4 text-body-sm text-zinc-500">{savedOn(item.createdAt)}에 대조한 결과예요.</p>}
+        note={<p className="mb-4 text-body-sm text-zinc-500">{savedOn(item.createdAt)}에 계산한 결과예요.</p>}
         actions={
           // 다시 대조하면 같은 달 결과를 덮어쓴다(해결 표시도 비운다). 명세서 값을 저장하지 않아 사진부터 다시 올린다
           <Link
@@ -111,13 +111,13 @@ function View({ item }: { item: SavedPayslipDetail }) {
             data-press
             className="flex min-h-14 w-full items-center justify-center squircle-2xl border border-zinc-200 bg-white px-4 py-3 text-center text-headline text-zinc-800 [--press-color:rgb(36_87_197/0.16)] transition active:scale-[0.98] active:bg-zinc-50"
           >
-            이달 다시 대조하기
+            {month} 다시 계산해 보기
           </Link>
         }
         bottom={
           <RemoveConfirm
-            label="이 대조 결과 지우기"
-            question={[`${month} 대조 결과를 지울까요?`, "지우면 되돌릴 수 없어요."]}
+            label="이 계산 결과 지우기"
+            question={[`${month} 계산 결과를 지울까요?`, "지우면 되돌릴 수 없어요."]}
             remove={async () => {
               const res = await deletePayslip(item.id);
               // 이미 지워졌으면(다른 화면에서 지움) 지운 것과 같다

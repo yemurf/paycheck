@@ -34,7 +34,7 @@ export function CompareArt() {
       </div>
       {/* 위 구역의 수습 기간 급여 카드가 이미 빨간 카드라, 여기는 테두리를 중립으로 두고 줄마다 글씨와 색으로 가른다 */}
       <div className={`relative z-10 squircle-3xl p-6 md:pb-12 ${CARD}`}>
-        <h3 className="text-headline">대조 결과</h3>
+        <h3 className="text-headline">계산 결과</h3>
         <table className="mt-4 w-full text-left text-body-sm tabular-nums">
           <thead>
             {/* 칸 제목도 값과 같은 14px. 표 칸 제목은 보통 12px(DESIGN.md 1장)이지만 랜딩 카드에서는 너무 작아 보였다. 색(zinc-500)과 굵기로 값과 가른다.
