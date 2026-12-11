@@ -6,6 +6,7 @@ import type { PayslipCheckResult } from "@/rules/payslip";
 import type { Status } from "@/rules";
 import { CallConsult } from "./CallConsult";
 import { CountUp } from "./CountUp";
+import type { FlowStep } from "./flow-steps";
 import { ResultCard, STATUS_STYLE } from "./ResultScreen";
 import { PAYSLIP_ICON } from "./rule-icons";
 import { Disclaimer, ScreenHeader } from "./ui";
@@ -17,12 +18,13 @@ type Props = {
   note?: ReactNode; // 요약 카드 바로 아래: 저장 표시(대조 직후) 또는 언제 대조한 결과인지(저장한 결과 보기)
   actions: ReactNode; // 카드 목록 아래의 버튼들
   bottom?: ReactNode; // 맨 아래 밑줄 회색 글씨(지우기). 되돌릴 수 없는 행동이라 버튼들보다 아래에 둔다
+  step?: FlowStep; // 대조 직후(PayslipFlow)만 준다. 저장한 결과 보기는 흐름의 한 단계가 아니라 주지 않는다
 };
 
 // 급여명세서 대조 결과. 계약서 점검 결과와 같은 틀이고, 맨 위에 덜 받은 금액을 먼저 보여준다.
 // 대조 직후(PayslipFlow)와 저장한 결과 다시 보기(/my/:id/payslip/:pid, SavedPayslip)가 같이 쓴다.
 // 버튼은 둘이 다르다: 대조 직후에는 "입력한 내용 고치기"가 있고, 저장한 결과에는 명세서 값을 저장하지 않아 고칠 값이 없다.
-export function PayslipResult({ result, contractLine, onBack, note, actions, bottom }: Props) {
+export function PayslipResult({ result, contractLine, onBack, note, actions, bottom, step }: Props) {
   const count = (s: Status) => result.results.filter((r) => r.status === s).length;
   const problems = count("problem");
   const checks = count("check");
@@ -38,7 +40,7 @@ export function PayslipResult({ result, contractLine, onBack, note, actions, bot
 
   return (
     <div>
-      <ScreenHeader title="대조 결과" onBack={onBack} />
+      <ScreenHeader title="대조 결과" onBack={onBack} step={step} />
       {contractLine}
 
       <section className="mb-6 squircle-3xl bg-zinc-50 p-4 ring-1 ring-zinc-200">

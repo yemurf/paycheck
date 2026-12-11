@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { PRIMARY_DISABLED, PRIMARY_FILL } from "./button-styles";
+import { stepCaption, stepSpoken, type FlowStep } from "./flow-steps";
 import { Mascot, preloadMascot } from "./landing/Mascot";
 
 // AI를 기다리는 화면(WorkingScreen)의 문서 든 강아지 폭(w-36). 미리 받는 것(useHideWhileWorking)과 그리는 것이 같은 파일이어야 한다
@@ -290,16 +291,19 @@ export function Disclaimer({ note }: { note?: ReactNode }) {
 
 // 뒤로 버튼은 아이콘(24px)은 그대로 두고 누르는 영역만 44px. 음수 여백으로 제목 줄 높이(28px)를 넘지 않게 한다.
 // backHref: 앱 밖 페이지(/my 등)에서 버튼 대신 링크로 돌아갈 곳
+// step: 점검 흐름의 몇 단계인지. 주면 제목 줄 아래에 단계 막대를 그린다(StepBar). 흐름이 넘긴다(flow-steps.ts)
 // children: 제목 바로 아래(8px)에 붙일 것. 예: 사장님께 말할 것 상세의 상태 배지와 출처 칩
 export function ScreenHeader({
   title,
   onBack,
   backHref,
+  step,
   children,
 }: {
   title: string;
   onBack?: () => void;
   backHref?: string;
+  step?: FlowStep;
   children?: ReactNode;
 }) {
   const backClass =
@@ -319,7 +323,28 @@ export function ScreenHeader({
         )}
         <h1 className="text-title2">{title}</h1>
       </div>
+      {step && <StepBar step={step} />}
       {children && <div className="mt-2">{children}</div>}
     </header>
+  );
+}
+
+// 단계 막대(시안 05~07, 09~11): 칸 셋, 지금 단계까지 파랑, 남은 칸 회색. 그 밑에 "2 / 3".
+// 시안은 막대가 제목 위에 있지만, 이 앱의 머리줄은 ‹ 와 제목이 한 줄이라 그 아래에 둔다(제목 위에 작은 라벨을 달지 않는다, DESIGN.md 6장).
+// 누를 수 없다(4px라 누르는 영역이 안 되고, 앞 단계로는 ‹ 로 간다). 단계가 바뀌면 화면 전체가 올라오므로 따로 움직이지 않는다.
+// 낭독기는 막대 대신 "3단계 중 2단계"를 읽는다.
+function StepBar({ step }: { step: FlowStep }) {
+  return (
+    <div className="mt-4">
+      <div aria-hidden className="flex gap-1">
+        {Array.from({ length: step.of }, (_, i) => (
+          <span key={i} className={`h-1 flex-1 rounded-full ${i < step.at ? "bg-blue-600" : "bg-zinc-200"}`} />
+        ))}
+      </div>
+      <p className="mt-2 text-caption font-semibold text-zinc-500 tabular-nums">
+        <span aria-hidden>{stepCaption(step)}</span>
+        <span className="sr-only">{stepSpoken(step)}</span>
+      </p>
+    </div>
   );
 }
