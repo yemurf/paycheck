@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { NEWS_CATEGORIES, newsMeta, type NewsCategory, type NewsItem } from "@/lib/news";
+import { NEWS_CATEGORIES, type NewsCategory, type NewsItem } from "@/lib/news";
+import { NewsCard } from "./NewsCard";
 
 type Filter = "전체" | NewsCategory;
 const FILTERS: Filter[] = ["전체", ...NEWS_CATEGORIES];
@@ -43,7 +43,8 @@ export function NewsList({ items }: { items: NewsItem[] }) {
   return (
     <>
       {/* 360px 폰에서는 칩 넷이 한 줄에 안 들어가서, 화면 대신 칩 줄만 옆으로 민다 */}
-      <div role="group" aria-label="소식 종류" className="-mx-5 mt-6 flex gap-2 overflow-x-auto px-5 pb-1">
+      {/* 위 간격은 머리줄(ScreenHeader)의 아래 여백이 맡는다 */}
+      <div role="group" aria-label="소식 종류" className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
         {FILTERS.map((f) => {
           const on = f === filter;
           return (
@@ -65,37 +66,10 @@ export function NewsList({ items }: { items: NewsItem[] }) {
       <ul className="mt-4 space-y-4">
         {shown.map((item) => (
           <li key={item.slug}>
-            <Link
-              href={`/news/${item.slug}`}
-              className="block squircle-3xl bg-zinc-100 p-4 transition active:scale-[0.98] active:bg-zinc-200"
-            >
-              <h2 className="text-title3 text-zinc-900">
-                {item.isNew ? <TitleWithNewBadge title={item.title} /> : item.title}
-              </h2>
-              <p className="mt-2 text-body-sm text-zinc-700">{item.summary}</p>
-              <p className="mt-3 text-caption text-zinc-600">{newsMeta(item)}</p>
-            </Link>
+            <NewsCard item={item} heading="h2" meta newBadge={!!item.isNew} />
           </li>
         ))}
       </ul>
-    </>
-  );
-}
-
-// 제목 끝 "N" 배지. 마지막 낱말과 배지를 한 덩어리로 묶어, 제목이 두 줄로 넘어가도 배지만 다음 줄로 떨어지지 않는다.
-// 빨강은 #DC2626: 더 밝은 빨강은 16px 원 안 흰 10px 글자가 4.5:1이 안 된다(이 색은 4.8:1).
-function TitleWithNewBadge({ title }: { title: string }) {
-  const cut = title.lastIndexOf(" ") + 1;
-  return (
-    <>
-      {title.slice(0, cut)}
-      <span className="whitespace-nowrap">
-        {title.slice(cut)}
-        <span className="ml-1 inline-flex size-4 items-center justify-center rounded-full bg-[#DC2626] align-middle text-[10px] leading-none font-bold text-white">
-          <span aria-hidden="true">N</span>
-          <span className="sr-only">새 소식</span>
-        </span>
-      </span>
     </>
   );
 }

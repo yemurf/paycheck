@@ -122,6 +122,27 @@ describe("급여명세서 항목 모으기", () => {
   });
 });
 
+// F 묶음(전체 문장 복사): 요약의 문장과 급여명세서의 달을 항목에 싣는다
+describe("사장님께 보낼 문장과 달 싣기", () => {
+  it("요약 항목의 문장이 그대로 실리고, 없으면 칸이 없다", () => {
+    const withAsk = { ...cafe, issues: [{ ...problem("R2", "수습 기간 급여"), request: "사장님, 수습 문장. 감사합니다!" }, check("R4", "휴게시간")] };
+    const issues = collectIssues([withAsk], [payslip("2026-11", [{ ...pIssue("P1"), request: "사장님, 시급 문장. 감사합니다!" }, pIssue("P6", "check")])]);
+    expect(issues.find((i) => i.key === "cafe-R2")?.request).toBe("사장님, 수습 문장. 감사합니다!");
+    expect(issues.find((i) => i.key === "p-2026-11-P1")?.request).toBe("사장님, 시급 문장. 감사합니다!");
+    expect(issues.find((i) => i.key === "cafe-R4")).not.toHaveProperty("request");
+    expect(issues.find((i) => i.key === "p-2026-11-P6")).not.toHaveProperty("request");
+  });
+
+  it("급여명세서 항목에는 달 이름이 실리고, 같은 달 이름이 둘이면 연도를 붙인다. 계약서 항목에는 없다", () => {
+    const one = collectIssues([cafe], [payslip("2026-11", [pIssue("P1")])]);
+    expect(one.find((i) => i.kind === "payslip")).toMatchObject({ month: "11월", payMonth: "2026-11" });
+    expect(one.find((i) => i.kind === "contract")).not.toHaveProperty("month");
+    expect(one.find((i) => i.kind === "contract")).not.toHaveProperty("payMonth");
+    const twice = collectIssues([cafe], [payslip("2026-11", [pIssue("P1")]), payslip("2025-11", [pIssue("P1")], { createdAt: "2025-12-01T01:00:00Z" })]);
+    expect(twice.filter((i) => i.kind === "payslip").map((i) => i.month)).toEqual(["2026년 11월", "2025년 11월"]);
+  });
+});
+
 describe("달 이름", () => {
   it("달은 앞의 0 없이, 연도는 원할 때만", () => {
     expect(monthLabel("2026-03")).toBe("3월");

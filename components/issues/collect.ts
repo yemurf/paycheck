@@ -10,8 +10,7 @@ import type { RuleId, Status } from "../../rules/types";
 type Contract = Pick<SavedSummary, "id" | "createdAt" | "workplace" | "issues"> & Partial<Pick<SavedSummary, "resolved">>;
 type Payslip = Pick<SavedPayslipSummary, "id" | "contractId" | "createdAt" | "payMonth" | "issues" | "resolved">;
 
-// 사장님께 말할 것 항목 하나 (docs/plan-home.md 6.2).
-// 전체 복사(F 묶음)가 사장님께 보낼 문장을 모을 때는 여기에 request를 더한다.
+// 사장님께 말할 것 항목 하나 (docs/plan-home.md 6.2). request·month는 /issues의 전체 문장 복사(components/issues/copy-all.ts)가 쓴다.
 export type Issue = {
   key: string; // "{계약서 id}-R2" 또는 "{대조 결과 id}-P3". 목록에서 항목을 구분하는 값이자 상세 주소(/issues/[key])
   kind: "contract" | "payslip";
@@ -24,6 +23,9 @@ export type Issue = {
   source: string; // 어느 서류에서 나온 항목인지. 예: "근로계약서", "11월 급여명세서", "카페 봄날 11월 급여명세서"
   shortfall?: number; // 급여명세서 항목에서 덜 받은 금액(원)
   resolved: boolean; // "해결됐어요"를 눌렀는지
+  request?: string; // 사장님께 보낼 문장(서버 요약에 있을 때만). 계약서는 예전에 저장한 것도 서버가 지금 규칙으로 채운다
+  month?: string; // 급여명세서 항목의 일한 달 이름: "11월", 같은 계약서에 달 이름이 둘이면 "2026년 11월" (payslipMonths)
+  payMonth?: string; // 급여명세서 항목의 일한 달 "2026-11". 달 이름을 날짜 순서로 늘어놓을 때 쓴다
 };
 
 // 저장한 날짜는 한국 시간으로 "11월 6일"
@@ -96,13 +98,15 @@ export function collectIssues(contracts: Contract[], payslips: Payslip[] = []): 
           summary: issue.summary,
           source: many ? contractSourceName(c, names) : "근로계약서",
           resolved: c.resolved?.includes(issue.ruleId) ?? false,
+          ...(issue.request && { request: issue.request }),
         }),
       ),
     })),
     ...paired.map((p) => {
       const c = byId.get(p.contractId)!;
       const store = many ? { name: names.get(c.id) ?? "저장한 계약서", named: !!c.workplace?.trim() } : null;
-      const source = payslipSource(months.get(p.id) ?? monthLabel(p.payMonth), store);
+      const month = months.get(p.id) ?? monthLabel(p.payMonth);
+      const source = payslipSource(month, store);
       return {
         createdAt: p.createdAt,
         issues: p.issues.map(
@@ -118,6 +122,9 @@ export function collectIssues(contracts: Contract[], payslips: Payslip[] = []): 
             source,
             ...(issue.shortfall != null && { shortfall: issue.shortfall }),
             resolved: p.resolved.includes(issue.ruleId),
+            month,
+            payMonth: p.payMonth,
+            ...(issue.request && { request: issue.request }),
           }),
         ),
       };

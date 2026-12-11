@@ -31,6 +31,11 @@ export function Footer() {
           </FooterGroup>
           <FooterGroup title="안내">
             <li>
+              <Link href="/news" className={LINK}>
+                알바 소식
+              </Link>
+            </li>
+            <li>
               <Link href="/legal" className={LINK}>
                 법적 근거
               </Link>

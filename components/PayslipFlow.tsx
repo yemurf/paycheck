@@ -9,6 +9,7 @@ import type { PayslipExtraction } from "@/lib/payslip-schema";
 import { formatWon } from "@/rules/helpers";
 import { PAYSLIP_RULES_VERSION } from "@/rules/payslip/standards";
 import { LoginButtons, useAuth } from "./AuthArea";
+import { PAYSLIP_STEPS } from "./flow-steps";
 import { monthLabel } from "./issues/collect";
 import { PayslipConfirm } from "./PayslipConfirm";
 import {
@@ -54,13 +55,13 @@ type Contract = { status: "loading" } | { status: "ok"; item: SavedSummary } | {
 
 const WAGE_TYPE: Record<string, string> = { hourly: "시급", daily: "일급", monthly: "월급", other: "급여" };
 
-// 계약서를 불러오는 동안의 화면. 곧 나올 첫 화면(사진 올리기)과 제목을 같게 둔다.
+// 계약서를 불러오는 동안의 화면. 곧 나올 첫 화면(사진 올리기)과 제목·단계 막대를 같게 둔다(막대가 없으면 불러온 뒤 본문이 내려앉는다).
 // 제목이 다르면("급여명세서 대조" → "급여명세서 사진 올리기") 다른 화면이 잠깐 떴다가 넘어가는 것처럼 보인다.
 // 주소의 id를 읽는 동안(app/my/[id]/payslip/page.tsx의 Suspense)에도 같은 화면을 쓴다.
 export function PayslipLoading() {
   return (
     <>
-      <ScreenHeader title={`${PAYSLIP_DOC.name} 사진 올리기`} backHref="/my" />
+      <ScreenHeader title={`${PAYSLIP_DOC.name} 사진 올리기`} backHref="/my" step={PAYSLIP_STEPS.upload} />
       <p role="status" className="py-12 text-center text-body-sm text-zinc-500">
         불러오고 있어요…
       </p>
@@ -175,6 +176,7 @@ function Steps({ contractId, item }: { contractId: string; item: SavedSummary })
     <div key={step} className={`flex flex-1 flex-col ${moved ? "animate-screen-in" : ""}`}>
       {step === "upload" && (
         <UploadScreen
+          step={PAYSLIP_STEPS.upload}
           photos={photos}
           onPhotosChange={setPhotos}
           extract={extractPayslip}
@@ -188,6 +190,7 @@ function Steps({ contractId, item }: { contractId: string; item: SavedSummary })
       )}
       {step === "confirm" && payslip && (
         <PayslipConfirm
+          step={PAYSLIP_STEPS.confirm}
           payslip={payslip}
           contractLine={contractLine}
           // 계약서의 임금 형태에 맞는 칸을 보여 준다. 시급 계약은 명세서에 시급이 없으면 계약서의 시급을 시급 칸에 미리 보여 준다
@@ -204,6 +207,7 @@ function Steps({ contractId, item }: { contractId: string; item: SavedSummary })
       )}
       {step === "result" && result && (
         <PayslipResult
+          step={PAYSLIP_STEPS.result}
           result={result}
           contractLine={contractLine}
           onBack={() => go("confirm")}
