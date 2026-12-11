@@ -2,7 +2,7 @@
 
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { PRIMARY_FILL } from "@/components/button-styles";
 import { collectIssues, openIssues, payMonth, storeNames } from "@/components/issues/collect";
 import { IssueBanner, IssueItems } from "@/components/issues/IssueList";
@@ -19,16 +19,19 @@ const PREVIEW = 3; // 홈에는 세 개까지만 보여 주고, 나머지는 전
 // 홈: 저장한 계약서가 있을 때. 이 화면에 오는 이유는 급여명세서 확인이라 그것이 파란 주 버튼이다.
 // 시안: docs/design/home/home-mobile-with-records.png (오른쪽 위는 리디자인 시안 "12 홈"의 가게 고르기).
 // items: 최근에 저장한 것부터. 하나 이상 있어야 한다. payslips: 급여명세서 대조 결과(불러오지 못했으면 빈 목록과 payslipsFailed)
+// news: "알바 소식" 섹션(HomeNews). 서버에서 그린 것을 받아 "사장님께 말할 것" 아래에 둔다
 export function WithRecords({
   name,
   items,
   payslips,
   payslipsFailed,
+  news,
 }: {
   name: string | null;
   items: SavedSummary[];
   payslips: SavedPayslipSummary[];
   payslipsFailed: boolean;
+  news: ReactNode;
 }) {
   const names = storeNames(items);
   const [pickedId, setPickedId] = useState(items[0].id);
@@ -126,6 +129,8 @@ export function WithRecords({
           )}
         </div>
       </section>
+
+      {news}
 
       <div className="mt-8">
         <HomeDisclaimer />

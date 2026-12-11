@@ -80,6 +80,17 @@ describe("도우미", () => {
     for (let i = 1; i < latest.length; i++) expect(latest[i - 1].postedOn >= latest[i].postedOn).toBe(true);
   });
 
+  it("홈에 고를 개수가 0이면 하나도 없고, 소식보다 많으면 있는 만큼만", () => {
+    expect(latestNews(0)).toEqual([]);
+    expect(latestNews(NEWS.length + 5).length).toBe(NEWS.length);
+  });
+
+  it("홈에 고른 소식은 겹치지 않고, 모두 상세 주소가 있다(홈 카드가 404로 가지 않는다)", () => {
+    const latest = latestNews(3);
+    expect(new Set(latest.map((item) => item.slug)).size).toBe(latest.length);
+    for (const item of latest) expect(findNews(item.slug), item.slug).toBe(item);
+  });
+
   it("날짜를 한국어로 쓴다", () => {
     expect(koreanDate("2027-01-01")).toBe("2027년 1월 1일");
   });

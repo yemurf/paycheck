@@ -12,7 +12,18 @@ import { HomeHeader } from "./HomeHeader";
 // - 로그인 전(guest): 시안 docs/design/home/home-first.png. 오른쪽 위에 "로그인", 저장은 로그인하면 된다고 알린다.
 // - 로그인했지만 저장한 계약서가 없을 때: 시안 home-login-first-visit.png. 이름을 붙여 인사한다.
 // 그림, 버튼, 세 단계는 같고 글만 다르다. note: 제목 위에 띄울 안내(저장한 계약서를 불러오지 못했을 때).
-export function FirstVisit({ guest, name, note }: { guest: boolean; name?: string | null; note?: ReactNode }) {
+// news: "알바 소식" 섹션(HomeNews). 로그인한 사람에게만 HomeScreen이 넘긴다. 로그인 전에는 없다.
+export function FirstVisit({
+  guest,
+  name,
+  note,
+  news,
+}: {
+  guest: boolean;
+  name?: string | null;
+  note?: ReactNode;
+  news?: ReactNode;
+}) {
   return (
     <>
       <HomeHeader right={guest ? <LandingLoginButton /> : undefined} />
@@ -93,6 +104,8 @@ export function FirstVisit({ guest, name, note }: { guest: boolean; name?: strin
           </div>
         </div>
       </section>
+
+      {news}
 
       <div className="mt-8 flex flex-col items-center text-center">
         <Link

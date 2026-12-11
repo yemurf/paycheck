@@ -318,19 +318,23 @@ export function Disclaimer({ note }: { note?: ReactNode }) {
 // backHref: 앱 밖 페이지(/my 등)에서 버튼 대신 링크로 돌아갈 곳
 // step: 점검 흐름의 몇 단계인지. 주면 제목 줄 아래에 단계 막대를 그린다(StepBar). 흐름이 넘긴다(flow-steps.ts)
 // children: 제목 바로 아래(8px)에 붙일 것. 예: 사장님께 말할 것 상세의 상태 배지와 출처 칩
+// titleAs: 머리줄 글자의 태그. 보통은 화면 제목(h1). 소식 상세처럼 머리줄에 카테고리를 적고 화면 제목(h1)이 아래에 따로 있으면 "p"
 export function ScreenHeader({
   title,
   onBack,
   backHref,
   step,
   children,
+  titleAs = "h1",
 }: {
   title: string;
   onBack?: () => void;
   backHref?: string;
   step?: FlowStep;
   children?: ReactNode;
+  titleAs?: "h1" | "p";
 }) {
+  const Title = titleAs;
   const backClass =
     "-my-2 -ml-3 flex size-11 shrink-0 items-center justify-center rounded-xl text-zinc-600 active:bg-zinc-100";
   return (
@@ -346,7 +350,7 @@ export function ScreenHeader({
             <ChevronLeft aria-hidden className="size-6" />
           </Link>
         )}
-        <h1 className="text-title2">{title}</h1>
+        <Title className="text-title2">{title}</Title>
       </div>
       {step && <StepBar step={step} />}
       {children && <div className="mt-2">{children}</div>}
