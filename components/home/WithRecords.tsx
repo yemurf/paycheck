@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { PRIMARY_FILL } from "@/components/button-styles";
-import { collectIssues, openIssues, payMonth, storeNames } from "@/components/issues/collect";
+import { collectIssues, openIssues, payMonth } from "@/components/issues/collect";
 import { IssueBanner, IssueItems } from "@/components/issues/IssueList";
 import { Mascot } from "@/components/landing/Mascot";
 import { NewCheckLink } from "@/components/NewCheckLink";
@@ -12,12 +12,11 @@ import type { SavedPayslipSummary } from "@/components/payslip-results-api";
 import type { SavedSummary } from "@/components/saved-results-api";
 import { HomeDisclaimer } from "./FirstVisit";
 import { HomeHeader } from "./HomeHeader";
-import { StorePicker } from "./StorePicker";
 
 const PREVIEW = 3; // 홈에는 세 개까지만 보여 주고, 나머지는 전체 보기(/issues)에서
 
 // 홈: 저장한 계약서가 있을 때. 이 화면에 오는 이유는 급여명세서 확인이라 그것이 파란 주 버튼이다.
-// 시안: docs/design/home/home-mobile-with-records.png (오른쪽 위는 리디자인 시안 "12 홈"의 가게 고르기).
+// 시안: docs/design/home/home-mobile-with-records.png. 오른쪽 위의 가게 고르기(리디자인 시안 "12 홈")는 12/11에 뺐다.
 // items: 최근에 저장한 것부터. 하나 이상 있어야 한다. payslips: 급여명세서 대조 결과(불러오지 못했으면 빈 목록과 payslipsFailed)
 // news: "알바 소식" 섹션(HomeNews). 서버에서 그린 것을 받아 "사장님께 말할 것" 아래에 둔다
 export function WithRecords({
@@ -33,10 +32,8 @@ export function WithRecords({
   payslipsFailed: boolean;
   news: ReactNode;
 }) {
-  const names = storeNames(items);
-  const [pickedId, setPickedId] = useState(items[0].id);
-  // 다른 화면에서 고른 계약서를 지우고 돌아왔으면 가장 최근 것으로
-  const picked = items.find((item) => item.id === pickedId) ?? items[0];
+  // 계약서가 하나면 그 계약서로 바로 대조하고, 여럿이면 내 계약서(/my)에서 가게를 고른다(계약서 화면마다 "급여명세서 확인하기"가 있다)
+  const payslipHref = items.length === 1 ? `/my/${items[0].id}/payslip` : "/my";
   // 이 화면을 처음 그릴 때의 달 (한국 시간). 그리는 중에 시계를 읽지 않게 한 번만 구해 둔다
   const [month] = useState(() => payMonth(new Date()));
 
@@ -48,15 +45,7 @@ export function WithRecords({
 
   return (
     <>
-      <HomeHeader
-        right={
-          <StorePicker
-            options={items.map((item) => ({ id: item.id, name: names.get(item.id) ?? "저장한 계약서" }))}
-            value={picked.id}
-            onChange={setPickedId}
-          />
-        }
-      />
+      <HomeHeader />
 
       <h1 className="mt-6 text-display">
         {name && (
@@ -80,7 +69,7 @@ export function WithRecords({
       </div>
 
       <Link
-        href={`/my/${picked.id}/payslip`}
+        href={payslipHref}
         data-press
         className={`group mt-8 flex min-h-14 w-full items-center justify-center gap-1 squircle-2xl px-4 py-3 text-center text-headline ${PRIMARY_FILL}`}
       >

@@ -5,7 +5,7 @@ import { newsMeta, type NewsItem } from "@/lib/news";
 // "use client"를 붙이지 않는다: 홈에서는 서버 컴포넌트(HomeNews)가 그려서 넘기므로, 클라이언트 파일이 되면 소식 본문까지 홈 번들에 들어간다.
 // heading: 제목 태그. 목록은 화면 제목(h1) 바로 아래라 h2, 홈은 섹션 제목(h2) 아래라 h3
 // meta: 맨 아래 "카테고리 · 언제" 줄. 목록에는 두고, 홈에는 두지 않는다(시안 "12 홈")
-// newBadge: 제목 끝 빨간 "N" 배지. 목록에서만 소식의 isNew를 넘긴다(홈에는 두지 않는다)
+// newBadge: 제목 끝 빨간 "N" 배지. 목록과 홈 섹션이 소식의 isNew를 넘긴다(상세에는 두지 않는다)
 export function NewsCard({
   item,
   heading,

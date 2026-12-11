@@ -1,11 +1,11 @@
 "use client";
 
-import { Check, ChevronRight, User as UserIcon } from "lucide-react";
+import { Check, ChevronRight, Settings, User as UserIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { AppLogo } from "@/components/AppLogo";
-import { LoginButtons, LoginNotice, LogoutButton, useAuth, type User } from "@/components/AuthArea";
+import { LoginButtons, LoginNotice, useAuth, type User } from "@/components/AuthArea";
 import { PRIMARY_FILL } from "@/components/button-styles";
+import { HomeHeader } from "@/components/home/HomeHeader";
 import { storeNames } from "@/components/issues/collect";
 import { NewCheckLink } from "@/components/NewCheckLink";
 import { listPayslips, type SavedPayslipSummary } from "@/components/payslip-results-api";
@@ -19,7 +19,6 @@ import {
 import { SecondaryButton } from "@/components/ui";
 import { PayslipHistory } from "./PayslipHistory";
 import { initialOf, PROVIDER_NAME, providerOf } from "./summary";
-import { Withdraw } from "./Withdraw";
 
 type ListState =
   | { status: "loading" }
@@ -49,7 +48,8 @@ async function fetchList(): Promise<ListState> {
 // 저장한 계약서가 없을 때의 안내. 가운데 정렬이라, 의미 단위(묶음) 사이에서만 줄이 바뀌게 한다.
 const WHY_EMPTY = ["계약서를 점검하고 저장해 두면,", "급여명세서를 받을 때마다", "계약서대로 받았는지 확인할 수 있어요."];
 
-// 마이(/my): 프로필 → 내 계약서 → 지난 급여명세서 → 설정 → 로그아웃 · 회원 탈퇴 (시안 "17 마이", docs/plan-home.md 4단계·6-12).
+// 마이(/my): 프로필 → 내 계약서 → 지난 급여명세서 → 페이체크 소개 (시안 "17 마이", docs/plan-home.md 4단계·6-12).
+// 알림 받기, 로그아웃, 회원 탈퇴는 오른쪽 위 톱니바퀴의 설정 화면(/my/settings)에 있다(12/11, 당근·배민처럼).
 // 계약서는 한 줄씩만 보여 주고, 누르면 그 계약서 화면(/my/:id)으로 간다. 대조 조건, 수정, 지우기, 급여명세서 확인은 거기에 있다.
 // 결과 화면에서 로그인 전에 저장을 누르면, 맡겨 둔 값(pc_pending_save)을 여기서 저장한다.
 // 저장에 실패하면 맡겨 둔 값을 남겨 두고 "다시 저장하기"를 보여준다 (다시 분석하지 않아도 되게).
@@ -91,10 +91,8 @@ export function MyScreen() {
     <div className="flex flex-1 flex-col">
       {/* 로그인을 취소·실패하고 돌아오면 맡겨 둔 계약 내용이 브라우저에 남지 않게 지운다 */}
       <LoginNotice onFailed={clearPendingSave} />
-      {/* 하단 탭의 "마이"로 오는 화면이라 ‹ 뒤로 버튼 없이 홈처럼 로고를 둔다 */}
-      <header className="flex">
-        <AppLogo />
-      </header>
+      {/* 하단 탭의 "마이"로 오는 화면이라 ‹ 뒤로 버튼 없이 홈처럼 로고를 둔다. 오른쪽 톱니바퀴는 로그인했을 때만 */}
+      <HomeHeader right={user ? <SettingsLink /> : undefined} />
 
       <div className="flex-1">
         {auth.status === "loading" ? (
@@ -161,46 +159,33 @@ export function MyScreen() {
               </section>
             )}
 
-            <section className="mt-8">
-              <h2 className="text-title3">설정</h2>
-              {/* 누를 수 있는 줄이 아니라서 시안의 › 는 두지 않는다 */}
-              <dl className="mt-4 space-y-4">
-                <div>
-                  <dt className="text-headline">알림 받기</dt>
-                  <dd className="mt-1 text-body-sm text-zinc-500">준비 중이에요</dd>
-                </div>
-                <div>
-                  <dt className="text-headline">로그인 수단</dt>
-                  <dd className="mt-1 text-body-sm text-zinc-500">{PROVIDER_NAME[providerOf(user.id)]}</dd>
-                </div>
-              </dl>
-            </section>
           </>
         )}
       </div>
 
-      {/* 드물게 쓰거나 되돌릴 수 없는 행동이라 맨 아래에 밑줄 회색 글씨로 둔다(DESIGN.md 5장). 시안처럼 설정 줄과 같은 무게로 두지 않는다 */}
-      {user && (
-        <div className="mt-8 border-t border-zinc-100 pt-4">
-          <div className="flex justify-center">
-            <LogoutButton />
-          </div>
-          <Withdraw
-            savedCount={list.status === "ok" ? list.items.length : null}
-            payslipCount={list.status === "ok" ? (list.payslips?.length ?? null) : null}
-            google={providerOf(user.id) === "google"}
-          />
-        </div>
-      )}
       {/* 앱 화면의 로고는 홈으로 가므로, 랜딩(서비스 소개)으로 가는 길을 여기에 남긴다 */}
       {auth.status === "ready" && (
-        <p className={`text-center ${user ? "" : "mt-8"}`}>
+        <p className="mt-8 text-center">
           <Link href="/" className="inline-flex min-h-11 items-center px-2 text-body-sm text-zinc-500 underline underline-offset-2 active:text-zinc-700">
             페이체크 소개
           </Link>
         </p>
       )}
     </div>
+  );
+}
+
+// 설정 화면(/my/settings)으로 가는 톱니바퀴. 아이콘은 24px, 누르는 영역은 44px(‹ 뒤로 버튼과 같은 모양).
+// 오른쪽 끝에 붙여 보이는 아이콘이 내용의 오른쪽 선과 맞게 오른쪽을 음수 여백으로 당긴다.
+function SettingsLink() {
+  return (
+    <Link
+      href="/my/settings"
+      aria-label="설정"
+      className="-mr-2.5 flex size-11 items-center justify-center rounded-xl text-zinc-600 active:bg-zinc-100"
+    >
+      <Settings aria-hidden className="size-6" />
+    </Link>
   );
 }
 
