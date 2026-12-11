@@ -28,7 +28,7 @@ export function HomeNews() {
       <ul className="mt-4 space-y-4">
         {items.map((item) => (
           <li key={item.slug}>
-            <NewsCard item={item} heading="h3" meta={false} />
+            <NewsCard item={item} heading="h3" meta={false} newBadge={!!item.isNew} />
           </li>
         ))}
       </ul>
