@@ -1,5 +1,5 @@
 // 랜딩에서만 쓰는 단색 그림자 (DESIGN.md 9장). 카드 아래에 얇은 두께를 주는 장식이라 globals.css 공통 토큰으로 올리지 않는다.
-// 다른 화면에는 쓰지 않는다. 모서리는 쓰는 곳에서 squircle-*·rounded-*로 따로 정한다.
+// 다른 화면에는 쓰지 않는다(예외: 홈 첫 방문 화면은 히어로의 문서 카드 HERO_DOC을 그대로 쓴다). 모서리는 쓰는 곳에서 squircle-*·rounded-*로 따로 정한다.
 
 // 흰 카드(통계 카드, 문장 카드, 급여명세서 대조 카드)
 export const CARD = "border border-zinc-200 bg-white shadow-[0_3px_0_var(--color-zinc-200),0_8px_20px_rgb(24_24_27/0.05)]";

@@ -114,7 +114,8 @@ export function LoginButtons({ next, onBeforeLeave }: { next: string; onBeforeLe
 }
 
 // 로그아웃은 GET이 막혀 있어서 form POST로 보낸다. 서버가 쿠키를 지우고 첫 화면(/)으로 보낸다.
-function LogoutButton() {
+// 랜딩 헤더(AuthArea)와 마이(/my) 맨 아래에서 쓴다.
+export function LogoutButton() {
   return (
     <form method="post" action="/api/auth/logout" className="shrink-0">
       <button
@@ -127,10 +128,10 @@ function LogoutButton() {
   );
 }
 
-// 랜딩 헤더에서만 쓰는 로그인 버튼 (DESIGN.md 7장의 예외). 카카오·구글 공식 버튼 대신 연파랑 "로그인"으로 둔다.
-// 누르면 카카오·구글 중 고르는 로그인 화면(/login)으로 간다. 로그인 뒤 이 자리에 오는 "내 계약서" 버튼과
-// 같은 모양(44px, 12px 모서리)이다. 로그인을 마치면 랜딩으로 돌아온다(app/login/page.tsx).
-function LandingLoginButton() {
+// 랜딩 헤더와 홈 헤더(로그인 전)에서 쓰는 로그인 버튼 (DESIGN.md 7장의 예외). 카카오·구글 공식 버튼 대신 연파랑 "로그인"으로 둔다.
+// 누르면 카카오·구글 중 고르는 로그인 화면(/login)으로 간다. 로그인 뒤 이 자리에 오는 "홈" 버튼과
+// 같은 모양(44px, 12px 모서리)이다. 로그인을 마치면 홈(/home)으로 간다(app/login/page.tsx).
+export function LandingLoginButton() {
   return (
     <Link
       href="/login"
@@ -142,36 +143,19 @@ function LandingLoginButton() {
   );
 }
 
-// header: 헤더 오른쪽. inline: /my 아래쪽(눈에 덜 띄게, 가운데 정렬). 로그인 전에는 둘 다 LoginButtons(카카오, 구글)
+// 헤더 오른쪽의 로그인 영역. 로그인 뒤에는 이름, '홈'(/home) 버튼, 로그아웃을 둔다.
+// header: 로그인 전에는 LoginButtons(카카오, 구글).
 // landing: 랜딩 헤더 오른쪽. 로그인 전에는 연파랑 "로그인"(LandingLoginButton), 로그인 뒤에는 header와 같다.
-// showMyLink: 로그인 후 '내 계약서'(/my) 링크. /my 화면 안에서는 끈다.
-export function AuthArea({
-  next,
-  variant,
-  showMyLink = true,
-}: {
-  next: string;
-  variant: "header" | "inline" | "landing";
-  showMyLink?: boolean;
-}) {
+// 마이(/my)는 이 영역을 쓰지 않고 프로필과 로그아웃을 직접 그린다(components/my/MyScreen.tsx).
+export function AuthArea({ next, variant }: { next: string; variant: "header" | "landing" }) {
   const auth = useAuth();
-  const align = variant === "inline" ? "justify-center" : "justify-end";
-
-  // inline에서는 로그인이 필수처럼 보이지 않게 버튼 위에 안내를 붙인다.
-  // 로그인이 필요한 기능(결과 저장, 급여명세서 대조)이 있으니 "안 해도 다 된다"고 쓰지 않는다
-  const hint = variant === "inline" && (
-    <p className="mb-2 text-center text-caption text-zinc-500">
-      계약서 점검은 로그인 없이 돼요. 결과 저장과 급여명세서 대조에만 로그인이 필요해요.
-    </p>
-  );
 
   // 불러오는 동안은 로그인 전 화면과 같은 크기로 자리만 잡아 둔다 (화면이 덜컥 움직이지 않게)
   if (auth.status === "loading") {
     return (
       <div aria-hidden className="invisible">
-        {hint}
         {variant === "landing" ? (
-          <div className={`flex h-11 ${align}`}>
+          <div className="flex h-11 justify-end">
             <span className="w-[72px]" />
           </div>
         ) : (
@@ -185,9 +169,8 @@ export function AuthArea({
   if (!auth.user) {
     return (
       <div>
-        {hint}
         {variant === "landing" ? (
-          <div className={`flex h-11 ${align}`}>
+          <div className="flex h-11 justify-end">
             <LandingLoginButton />
           </div>
         ) : (
@@ -199,30 +182,27 @@ export function AuthArea({
 
   const name = auth.user.name;
   return (
-    <div className={`flex min-h-11 min-w-0 items-center gap-1 ${align}`}>
+    <div className="flex min-h-11 min-w-0 items-center justify-end gap-1">
       {/* 닉네임이 길면 닉네임만 말줄임하고 '님'은 남긴다 */}
       <span className="flex min-w-0 text-body-sm font-semibold text-zinc-700">
         {name ? (
           <>
             <span className="truncate">{name}</span>
             <span className="shrink-0">님</span>
-            {variant === "inline" && <span className="shrink-0 font-normal text-zinc-500">으로 로그인했어요</span>}
           </>
         ) : (
           "로그인됨"
         )}
       </span>
-      {showMyLink && (
-        // 파란 글자만 있으면 버튼으로 안 보여서 연한 파랑 버튼으로 둔다(결과 카드의 "문장 복사하기"와 같은 색).
-        // 높이와 모서리는 로그인 전에 이 자리에 있는 카카오 로그인 버튼과 같다(44px, 12px). 이름과는 4px 더 띄운다(ml-1).
-        <Link
-          href="/my"
-          data-press
-          className="ml-1 inline-flex min-h-11 shrink-0 items-center rounded-xl bg-blue-50 [--press-color:rgb(36_87_197/0.16)] px-3 text-body-sm font-semibold text-blue-700 transition hover:bg-blue-100 active:scale-[0.98] active:bg-blue-100"
-        >
-          내 계약서
-        </Link>
-      )}
+      {/* 파란 글자만 있으면 버튼으로 안 보여서 연한 파랑 버튼으로 둔다(결과 카드의 "문장 복사하기"와 같은 색).
+          높이와 모서리는 로그인 전에 이 자리에 있는 카카오 로그인 버튼과 같다(44px, 12px). 이름과는 4px 더 띄운다(ml-1). */}
+      <Link
+        href="/home"
+        data-press
+        className="ml-1 inline-flex min-h-11 shrink-0 items-center rounded-xl bg-blue-50 [--press-color:rgb(36_87_197/0.16)] px-3 text-body-sm font-semibold text-blue-700 transition hover:bg-blue-100 active:scale-[0.98] active:bg-blue-100"
+      >
+        홈
+      </Link>
       <LogoutButton />
     </div>
   );
@@ -231,7 +211,7 @@ export function AuthArea({
 const LOGIN_MESSAGE: Record<string, string> = {
   failed: "로그인을 하지 못했어요. 잠시 후 다시 시도해 주세요.",
   cancelled: "로그인을 취소했어요.",
-  // 탈퇴한 뒤 첫 화면으로 올 때 (MyContracts). still-linked: 결과는 지웠지만 카카오 연결은 끊지 못했을 때.
+  // 탈퇴한 뒤 첫 화면으로 올 때 (components/my/Withdraw.tsx). still-linked: 결과는 지웠지만 카카오 연결은 끊지 못했을 때.
   // google: 구글은 우리가 연결을 끊을 수 없어서(app/api/auth/withdraw) 직접 끊는 곳을 알린다
   withdrawn: "탈퇴했어요. 저장한 결과를 모두 지웠어요.",
   "withdrawn-still-linked":

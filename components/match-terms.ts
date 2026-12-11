@@ -1,6 +1,6 @@
-// 내 계약서 카드에 보여줄 "급여명세서 대조 기준". 화면과 떼어 두어 DB·브라우저 없이 테스트한다.
+// 내 계약서 화면(/my/:id)에 보여줄 "급여명세서 대조 기준". 화면과 떼어 두어 DB·브라우저 없이 테스트한다.
 // 급여명세서 대조(rules/payslip)는 시급·월급·일급 계약의 금액을 대조한다. 그 밖의 계약은 합계, 공제, 필수 기재사항만 본다.
-// 그래서 금액을 대조하지 못하는 계약이면 명세서를 올리기 전에 카드에서 미리 알린다.
+// 그래서 금액을 대조하지 못하는 계약이면 명세서를 올리기 전에 그 화면의 카드에서 미리 알린다.
 // 테스트(vitest)에는 "@/" 경로 별칭이 없어서, 실행되는 import는 상대 경로로 쓴다.
 import type { SavedSummary } from "../lib/saved-results";
 import { formatDuration, formatPercent, formatWon } from "../rules/helpers";

@@ -70,3 +70,51 @@ export function clearProgress() {
     sessionStorage.removeItem(KEY);
   } catch {}
 }
+
+// 새 점검 시작: 맡겨 둔 값을 지우고, 화면에 남아 있는 이전 점검도 버리라고 알린다.
+// 점검 탭(TabBar)과 "내 계약서" 버튼(NewCheckLink)이 이동하기 직전에 부른다.
+// 맡겨 둔 값만 지우면 모자라다: 다른 화면에 다녀와도 점검 화면의 상태는 그대로 남아 있어서(cacheComponents),
+// 돌아오면 이전 확인·결과 화면이 그대로 보이고 맡겨 둔 값도 다시 생긴다. 그래서 횟수를 올려 App이 점검 흐름을 새로 만들게 한다.
+let freshCount = 0;
+const freshListeners = new Set<() => void>();
+
+// 새 점검을 어느 화면부터 열지. "choose": 점검 탭 첫 화면(근로계약서 점검 / 급여명세서 확인 고르기),
+// "contract": 근로계약서 점검 첫 화면(동의 체크). "내 계약서 확인하기" 버튼은 무엇을 할지 이미 정해서 누르니 고르기를 건너뛴다.
+export type FreshOpening = "choose" | "contract";
+let freshOpening: FreshOpening = "choose";
+
+export function startFresh(opening: FreshOpening = "choose") {
+  clearProgress();
+  freshOpening = opening;
+  freshCount += 1;
+  freshListeners.forEach((listener) => listener());
+}
+
+// 마지막으로 새 점검을 시작할 때 고른 첫 화면. 이 탭을 새로 열면(주소를 직접 열면) "choose"다.
+export const freshOpeningNow = () => freshOpening;
+
+// 점검 화면이 보이는 채로 /check로 넘어가며 새 점검을 시작할 때 쓴다(샘플 결과의 "내 계약서 확인하기").
+// 그 자리에서 startFresh를 부르면 떠나는 화면이 먼저 새로 그려져서, 샘플 고르기 화면이 잠깐 비친다.
+// 그래서 어느 화면부터 열지만 적어 두고, 도착한 /check가 보이는 순간(App) startFreshIfAsked로 시작한다.
+let arrivalOpening: FreshOpening | null = null;
+
+export function startFreshOnArrival(opening: FreshOpening) {
+  arrivalOpening = opening;
+}
+
+export function startFreshIfAsked() {
+  if (arrivalOpening == null) return;
+  const opening = arrivalOpening;
+  arrivalOpening = null;
+  startFresh(opening);
+}
+
+export function subscribeFresh(listener: () => void) {
+  freshListeners.add(listener);
+  return () => {
+    freshListeners.delete(listener);
+  };
+}
+
+// 지금까지 새 점검을 시작한 횟수. 이 탭을 새로 열면 0부터다.
+export const freshCountNow = () => freshCount;

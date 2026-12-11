@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AuthArea } from "@/components/AuthArea";
 
 // 랜딩 헤더: 로고(랜딩으로 가는 링크) + 로그인 영역. 모바일과 데스크톱이 같다.
-// 로그인 전에는 연파랑 "로그인"(DESIGN.md 7장의 랜딩 예외), 로그인 뒤에는 이름 + "내 계약서" + 로그아웃.
+// 로그인 전에는 연파랑 "로그인"(DESIGN.md 7장의 랜딩 예외), 로그인 뒤에는 이름 + "홈"(/home) + 로그아웃.
 // 점검 시작은 히어로의 "내 계약서" 버튼이 맡는다.
 export function Header() {
   return (
