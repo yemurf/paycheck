@@ -1,91 +1,87 @@
-import { ArrowRight, ChevronRight, Info } from "lucide-react";
-import Link from "next/link";
-import { AppLogo } from "@/components/AppLogo";
-import { LoginNotice } from "@/components/AuthArea";
-import { HeroArt } from "@/components/landing/Hero";
-import { STEPS } from "@/components/landing/StepsBand";
-import { NewCheckLink } from "@/components/NewCheckLink";
-import { Greeting } from "./Greeting";
+"use client";
 
-// 홈(/home). 지금은 첫 방문 화면만 있다: 계약서 점검을 먼저 권한다.
-// 시안: docs/design/home/home-first-visit.png. 로그인 전에도 막지 않고 같은 화면을 보여 준다(점검은 로그인 없이 된다).
-// 저장한 계약서가 있을 때의 화면(급여명세서 확인하기, 사장님께 말할 것)은 docs/plan-home.md 2단계에서 더한다.
-// 로그인을 마치면 여기로 돌아온다(app/login). 실패·취소 안내도 여기서 띄운다(LoginNotice).
+import { useEffect, useState } from "react";
+import { LoginNotice, useAuth } from "@/components/AuthArea";
+import { listResults, type SavedSummary } from "@/components/saved-results-api";
+import { FirstVisit } from "./FirstVisit";
+import { HomeHeader } from "./HomeHeader";
+import { WithRecords } from "./WithRecords";
+
+type ListState = { status: "loading" } | { status: "ok"; items: SavedSummary[] } | { status: "error"; preparing: boolean };
+
+async function fetchList(): Promise<ListState> {
+  const res = await listResults();
+  // 503: 저장 기능이 아직 준비되지 않은 것. 사용자가 다시 시도해도 달라지지 않으니 오류로 알리지 않는다
+  return res.ok ? { status: "ok", items: res.data.items } : { status: "error", preparing: res.status === 503 };
+}
+
+// 홈(/home). 세 가지 상태가 있다 (시안: docs/design/home/).
+// - 로그인 전: 계약서 점검을 권하고, 저장은 로그인하면 된다고 알린다 (FirstVisit guest)
+// - 로그인했지만 저장한 계약서가 없음: 이름을 붙여 인사하고 첫 점검을 권한다 (FirstVisit)
+// - 저장한 계약서가 있음: 급여명세서 확인과 사장님께 말할 것 (WithRecords)
+// 로그인 전에도 막지 않는다(점검은 로그인 없이 된다). 로그인을 마치면 여기로 돌아오고, 실패·취소 안내도 여기서 띄운다(LoginNotice).
 export function HomeScreen() {
+  const auth = useAuth();
+  const [list, setList] = useState<ListState>({ status: "loading" });
+
+  const user = auth.status === "ready" ? auth.user : null;
+  const userId = user?.id;
+  // 다른 화면에 다녀와도 이 화면의 상태는 그대로 남는다(cacheComponents). 그사이 계약서를 저장하거나 지웠을 수 있으니
+  // 다시 보일 때마다 목록을 새로 불러온다(effect는 화면이 다시 보일 때 다시 돈다). 보던 내용은 새 목록이 올 때까지 그대로 둔다.
+  useEffect(() => {
+    if (!userId) return;
+    let alive = true;
+    fetchList().then((next) => {
+      if (alive) setList(next);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
+
+  function retry() {
+    setList({ status: "loading" });
+    fetchList().then(setList);
+  }
+
+  // 로그인 여부와 목록을 다 알기 전에는 로고만 둔다. 다른 상태의 화면이 잠깐 비쳤다 바뀌지 않게 한다
+  const loading = auth.status === "loading" || (user != null && list.status === "loading");
+
   return (
     <div className="flex flex-1 flex-col">
       <LoginNotice />
-      <AppLogo />
-
-      <Greeting />
-      <p className="mt-3 text-body text-zinc-600">
-        <span className="block">사진 한 장이면 30초 만에 확인해요.</span>
-        <span className="block">사진은 남기지 않아요.</span>
-      </p>
-
-      {/* 랜딩 히어로와 같은 문서 카드. 오른쪽으로 밀린 그림자(8px)와 체크 배지가 화면 여백을 넘지 않게 오른쪽을 띄운다 */}
-      <HeroArt className="mt-8 mr-6 mb-3 w-[170px] self-end" sizes="109px" />
-
-      {/* 새 점검을 시작하는 버튼이라 이전 점검을 이어 보여 주지 않는다(NewCheckLink) */}
-      <NewCheckLink
-        data-press
-        className="group mt-8 flex min-h-14 w-full items-center justify-center gap-1 squircle-2xl bg-blue-600 px-4 py-3 text-center text-headline text-white shadow-sm shadow-blue-600/20 transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-600/30 active:scale-[0.98] active:bg-blue-700"
-      >
-        내 계약서 확인하기
-        <ArrowRight aria-hidden className="size-5 shrink-0 transition-transform duration-200 ease-out group-hover:translate-x-1" />
-      </NewCheckLink>
-      <Link
-        href="/check/sample"
-        className="mt-3 inline-flex min-h-11 items-center justify-center gap-1 text-body-sm text-zinc-600 transition-colors hover:text-zinc-900"
-      >
-        샘플 계약서로 먼저 해볼게요
-        <ChevronRight aria-hidden className="size-4 shrink-0" />
-      </Link>
-
-      <section className="mt-12">
-        <h2 className="text-title2">계약서 사진만 있으면 돼요</h2>
-        {/* 단계 번호는 상자 없이 숫자만(DESIGN.md 6장). 말은 랜딩의 세 단계와 같다 */}
-        <ol className="mt-4 space-y-4 squircle-3xl bg-white p-4 ring-1 ring-zinc-200">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="flex gap-3">
-              <span aria-hidden className="w-4 shrink-0 text-headline font-bold text-blue-600 tabular-nums">
-                {i + 1}
-              </span>
-              <div>
-                <h3 className="text-headline">{s.title}</h3>
-                <p className="mt-1 text-body-sm text-zinc-600">{s.body}</p>
+      {loading ? (
+        <>
+          <HomeHeader />
+          <p role="status" className="sr-only">
+            불러오고 있어요
+          </p>
+        </>
+      ) : !user ? (
+        <FirstVisit guest />
+      ) : list.status === "ok" && list.items.length > 0 ? (
+        <WithRecords name={user.name} items={list.items} />
+      ) : (
+        <FirstVisit
+          guest={false}
+          name={user.name}
+          note={
+            list.status === "error" &&
+            !list.preparing && (
+              <div role="alert" className="mt-6 squircle-2xl bg-zinc-100 px-4 py-3 text-body-sm text-zinc-700">
+                <p>저장한 계약서를 불러오지 못했어요.</p>
+                <button
+                  type="button"
+                  onClick={retry}
+                  className="mt-1 inline-flex min-h-11 items-center font-semibold text-blue-700 underline underline-offset-2"
+                >
+                  다시 불러오기
+                </button>
               </div>
-            </li>
-          ))}
-        </ol>
-
-        <div className="mt-4 flex gap-2 squircle-2xl bg-blue-50 p-4">
-          <span className="flex h-[1lh] shrink-0 items-center text-headline text-blue-700">
-            <Info aria-hidden className="size-5" />
-          </span>
-          <div>
-            <h3 className="text-headline text-blue-800">저장해 두면 급여명세서도 확인해요</h3>
-            <p className="mt-1 text-body-sm text-zinc-600">
-              <span className="block">저장해 두면, 급여명세서를 받을 때마다</span>
-              <span className="block">이 계약서 기준으로 점검할 수 있어요.</span>
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <div className="mt-8 flex flex-col items-center text-center">
-        <Link
-          href="/no-contract"
-          className="inline-flex min-h-11 items-center gap-1 text-body-sm font-semibold text-blue-700 transition-colors hover:text-blue-800"
-        >
-          계약서를 아직 못 받았나요? 요청 문장 보기
-          <ChevronRight aria-hidden className="size-4 shrink-0" />
-        </Link>
-        <p className="mt-2 text-caption text-zinc-500">
-          <span className="block">페이체크의 결과는 참고용이에요.</span>
-          <span className="block">정확한 확인은 고용노동부 고객상담센터에 물어보세요.</span>
-        </p>
-      </div>
+            )
+          }
+        />
+      )}
     </div>
   );
 }

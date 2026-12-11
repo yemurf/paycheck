@@ -135,3 +135,22 @@ describe("목록 요약의 급여명세서 대조 기준", () => {
     expect(item.weeklyMinutes).toBe(15 * 60);
   });
 });
+
+describe("목록 요약의 사장님께 말할 것", () => {
+  it("기준과 달라요·확인이 필요해요 항목만, 판정 결과의 제목과 요약 그대로 준다", () => {
+    const built = row();
+    const summary = summarize(built);
+    const expected = built.result.results
+      .filter((r) => r.status !== "ok")
+      .map((r) => ({ ruleId: r.id, status: r.status, title: r.title, summary: r.summary }));
+    expect(expected.length).toBeGreaterThan(0); // 샘플 계약서에는 기준과 다른 조항이 있다
+    expect(summary.issues).toEqual(expected);
+    expect(summary.issues.length).toBe(summary.counts.problem + summary.counts.check);
+  });
+
+  it("문제 없어요 항목은 넣지 않는다", () => {
+    const built = row();
+    const allOk = { ...built, result: { ...built.result, results: built.result.results.map((r) => ({ ...r, status: "ok" as const })) } };
+    expect(summarize(allOk).issues).toEqual([]);
+  });
+});
