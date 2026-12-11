@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   description,
   appleWebApp: { title: "페이체크", statusBarStyle: "default" },
   openGraph: {
-    title: "페이체크 - 알바 근로계약서, 사인하기 전에 확인해 보세요",
+    title: "페이체크 - 사인하기 전에 확인해 보세요",
     description,
     siteName: "페이체크",
     locale: "ko_KR",
