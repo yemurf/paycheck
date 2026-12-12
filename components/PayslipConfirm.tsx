@@ -3,6 +3,7 @@
 import { Plus, Trash2, TriangleAlert } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/api-client";
+import { toNumber } from "@/lib/format";
 import { formatMoneyText, moneyCaret } from "@/lib/money-input";
 import { formatWon } from "@/rules/helpers";
 import {
@@ -102,12 +103,6 @@ function PaperName({ name, kindName }: { name: string; kindName: string }) {
       명세서에 적힌 이름: <strong className="font-semibold text-zinc-900">{name}</strong>
     </p>
   );
-}
-
-function toNumber(value: string): number | null {
-  if (value.trim() === "") return null;
-  const n = Number(value.replaceAll(",", ""));
-  return Number.isFinite(n) ? n : null;
 }
 
 // AI가 읽은 급여명세서 값을 사용자가 확인하고 고친다. 대조는 여기서 확인한 값으로만 한다.

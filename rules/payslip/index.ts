@@ -1,8 +1,7 @@
 // 급여명세서 대조: 저장해 둔 계약 내용을 기준으로 명세서가 맞는지 본다.
 // 계약서 점검(rules/index.ts)과 같은 원칙이다. 판정과 계산은 이 코드가 하고, AI는 명세서의 값을 옮겨 적기만 한다.
 // 모르는 값은 "문제 없음"이 아니라 "확인 필요"로 말한다.
-import type { Status } from "../types";
-import { normalizePayslip, payKindOf } from "./helpers";
+import { STATUS_ORDER, normalizePayslip, payKindOf } from "./helpers";
 import { checkDailyPay } from "./p1-daily";
 import { checkMonthlyPay } from "./p1-monthly";
 import { checkPayslipWage } from "./p1-wage";
@@ -14,8 +13,6 @@ import { checkDeductions } from "./p6-deductions";
 import { checkPayslipItems } from "./p7-required-items";
 import { PAYSLIP_RULES_VERSION } from "./standards";
 import type { PayslipCheckInput, PayslipCheckResult, PayslipRuleResult } from "./types";
-
-const STATUS_ORDER: Record<Status, number> = { problem: 0, check: 1, ok: 2 };
 
 // 계약한 금액대로 받았는지 보는 항목(P1~P4). 계약서 점검과 같이 시급·월급·일급 계약만 금액을 대조한다.
 // 월급·일급은 계약서 점검처럼 시간당 금액으로 바꿔서 최저임금과 견준다 (rules/payslip/wage-basis.ts).

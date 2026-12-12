@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { StatsResponse } from "@/app/api/admin/stats/route";
 import { KRW_PER_USD, PRICE_CHECKED_ON } from "@/lib/ai-cost";
 import type { AiKind, DataEnv, Period } from "@/lib/dashboard";
+import { WEEKDAYS } from "@/lib/kst";
 import { LoginButtons, LoginNotice } from "./AuthArea";
 import { STATUS_STYLE } from "./ResultScreen";
 import { ErrorBox } from "./ui";
@@ -88,7 +89,6 @@ function won(usd: number | null): string {
 }
 
 // "2026-12-07" → "12/7 (월)"
-const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 function dayLabel(date: string): string {
   const day = new Date(`${date}T00:00:00Z`);
   return `${day.getUTCMonth() + 1}/${day.getUTCDate()} (${WEEKDAYS[day.getUTCDay()]})`;

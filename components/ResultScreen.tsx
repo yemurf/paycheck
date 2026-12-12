@@ -2,6 +2,7 @@
 
 import { ChevronDown, FileSearch, type LucideIcon } from "lucide-react";
 import { useState } from "react";
+import { koreanDate } from "@/lib/format";
 import type { CheckResult, RuleResult, Status } from "@/rules";
 import { formatWon } from "@/rules/helpers";
 import { useAuth } from "./AuthArea";
@@ -34,12 +35,6 @@ export const STATUS_STYLE: Record<Status, { label: string; badge: string; card: 
     count: "text-green-700",
   },
 };
-
-// "2026-11-03" → "2026년 11월 3일". 형식이 다르면 받은 그대로 보여준다
-function koreanDate(iso: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  return m ? `${m[1]}년 ${Number(m[2])}월 ${Number(m[3])}일` : iso;
-}
 
 type Props = {
   result: CheckResult;

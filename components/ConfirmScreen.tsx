@@ -17,6 +17,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { ApiError, checkContract } from "@/lib/api-client";
 import type { ContractExtraction } from "@/lib/contract-schema";
+import { toNumber } from "@/lib/format";
 import type { CheckResult } from "@/rules";
 import { formatPercent, formatWon, spanMinutes } from "@/rules/helpers";
 import type { SaveInput } from "./saved-results-api";
@@ -122,12 +123,6 @@ const inputBase =
 const inputClass = `${inputBase} mt-1 w-full px-3 py-2`;
 // 필수인데 아직 답하지 않은 것: 노란색(확인 필요)과 구분해 파란색으로
 const REQUIRED_BADGE = "rounded-full bg-blue-100 px-2 py-0.5 text-caption font-semibold text-blue-700";
-
-function toNumber(value: string): number | null {
-  if (value.trim() === "") return null;
-  const n = Number(value.replaceAll(",", ""));
-  return Number.isFinite(n) ? n : null;
-}
 
 function toText(value: string): string | null {
   return value === "" ? null : value;

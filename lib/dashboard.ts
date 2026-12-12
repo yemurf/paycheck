@@ -6,6 +6,7 @@
 import { costUsd, modelKey } from "./ai-cost";
 import { countsTowardLimit, kstDayStart } from "./daily-limit";
 import { db } from "./db";
+import { DAY_MS, HOUR_MS, KST_OFFSET_MS } from "./kst";
 
 export const PERIODS = ["today", "7d", "30d", "this_month", "last_month"] as const;
 export type Period = (typeof PERIODS)[number];
@@ -79,9 +80,6 @@ export type Summary = {
   rules: ({ id: string; total: number } & StatusCounts)[]; // 계약서(R) → 급여명세서(P), 번호순. 샘플 체험 제외
 };
 
-const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
-const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
 const PERIOD_DAYS = { today: 1, "7d": 7, "30d": 30 } as const; // 오늘부터 거꾸로 세는 기간
 const AI_KINDS: AiKind[] = ["extract", "check", "payslip_extract"];
 const TOP_SOURCES = 8;
@@ -353,14 +351,14 @@ export function summarize(
 
 const COLUMNS = "id,created_at,kind,source,path,sample,outcome,ms,model,input_tokens,output_tokens,statuses";
 const PAGE = 1000; // Supabase가 한 번에 돌려주는 기본 최대 줄 수
-const MAX_PAGES = 30;
+const MAX_ROW_PAGES = 30; // PAGE줄씩 몇 번까지 받을지. 올리는 파일의 쪽수 한도(lib/upload-limits.ts의 MAX_PAGES)와는 다른 값이다
 
 // since 이후(until을 주면 그 전까지)의 이용 기록을 새것부터 가져온다. 한 번에 1,000줄까지라 나눠서 받고, 빈 묶음이 오면 끝이다.
 // 3만 줄을 넘으면 오래된 기록부터 잘리고 truncated가 켜진다 (화면에 알린다).
 export async function loadRows(env: DataEnv, since: Date, until?: Date): Promise<{ rows: UsageRow[]; truncated: boolean }> {
   const rows: UsageRow[] = [];
   let before: number | null = null;
-  for (let page = 0; page < MAX_PAGES; page++) {
+  for (let page = 0; page < MAX_ROW_PAGES; page++) {
     const query = [
       `select=${COLUMNS}`,
       `env=eq.${env}`,

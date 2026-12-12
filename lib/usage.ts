@@ -27,7 +27,10 @@ export function requestInfo(request: Request): { source: string | null; sample: 
   };
 }
 
-export function toRow(event: UsageEvent, env = process.env.VERCEL_ENV ?? "development") {
+// 기록에 남기는 실행 환경(env). Vercel 밖(로컬)에서는 "development"라서 로컬 기록이 실제 서비스 통계와 하루 한도에 섞이지 않는다.
+export const usageEnv = () => process.env.VERCEL_ENV ?? "development";
+
+export function toRow(event: UsageEvent, env = usageEnv()) {
   return {
     env,
     kind: event.kind,

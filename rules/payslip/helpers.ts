@@ -169,7 +169,8 @@ export function monthInContract(c: ContractForPayslip, year: number, month: numb
 // 한 항목 안에서 따로 본 판정(계약서 금액과 비교, 최저임금과 비교)을 하나의 결과로 묶는다.
 export type Part = Pick<PayslipRuleResult, "status" | "summary" | "detail" | "premise" | "amount" | "shortfall" | "request">;
 
-const STATUS_ORDER: Record<Status, number> = { problem: 0, check: 1, ok: 2 };
+// 판정을 무거운 순서로 늘어놓을 때 쓴다 (기준과 달라요 → 확인 필요 → 문제 없음)
+export const STATUS_ORDER: Record<Status, number> = { problem: 0, check: 1, ok: 2 };
 
 // 가장 무거운 판정을 앞세우고(같으면 덜 받은 금액이 큰 쪽, 그다음은 먼저 넣은 쪽), 나머지 설명을 뒤에 잇는다.
 // 덜 받은 금액은 더하지 않고 앞세운 쪽 것만 쓴다: 계약서 금액 기준과 최저임금 기준은 같은 돈을 두 번 세는 것이라서다.

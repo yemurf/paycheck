@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formatWon } from "../rules/helpers";
 import { MIN_WAGE_BY_YEAR } from "../rules/standards";
-import { NEWS, NEWS_CATEGORIES, findNews, koreanDate, latestNews, newsMeta } from "./news";
+import { NEWS, NEWS_CATEGORIES, findNews, latestNews, newsMeta } from "./news";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -89,9 +89,5 @@ describe("도우미", () => {
     const latest = latestNews(3);
     expect(new Set(latest.map((item) => item.slug)).size).toBe(latest.length);
     for (const item of latest) expect(findNews(item.slug), item.slug).toBe(item);
-  });
-
-  it("날짜를 한국어로 쓴다", () => {
-    expect(koreanDate("2027-01-01")).toBe("2027년 1월 1일");
   });
 });

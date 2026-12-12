@@ -1,6 +1,7 @@
 // 사장님께 말할 것: 저장한 계약서들과 급여명세서 대조 결과들의 판정에서 "기준과 달라요"·"확인이 필요해요" 항목을 모은다.
 // 홈(/home)의 세 개 미리보기, 전체 목록(/issues), 항목 상세(/issues/[id])가 같이 쓴다. 화면 코드 없이 계산만 둔다(테스트하기 쉽게).
 // 항목의 키 모양은 lib/issue-key.ts가 정한다(서버의 "해결됐어요" API도 같이 쓴다).
+import { savedOn } from "../../lib/format";
 import type { SavedPayslipSummary } from "../../lib/payslip-results";
 import type { SavedIssue, SavedSummary } from "../../lib/saved-results";
 import type { PayslipRuleId } from "../../rules/payslip/types";
@@ -28,9 +29,8 @@ export type Issue = {
   payMonth?: string; // 급여명세서 항목의 일한 달 "2026-11". 달 이름을 날짜 순서로 늘어놓을 때 쓴다
 };
 
-// 저장한 날짜는 한국 시간으로 "11월 6일"
-export const savedOn = (iso: string) =>
-  new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", timeZone: "Asia/Seoul" }).format(new Date(iso));
+// 저장한 날짜("11월 6일")는 lib/format.ts에 있다. 여기서 가져다 쓰던 화면(components/my)을 위해 그대로 다시 내보낸다
+export { savedOn };
 
 // 가게 고르기와 출처 칩에 쓰는 이름. 계약서에 가게 이름이 없으면 저장한 날짜로 대신한다.
 // 같은 이름이 둘 이상이면(같은 가게 계약서를 다시 저장했을 때) 저장한 날짜를 붙여 구분한다.
