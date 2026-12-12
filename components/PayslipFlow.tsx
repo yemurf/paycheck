@@ -13,12 +13,8 @@ import { LoginButtons, useAuth } from "./AuthArea";
 import { PAYSLIP_STEPS } from "./flow-steps";
 import { monthLabel, storeNames } from "./issues/collect";
 import { PayslipConfirm } from "./PayslipConfirm";
-import {
-  clearPayslipProgress,
-  loadPayslipProgress,
-  savePayslipProgress,
-  type PayslipResultState,
-} from "./payslip-progress";
+import { loadPayslipProgress, savePayslipProgress, type PayslipResultState } from "./payslip-progress";
+import { clearPayslipProgress } from "./payslip-progress-clear";
 import { deletePayslip } from "./payslip-results-api";
 import { PayslipResult } from "./PayslipResult";
 import { PayslipSaveNote } from "./PayslipSaveNote";

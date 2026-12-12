@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { clearPayslipProgress } from "@/components/payslip-progress";
+import { clearPayslipProgress } from "@/components/payslip-progress-clear";
 import { clearPendingSave, withdraw } from "@/components/saved-results-api";
 
 // 회원 탈퇴. 실수로 누르지 않게 로그아웃 아래에 회색 글씨로 두고, 누르면 확인 상자를 연다('지우기'와 같은 모양).

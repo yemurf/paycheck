@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { MOCK_PAYSLIP } from "../lib/mock-payslip";
 import type { PayslipCheckResult } from "../rules/payslip/types";
-import { dropSavedMark, parsePayslipProgress, serializePayslipProgress, type PayslipProgress } from "./payslip-progress";
+import { parsePayslipProgress, serializePayslipProgress, type PayslipProgress } from "./payslip-progress";
+import { dropSavedMark } from "./payslip-progress-clear";
 
 const VERSION = "2026-11-25.1";
 const CONTRACT = "c1";
