@@ -1,5 +1,7 @@
 import type { NextRequest } from "next/server";
 import { isAdmin } from "@/lib/admin";
+import { pick } from "@/lib/api-request";
+import { fail, ok } from "@/lib/api-response";
 import { dailyLimit } from "@/lib/daily-limit";
 import { DATA_ENVS, PERIODS, loadRows, periodRange, summarize, type DataEnv, type Period, type Summary } from "@/lib/dashboard";
 import { DbError } from "@/lib/db";
@@ -18,13 +20,6 @@ export type StatsResponse = Summary & {
   generatedAt: string;
   truncated: boolean; // 기록이 너무 많아 오래된 것이 빠졌는지
 };
-
-const fail = (status: number, code: string, message: string) =>
-  Response.json({ error: { code, message } }, { status, headers: { "Cache-Control": "no-store" } });
-
-// 목록에 있는 값이면 그 값을, 아니면 기본값을 쓴다
-const pick = <T extends string>(allowed: readonly T[], value: string | null, fallback: T): T =>
-  allowed.find((v) => v === value) ?? fallback;
 
 export async function GET(request: NextRequest) {
   const user = await getSessionUser();
@@ -49,7 +44,7 @@ export async function GET(request: NextRequest) {
       generatedAt: now.toISOString(),
       truncated,
     };
-    return Response.json({ data }, { headers: { "Cache-Control": "no-store" } });
+    return ok(data);
   } catch (e) {
     console.error("admin stats", e instanceof Error ? e.message : e);
     return e instanceof DbError && e.code === "UNCONFIGURED"

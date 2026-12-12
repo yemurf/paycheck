@@ -5,6 +5,7 @@
 // 여기서 흉내 내는 것은 DB에서 줄을 읽고 쓰는 부분과 로그인 확인뿐이다. 라우트 자체(상태 코드, 헤더)는 PR 5의 라우트 테스트가 본다.
 import { randomUUID } from "node:crypto";
 import type { Page, Route } from "@playwright/test";
+import { CheckRequestSchema } from "../lib/contract-schema";
 import { parseIssueKey, nextResolved } from "../lib/issue-key";
 import {
   buildPayslipRow,
@@ -14,7 +15,7 @@ import {
   type SavedPayslipDetail,
 } from "../lib/payslip-results";
 import { CheckablePayslipSchema } from "../lib/payslip-schema";
-import { buildRow, SaveRequestSchema, summarize, type SavedDetail } from "../lib/saved-results";
+import { buildRow, summarize, type SavedDetail } from "../lib/saved-results";
 import { checkPayslip } from "../rules/payslip";
 import type { ContractRow, PayslipRow, User } from "./fixtures";
 
@@ -117,7 +118,7 @@ export class FakeServer {
     if (one === "PUT /api/results/:id") {
       const row = this.contract(id);
       if (!row) return fail(404, "NOT_FOUND", "저장한 결과를 찾지 못했어요.");
-      const parsed = SaveRequestSchema.safeParse(body);
+      const parsed = CheckRequestSchema.safeParse(body);
       if (!parsed.success) return fail(400, "BAD_REQUEST", "고친 내용을 다시 확인해 주세요.");
       // 서버의 updateResult와 같다: 고친 내용으로 다시 판정하고, 저장한 날짜와 주인은 그대로, 해결 표시는 비운다
       Object.assign(row, { ...buildRow(user.id, parsed.data), resolved_rules: [] });
