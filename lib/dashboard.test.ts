@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { kstDate, loadRows, periodRange, periodStart, summarize, type Period, type UsageRow } from "./dashboard";
+import { kstDate, loadRows, periodRange, summarize, type Period, type UsageRow } from "./dashboard";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -34,9 +34,9 @@ const sum = (rows: UsageRow[], period: Period = "7d", now = NOW) => summarize(ro
 
 describe("운영자 대시보드: 기간", () => {
   it("오늘을 포함해 한국 시간 자정부터 센다", () => {
-    expect(periodStart("today", NOW).toISOString()).toBe("2026-11-30T15:00:00.000Z"); // 12/1 0시
-    expect(periodStart("7d", NOW).toISOString()).toBe("2026-11-24T15:00:00.000Z"); // 11/25 0시
-    expect(periodStart("30d", NOW).toISOString()).toBe("2026-11-01T15:00:00.000Z"); // 11/2 0시
+    expect(periodRange("today", NOW).start.toISOString()).toBe("2026-11-30T15:00:00.000Z"); // 12/1 0시
+    expect(periodRange("7d", NOW).start.toISOString()).toBe("2026-11-24T15:00:00.000Z"); // 11/25 0시
+    expect(periodRange("30d", NOW).start.toISOString()).toBe("2026-11-01T15:00:00.000Z"); // 11/2 0시
   });
 
   it("기간 밖의 기록은 세지 않는다", () => {

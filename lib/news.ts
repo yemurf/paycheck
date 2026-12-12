@@ -207,9 +207,3 @@ export function latestNews(n: number): NewsItem[] {
     .slice(0, n)
     .map(({ item }) => item);
 }
-
-// "2026-12-10" → "2026년 12월 10일"
-export function koreanDate(iso: string): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  return `${y}년 ${m}월 ${d}일`;
-}

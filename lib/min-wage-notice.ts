@@ -2,8 +2,7 @@
 // 다음 해 최저시급이 이미 정해졌으면(rules/standards.ts에 있으면) 오르는 금액도 같이 말한다.
 import { formatWon } from "../rules/helpers";
 import { LATEST_MIN_WAGE_YEAR, MIN_WAGE_BY_YEAR, minWageFor } from "../rules/standards";
-
-const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+import { KST_OFFSET_MS } from "./kst";
 
 export function minWageNotice(now: Date): string {
   const kstYear = new Date(now.getTime() + KST_OFFSET_MS).getUTCFullYear();

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { CallConsult } from "@/components/CallConsult";
+import { koreanDate } from "@/lib/format";
 import { CONSULTATION_DATES, CONSULTATIONS, LEGAL_SOURCES, LEGAL_VERIFIED_ON, RULE_TITLES, lawUrl } from "@/rules/legal-sources";
 import { formatWon } from "@/rules/helpers";
 import { PAYSLIP_LEGAL_SOURCES, PAYSLIP_LEGAL_VERIFIED_DATE, PAYSLIP_RULE_TITLES, payslipLawUrl } from "@/rules/payslip/legal-sources";
@@ -16,12 +17,6 @@ export const metadata: Metadata = {
 
 const RULE_IDS: RuleId[] = ["R1", "R2", "R3", "R4", "R5", "R7"];
 const PAYSLIP_RULE_IDS: PayslipRuleId[] = ["P1", "P2", "P3", "P4", "P5", "P6", "P7"];
-
-// "2026-12-07" → "2026년 12월 7일"
-const koreanDate = (iso: string) => {
-  const [y, m, d] = iso.split("-").map(Number);
-  return `${y}년 ${m}월 ${d}일`;
-};
 
 export default function LegalPage() {
   const minWages = Object.entries(MIN_WAGE_BY_YEAR)

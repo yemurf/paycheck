@@ -1,6 +1,7 @@
 // 점검 탭 고르기 화면(CheckChooser)의 안내 상자 문구와, "급여명세서 확인"을 눌렀을 때 갈 곳.
 // 화면 없이 테스트할 수 있게 글자와 판단만 여기에 둔다.
 // 테스트(vitest)가 "@/" 경로의 실제 코드를 못 찾아서 상대 경로로 가져온다
+import { savedOn } from "../lib/format";
 import type { SavedSummary } from "../lib/saved-results";
 
 type Item = Pick<SavedSummary, "id" | "workplace" | "createdAt">;
@@ -19,10 +20,6 @@ export type Note = { title: string; lines: string[] };
 const LIST_LIMIT = 50;
 // 안내 상자에 이름을 적는 계약서 수. 더 있으면 "외 N개"로 줄인다(360px 폰에서 한두 줄에 들어가게).
 const NAMED = 2;
-
-// 저장한 날짜는 한국 시간으로 "12월 3일" (내 계약서 카드의 "12월 3일 점검"과 같은 날짜)
-const savedOn = (iso: string) =>
-  new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", timeZone: "Asia/Seoul" }).format(new Date(iso));
 
 // 계약서를 부르는 이름. 근무지 이름이 없으면 저장한 날짜로 대신한다. 뒤에 "계약서"가 붙는 자리에 쓴다.
 const labelOf = (item: Item) => item.workplace?.trim() || `${savedOn(item.createdAt)}에 저장한`;

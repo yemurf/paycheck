@@ -4,6 +4,7 @@
 // 회원 표(members)는 내보내지 않는다. 신규 가입은 이용 기록의 signup 줄(누구인지 없음)을 센 숫자다.
 import { KRW_PER_USD } from "./ai-cost";
 import { kstDate, type DailyRow, type DataEnv, type UsageRow } from "./dashboard";
+import { KST_OFFSET_MS, WEEKDAYS } from "./kst";
 
 export const EXPORT_KINDS = ["daily", "events"] as const;
 export type ExportKind = (typeof EXPORT_KINDS)[number];
@@ -27,8 +28,6 @@ export function csvCell(value: Cell): string {
 export function toCsv(rows: Cell[][]): string {
   return `﻿${rows.map((row) => `${row.map(csvCell).join(",")}\r\n`).join("")}`;
 }
-
-const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
 // "2026-12-01" → "화"
 export function weekday(date: string): string {
@@ -61,7 +60,7 @@ export function dailyCsv(daily: DailyRow[]): string {
 function kstDateTime(iso: string): string {
   const at = Date.parse(iso);
   if (Number.isNaN(at)) return "";
-  return new Date(at + 9 * 60 * 60 * 1000).toISOString().slice(0, 19).replace("T", " ");
+  return new Date(at + KST_OFFSET_MS).toISOString().slice(0, 19).replace("T", " ");
 }
 
 // 원본 기록은 DB 칸 이름(supabase/schema.sql의 usage_events) 그대로 내보낸다. 다른 도구로 다시 읽기 쉽다.

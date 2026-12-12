@@ -1,5 +1,6 @@
 // 고용노동부 고객상담센터(1350)에 지금 전화할 수 있는지, 아니면 언제부터 되는지.
 // 상담시간은 평일 오전 9시~오후 6시(공휴일 제외, 정책브리핑 korea.kr 안내). 판단은 사용자 기기 시간대와 상관없이 한국 시간으로 한다.
+import { DAY_MS, KST_OFFSET_MS, WEEKDAYS } from "./kst";
 
 export const CONSULT_PHONE = "1350";
 // 상담시간이 아닐 때 대신 남길 수 있는 곳: 고용노동부 민원마당 > 민원신청 > 빠른인터넷상담 (100자 이내 질문, 1~2일 안에 답변)
@@ -7,9 +8,6 @@ export const CONSULT_ONLINE_URL = "https://www.moel.go.kr/minwon/fastcounsel/fas
 
 const OPEN_HOUR = 9;
 const CLOSE_HOUR = 18;
-const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
-const DAY_MS = 24 * 60 * 60 * 1000;
-const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
 // 평일에 걸리는 공휴일. 주말과 겹치는 날은 어차피 쉬는 날이라 적지 않는다(대체공휴일은 적는다).
 // 출처: 한국천문연구원 달력자료(월력요항). 해가 바뀌기 전에 다음 해 목록을 더한다. 목록에 없는 해는 주말만 쉬는 날로 본다.

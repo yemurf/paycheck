@@ -4,7 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PRIMARY_FILL } from "@/components/button-styles";
 import { ScreenHeader } from "@/components/ui";
-import { NEWS, findNews, koreanDate } from "@/lib/news";
+import { koreanDate } from "@/lib/format";
+import { NEWS, findNews } from "@/lib/news";
 
 // 소식은 코드 파일(lib/news.ts)에 있어서 빌드할 때 모두 만들어 둔다. 목록에 없는 주소는 404.
 export function generateStaticParams() {

@@ -27,5 +27,3 @@ export const SAMPLES: Sample[] = [
     pages: ["/samples/sample-moabooks.png"],
   },
 ];
-
-export const FIRST_SAMPLE: SampleId = SAMPLES[0].id;
