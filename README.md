@@ -132,8 +132,18 @@ npm run try-extract -- 샘플_근로계약서_하루커피.png   # 추출만 시
 npm run injection-test       # 프롬프트 인젝션 시험 (실제 AI 10회 호출)
 ```
 
+### 화면 테스트
+
+```bash
+npx playwright install chromium   # 처음 한 번, 테스트용 브라우저 받기
+npm run test:e2e                  # 빌드 → 3210번에 서버를 띄워 화면 흐름 확인
+npm run build && npm run size     # 페이지별 첫 로드 자바스크립트 크기
+```
+
+화면 테스트(`e2e/`, Playwright)는 폰 크기 화면에서 샘플 체험, 내 계약서 올리기, 읽은 내용 고치기, 로그인 전 화면을 실제로 눌러 봅니다. 서버를 모의 AI(`MOCK_AI=1`)로 띄우고 DB 설정을 비워서, AI 비용이 들지 않고 운영 DB에 아무것도 남지 않습니다.
+
 ## 기술
 
-Next.js (App Router) · TypeScript · Tailwind CSS · Zod · Anthropic SDK (OpenRouter 경유) · Vitest · Vercel
+Next.js (App Router) · TypeScript · Tailwind CSS · Zod · Anthropic SDK (OpenRouter 경유) · Vitest · Playwright · Vercel
 
 > 참고용 점검이며 법률 판단이 아닙니다. 정확한 확인은 고용노동부 고객상담센터(국번 없이 1350)에 문의하세요.
