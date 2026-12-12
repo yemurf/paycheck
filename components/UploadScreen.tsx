@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, ChevronLeft, ChevronRight, Plus, X, ZoomIn } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/api-client";
@@ -43,6 +44,10 @@ export type UploadDoc = {
 
 // 근로계약서에서 가릴 정보. 근로계약서 점검 첫 화면(StartScreen)의 경고 상자도 같은 말을 쓴다
 export const CONTRACT_MASK_ITEMS = "주민등록번호, 계좌번호, 주소, 연락처, 서명, 사업주 정보";
+
+// 샘플 썸네일이 보이는 폭: 화면 폭(최대 448px, max-w-md)에서 좌우 여백 40px와 칸 사이 12px를 뺀 절반.
+// 이 폭에 맞는 크기로 줄인 사진만 받는다. 원본(1200×1600 안팎, 장당 200~280KB)은 '크게 보기'와 분석할 때만 받는다.
+const SAMPLE_THUMB_SIZES = "(min-width: 448px) 198px, calc(50vw - 26px)";
 
 // 안내문은 문장(의미 묶음)마다 줄을 나눈다. 문장 중간에서 줄이 바뀌지 않고, 한 문장이 두 줄이 되면 길이를 비슷하게 맞춘다.
 const LINE = "block text-balance";
@@ -222,8 +227,17 @@ export function UploadScreen<T>({
                         selected ? "ring-2 ring-blue-600" : "border border-zinc-200"
                       }`}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element -- 정적 샘플 이미지 */}
-                      <img src={s.pages[0]} alt="" className="aspect-[3/4] w-full object-cover object-top" />
+                      {/* width·height는 칸의 비율(3:4)만 알린다. 보이는 크기는 className과 sizes가 정한다 (Mascot과 같은 방식).
+                          여섯 장이 한 화면에 가까이 모여 있어 미루지 않고 바로 받는다 */}
+                      <Image
+                        src={s.pages[0]}
+                        alt=""
+                        width={300}
+                        height={400}
+                        sizes={SAMPLE_THUMB_SIZES}
+                        loading="eager"
+                        className="aspect-[3/4] w-full object-cover object-top"
+                      />
                     </button>
                     {/* 고른 표시. 고르지 않은 것은 빈 원으로 고를 수 있다는 것만 보여준다 */}
                     <span
