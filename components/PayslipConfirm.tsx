@@ -6,12 +6,8 @@ import { ApiError } from "@/lib/api-client";
 import { toNumber } from "@/lib/format";
 import { formatMoneyText, moneyCaret } from "@/lib/money-input";
 import { formatWon } from "@/rules/helpers";
-import {
-  EARNING_KINDS,
-  type DeductionKind,
-  type EarningKind,
-  type PayslipExtraction,
-} from "@/lib/payslip-schema";
+import { EARNING_KINDS, type DeductionKind, type EarningKind } from "@/lib/payslip-kinds";
+import type { PayslipExtraction } from "@/lib/payslip-schema";
 import type { PayslipCheckResult } from "@/rules/payslip";
 import type { FlowStep } from "./flow-steps";
 import { ErrorBox, PrimaryButton, ScreenHeader } from "./ui";

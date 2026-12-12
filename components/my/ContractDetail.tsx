@@ -8,7 +8,7 @@ import { LoginButtons, useAuth } from "@/components/AuthArea";
 import { PRIMARY_FILL } from "@/components/button-styles";
 import { savedOn, storeNames } from "@/components/issues/collect";
 import { matchTerms } from "@/components/match-terms";
-import { forgetSavedPayslip } from "@/components/payslip-progress";
+import { forgetSavedPayslip } from "@/components/payslip-progress-clear";
 import { listPayslips, type SavedPayslipSummary } from "@/components/payslip-results-api";
 import { RemoveConfirm } from "@/components/RemoveConfirm";
 import { deleteResult, getResult, type SavedSummary } from "@/components/saved-results-api";

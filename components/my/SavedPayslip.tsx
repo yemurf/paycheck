@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LoginButtons, useAuth } from "@/components/AuthArea";
 import { monthLabel, savedOn } from "@/components/issues/collect";
-import { forgetSavedPayslip } from "@/components/payslip-progress";
+import { forgetSavedPayslip } from "@/components/payslip-progress-clear";
 import { deletePayslip, getSavedPayslip, type SavedPayslipDetail } from "@/components/payslip-results-api";
 import { PayslipResult } from "@/components/PayslipResult";
 import { RemoveConfirm } from "@/components/RemoveConfirm";

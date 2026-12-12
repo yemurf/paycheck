@@ -1,26 +1,14 @@
 import { z } from "zod";
 import { parseDate } from "../rules/helpers";
+import { DEDUCTION_KINDS, EARNING_KINDS } from "./payslip-kinds";
 
 // 급여명세서에서 읽는 값. 계약서와 같은 원칙이다:
 // AI는 적힌 값을 옮겨 적기만 하고, 더하거나 곱하는 계산과 판정은 규칙 코드(rules/payslip)가 한다.
 // 못 읽은 값은 null. 사용자가 확인 화면에서 고친 뒤에 대조한다.
 
-// 지급 항목 종류. 이름은 명세서마다 달라서(급여, 기본급, 시급분 등) 종류로 묶어 받는다.
-export const EARNING_KINDS = ["base", "weekly_holiday", "overtime", "night", "holiday", "bonus", "allowance", "other"] as const;
-// 공제 항목 종류. business_income_tax는 3.3%(사업소득세 3% + 지방소득세 0.3%)로 떼는 세금이다.
-export const DEDUCTION_KINDS = [
-  "business_income_tax",
-  "income_tax",
-  "local_income_tax",
-  "national_pension",
-  "health_insurance",
-  "long_term_care",
-  "employment_insurance",
-  "other",
-] as const;
-
-export type EarningKind = (typeof EARNING_KINDS)[number];
-export type DeductionKind = (typeof DEDUCTION_KINDS)[number];
+// 지급·공제 항목의 종류는 lib/payslip-kinds.ts에 있다. 화면에서 목록(값)이 필요하면 거기서 가져온다: 이 파일에서 가져오면 zod가 따라간다.
+// 타입은 여기서도 내보낸다(타입만 가져오는 것은 빌드에서 지워져 zod가 따라가지 않는다).
+export type { DeductionKind, EarningKind } from "./payslip-kinds";
 
 export const PayslipExtractionSchema = z.object({
   is_payslip: z.boolean().describe("사진이 급여명세서(임금명세서)이면 true, 아니면 false"),
