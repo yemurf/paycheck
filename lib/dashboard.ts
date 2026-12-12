@@ -105,10 +105,6 @@ export function periodRange(period: Period, now = new Date()): { start: Date; en
   return { start: new Date(today - (PERIOD_DAYS[period] - 1) * DAY_MS), end: tomorrow };
 }
 
-export function periodStart(period: Period, now = new Date()): Date {
-  return periodRange(period, now).start;
-}
-
 // 한국 날짜 "2026-12-01"
 export function kstDate(at: Date): string {
   return new Date(at.getTime() + KST_OFFSET_MS).toISOString().slice(0, 10);

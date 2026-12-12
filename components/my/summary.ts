@@ -27,8 +27,6 @@ export const COUNTS = [
   { key: "ok", label: "문제없음", tone: "text-green-700" },
 ] as const;
 
-export type CountKey = (typeof COUNTS)[number]["key"];
-
 const dot = (iso: string | null) => (iso ? iso.replaceAll("-", ".") : null);
 
 // 계약 기간: "2026.09.01 – 2027.02.28", 기간을 정하지 않았으면 "2026.09.01부터 · 기간 정함 없음"
