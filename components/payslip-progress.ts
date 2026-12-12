@@ -4,11 +4,13 @@
 // sessionStorage라서 탭을 닫으면 사라지고, 다른 탭이나 서버로는 가지 않는다.
 // 이 탭 저장과 따로, 대조 결과(읽은 값은 빼고)는 대조할 때 서버가 로그인한 계정에 저장한다(app/api/payslip/check, lib/payslip-results.ts).
 // 처리 방식을 바꾸면 개인정보처리방침(app/privacy)도 같이 고친다.
+// 맡겨 둔 값을 지우거나 "저장했어요"만 거두는 함수는 payslip-progress-clear.ts에 있다.
+// 이 파일은 읽을 때 모양을 확인하느라 zod(gzip 32KB)를 쓰는데, 지우기만 하는 화면(마이의 상세·설정)까지 zod를 받지 않게 나눴다.
 import { PayslipExtractionSchema, withPayslipDefaults, type PayslipExtraction } from "../lib/payslip-schema";
 import type { PayslipSaveState } from "../lib/payslip-results";
 import type { PayslipCheckResult } from "../rules/payslip/types";
+import { PAYSLIP_PROGRESS_KEY as KEY } from "./payslip-progress-clear";
 
-const KEY = "pc_payslip_progress";
 const FORMAT = 1; // 맡기는 모양을 바꾸면 올린다. 옛 모양으로 맡긴 값은 버린다.
 
 // saved: 서버가 대조 결과를 내 계정에 저장했는지(POST /api/payslip/check의 응답). 결과 화면의 저장 표시에 쓴다.
@@ -21,11 +23,11 @@ export type PayslipProgress = {
   result: PayslipResultState | null;
 };
 
-type Stored = PayslipProgress & { format: number; contractId: string };
+export type StoredPayslipProgress = PayslipProgress & { format: number; contractId: string };
 
 // contractId: 어느 계약서와 대조하던 것인지. 다른 계약서의 대조 화면에서는 이어 보지 않는다.
 export function serializePayslipProgress(progress: PayslipProgress, contractId: string): string {
-  const stored: Stored = { format: FORMAT, contractId, ...progress };
+  const stored: StoredPayslipProgress = { format: FORMAT, contractId, ...progress };
   return JSON.stringify(stored);
 }
 
@@ -33,7 +35,7 @@ export function serializePayslipProgress(progress: PayslipProgress, contractId: 
 // rulesVersion: 지금 대조 기준. 그사이 기준이 바뀌었으면 옛 결과는 버리고 확인 화면부터 다시 대조하게 한다.
 export function parsePayslipProgress(raw: string | null, contractId: string, rulesVersion: string): PayslipProgress | null {
   if (!raw) return null;
-  let v: Partial<Stored> | null;
+  let v: Partial<StoredPayslipProgress> | null;
   try {
     v = JSON.parse(raw);
   } catch {
@@ -62,35 +64,4 @@ export function loadPayslipProgress(contractId: string, rulesVersion: string): P
   } catch {
     return null;
   }
-}
-
-// 저장한 대조 결과를 지운 뒤, 맡겨 둔 결과의 "저장했어요"를 거둔다(대조 결과는 그대로 둔다).
-// 지운 결과를 다시 "저장했어요"라고 보여 주지 않으려는 것이다(docs/plan-home.md 6.6).
-// match: 지운 대조 결과의 id, 또는 지운·고친 계약서의 id(그 계약서로 대조한 결과가 모두 지워진다). 고칠 것이 없으면 null.
-export function dropSavedMark(raw: string | null, match: { id?: string; contractId?: string }): string | null {
-  if (!raw) return null;
-  let v: Stored | null;
-  try {
-    v = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  const saved = v?.result?.saved;
-  if (!v || !v.result || saved?.status !== "saved") return null;
-  if (saved.id !== match.id && (!match.contractId || v.contractId !== match.contractId)) return null;
-  const { saved: _drop, ...rest } = v.result; // eslint-disable-line @typescript-eslint/no-unused-vars
-  return JSON.stringify({ ...v, result: rest });
-}
-
-export function forgetSavedPayslip(match: { id?: string; contractId?: string }) {
-  try {
-    const next = dropSavedMark(sessionStorage.getItem(KEY), match);
-    if (next) sessionStorage.setItem(KEY, next);
-  } catch {}
-}
-
-export function clearPayslipProgress() {
-  try {
-    sessionStorage.removeItem(KEY);
-  } catch {}
 }
