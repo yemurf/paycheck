@@ -17,6 +17,7 @@
     "payslip-type-test": "tsx --env-file=.env.local scripts/payslip-types/run.ts",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:e2e:update": "playwright test e2e/screenshots.spec.ts --update-snapshots",
     "size": "node scripts/bundle-size.mjs"
   },
   "dependencies": {
