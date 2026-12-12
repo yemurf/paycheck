@@ -1,6 +1,8 @@
 import type { NextRequest } from "next/server";
 import { isAdmin } from "@/lib/admin";
 import { KRW_PER_USD } from "@/lib/ai-cost";
+import { pick } from "@/lib/api-request";
+import { fail } from "@/lib/api-response";
 import { dailyLimit } from "@/lib/daily-limit";
 import { DATA_ENVS, PERIODS, loadRows, periodRange, summarize } from "@/lib/dashboard";
 import { DbError } from "@/lib/db";
@@ -14,13 +16,6 @@ import { getSessionUser } from "@/lib/session";
 // 성공하면 파일로 내려받게 응답한다(Content-Disposition: attachment).
 // 로그인 안 했으면 401, 운영자가 아니면 404, DB 설정이 없으면 503 (/api/admin/stats와 같다).
 // 이용 기록에는 누가 했는지 알 수 있는 값이 없어서, 파일에도 개인정보가 들어가지 않는다.
-
-const fail = (status: number, code: string, message: string) =>
-  Response.json({ error: { code, message } }, { status, headers: { "Cache-Control": "no-store" } });
-
-// 목록에 있는 값이면 그 값을, 아니면 기본값을 쓴다
-const pick = <T extends string>(allowed: readonly T[], value: string | null, fallback: T): T =>
-  allowed.find((v) => v === value) ?? fallback;
 
 export async function GET(request: NextRequest) {
   const user = await getSessionUser();

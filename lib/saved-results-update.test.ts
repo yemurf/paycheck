@@ -1,7 +1,8 @@
 // 저장한 계약 내용 고치기 (updateResult). 저장·조회·삭제 테스트는 saved-results.test.ts.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CheckRequestSchema } from "./contract-schema";
 import { MOCK_EXTRACTION } from "./mock-extraction";
-import { buildRow, SaveRequestSchema, updateResult } from "./saved-results";
+import { buildRow, updateResult } from "./saved-results";
 
 const USER = "kakao:12345";
 const ID = "5b1f6c1e-0000-4000-8000-000000000001";
@@ -86,15 +87,15 @@ describe("저장한 계약 내용 고치기", () => {
   });
 });
 
-describe("저장·고치기 요청 검사", () => {
+describe("점검·저장·고치기 요청 검사", () => {
   it("점검할 수 있는 계약 내용만 받는다", () => {
-    expect(SaveRequestSchema.safeParse({ contract: MOCK_EXTRACTION, weeklyHours: null, minor: false }).success).toBe(true);
-    expect(SaveRequestSchema.safeParse({ contract: { ...MOCK_EXTRACTION, wage: null } }).success).toBe(false);
-    expect(SaveRequestSchema.safeParse({ contract: MOCK_EXTRACTION, weeklyHours: 500 }).success).toBe(false);
+    expect(CheckRequestSchema.safeParse({ contract: MOCK_EXTRACTION, weeklyHours: null, minor: false }).success).toBe(true);
+    expect(CheckRequestSchema.safeParse({ contract: { ...MOCK_EXTRACTION, wage: null } }).success).toBe(false);
+    expect(CheckRequestSchema.safeParse({ contract: MOCK_EXTRACTION, weeklyHours: 500 }).success).toBe(false);
   });
 
   it("브라우저가 보낸 판정 결과는 버린다", () => {
-    const parsed = SaveRequestSchema.parse({ contract: MOCK_EXTRACTION, result: { results: [] } });
+    const parsed = CheckRequestSchema.parse({ contract: MOCK_EXTRACTION, result: { results: [] } });
     expect(parsed).not.toHaveProperty("result");
   });
 });

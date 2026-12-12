@@ -1,8 +1,6 @@
 // 로그인한 사용자의 점검 결과 저장·조회. 급여명세서 대조(2단계)는 여기 저장한 계약 내용을 기준으로 한다.
-import { z } from "zod";
-import { CheckableContractSchema } from "./contract-schema";
 import type { ContractExtraction } from "./contract-schema";
-import { db, DbError, eq } from "./db";
+import { db, eq } from "./db";
 import { nextResolved } from "./issue-key";
 import { checkContract, refreshRequests, type CheckResult, type RuleId, type Status } from "../rules";
 import { contractWeeklyMinutes } from "../rules/payslip/helpers";
@@ -146,13 +144,6 @@ export async function deleteResult(userId: string, id: string): Promise<boolean>
   return rows.length > 0;
 }
 
-// 저장·고치기 요청의 모양 (POST /api/results, PUT /api/results/:id). 점검 요청(app/api/check)과 같은 값을 받는다.
-export const SaveRequestSchema = z.object({
-  contract: CheckableContractSchema,
-  weeklyHours: z.number().min(0).max(168).nullable().optional(),
-  minor: z.boolean().optional(),
-});
-
 // 저장한 계약 내용을 고친다. 판정 결과는 따로 고칠 수 없고, 고친 내용으로 서버가 다시 판정해서 함께 바꾼다.
 // 그래서 계약 내용과 결과가 어긋난 채로 남지 않는다. 판정 기준 버전도 지금 것으로 바뀐다.
 // 저장한 날짜(created_at)와 주인(user_id)은 그대로 둔다. 내 결과가 아니거나 없으면 null.
@@ -193,14 +184,4 @@ export async function deleteAllResults(userId: string): Promise<number> {
     prefer: "return=representation",
   });
   return rows.length;
-}
-
-// 저장 API의 오류 응답. DB 설정이 없으면 503(준비 중), 그 밖에는 500.
-export function dbFailure(e: unknown): Response {
-  console.error("results db", e);
-  const [status, code, message] =
-    e instanceof DbError && e.code === "UNCONFIGURED"
-      ? [503, "DB_UNAVAILABLE", "저장 기능을 준비하고 있어요."]
-      : [500, "DB_ERROR", "잠시 후 다시 시도해 주세요."];
-  return Response.json({ error: { code, message } }, { status, headers: { "Cache-Control": "no-store" } });
 }

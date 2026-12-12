@@ -195,6 +195,14 @@ export const CheckableContractSchema = ContractExtractionSchema.superRefine((c, 
   });
 });
 
+// 점검·저장·고치기 요청의 모양 (POST /api/check, POST /api/results, PUT /api/results/:id). 세 API가 같은 값을 받는다:
+// 사용자가 확인한 계약 내용, 평소 주 근로시간(모르면 null), 18세 미만인지. 판정 결과는 받지 않는다(서버가 다시 판정한다).
+export const CheckRequestSchema = z.object({
+  contract: CheckableContractSchema,
+  weeklyHours: z.number().min(0).max(168).nullable().optional(),
+  minor: z.boolean().optional(),
+});
+
 // 위 검사에 걸렸을 때 사용자에게 보여줄 문구. 모양이 틀린 요청(직접 만든 요청 등)이면 null.
 export function firstIssueMessage(error: z.ZodError): string | null {
   return error.issues.find((i) => i.code === "custom")?.message ?? null;

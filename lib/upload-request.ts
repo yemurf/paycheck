@@ -1,14 +1,11 @@
 // 사진을 받아 AI로 읽는 API(계약서 /api/extract, 급여명세서 /api/payslip/extract)가 같이 쓰는 부분.
 import Anthropic from "@anthropic-ai/sdk";
+import type { ApiFailure } from "./api-response";
 import { ExtractionError, type ContractFile, type ImageMediaType } from "./extract";
 import { MAX_PAGES } from "./upload-limits";
 
 const MAX_BYTES = 5 * 1024 * 1024; // Claude 이미지 1장 한도
 const IMAGE_TYPES: ImageMediaType[] = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-
-export type ApiFailure = { status: number; code: string; message: string };
-
-export const failure = (f: ApiFailure) => Response.json({ error: { code: f.code, message: f.message } }, { status: f.status });
 
 // 요청: multipart/form-data, "images" 필드에 가린 사진 1~30장(MAX_PAGES) (브라우저에서 JPEG로 변환·축소한 것)
 // what: 안내 문구에 넣을 문서 이름 ("계약서", "급여명세서")
