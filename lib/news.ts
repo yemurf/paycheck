@@ -7,6 +7,7 @@
 // - slug는 주소에 들어가므로 영어 소문자와 숫자, 하이픈만 쓰고, 한 번 올린 소식의 slug는 바꾸지 않는다(공유한 링크가 깨진다).
 // - 신청 기간이 지난 소식은 고치거나 지운다(지난 날짜를 앞으로 할 일처럼 두지 않는다). 홈에 최신 세 개가 걸리니 더 신경 쓴다.
 // - 상세 화면에는 when이 보이지 않는다(목록 카드에만 있다). 언제부터·언제까지인지는 본문(body)에 꼭 적는다.
+// - 늘 보는 안내 글(입사 서류 등)은 category를 비우고 hideOnHome을 켠다. 칩 "전체"에서만 보이고, 홈의 최신 소식을 밀어내지 않는다.
 import { formatWon } from "../rules/helpers";
 import { BREAK_WAIVABLE_WORK_MINUTES, MIN_WAGE_BY_YEAR, WEEKS_PER_MONTH } from "../rules/standards";
 
@@ -15,7 +16,7 @@ export type NewsCategory = (typeof NEWS_CATEGORIES)[number];
 
 export type NewsItem = {
   slug: string;
-  category: NewsCategory;
+  category?: NewsCategory; // 비우면 칩 "전체"에서만 보이고, 상세 머리줄에는 "알바 소식"이 적힌다(늘 보는 안내 글)
   title: string;
   summary: string; // 목록 카드와 상세의 "한 줄 요약"
   body: string[]; // 상세 본문. 문단마다 하나
@@ -25,6 +26,7 @@ export type NewsItem = {
   // name은 버튼 "{name} 안내 보기"에 들어간다. date는 출처 글이 나온 날("2026. 8. 5."), 날짜가 없는 안내 페이지는 비운다
   source: { name: string; title: string; date?: string; url: string };
   action?: { label: string; href: string }; // 페이체크 안에서 이어서 할 일 (상세 아래 보조 버튼)
+  hideOnHome?: boolean; // 켜면 홈의 "알바 소식" 섹션(latestNews)에 고르지 않는다. 늘 보는 안내 글이 새 소식을 밀어내지 않게
   isNew?: boolean; // 켜면 소식 목록과 홈의 알바 소식 섹션에서 제목 끝에 빨간 "N" 배지가 붙는다(화면 낭독기는 "새 소식")
 };
 
@@ -129,6 +131,47 @@ export const NEWS: NewsItem[] = [
       url: "https://sc.nts.go.kr/nts/na/ntt/selectNttInfo.do?mi=2201&bbsId=1028&nttSn=1350715",
     },
   },
+  // ── 입사 서류: 늘 보는 안내 글이라 카테고리가 없고 홈에 띄우지 않는다(목록에서는 이 자리). 2026-12-18에 법령 원문과 대조했다 ──
+  {
+    slug: "health-certificate",
+    title: "카페·음식점 알바는 일하기 전에 보건증부터 받아요",
+    summary: "음식을 만들거나 파는 일은 첫 출근 전에 건강진단을 받아야 해요.",
+    body: [
+      "보건증의 정식 이름은 ‘식품위생 분야 종사자 건강진단 결과서’예요. 카페, 음식점, 빵집, 아이스크림 가게처럼 음식을 만들거나 보관하거나 파는 일을 직접 한다면, 일을 시작하기 전에 미리 건강진단을 받아야 해요. 사장님도 건강진단을 받지 않은 사람에게 이 일을 맡길 수 없어요.",
+      "완전히 포장된 음식만 나르거나 파는 일은 빠져요. 편의점처럼 대부분 포장된 물건을 팔아도 가게에서 직접 만드는 음식이 있으면 달라질 수 있으니, 사장님께 물어보세요.",
+      "검사는 장티푸스, 파라티푸스, 폐결핵 세 가지이고, 보건소나 병원·의원에서 받아요. 보건소 수수료는 지역마다 달라요. 결과를 언제 받을 수 있는지와 함께 가까운 보건소에 미리 물어보면 좋아요.",
+      "보건증은 1년 동안 유효해요. 계속 일한다면 유효기간이 끝나는 날 앞뒤 30일 안에 다시 받아야 해요.",
+    ],
+    when: "일하기 전에 미리",
+    postedOn: "2026-12-18",
+    checkedOn: "2026-12-18",
+    source: {
+      name: "국가법령정보센터",
+      title: "식품위생법 시행규칙 제49조(건강진단 대상자)",
+      url: "https://www.law.go.kr/법령/식품위생법시행규칙/제49조",
+    },
+    hideOnHome: true,
+  },
+  {
+    slug: "background-check-consent",
+    title: "학원·PC방 알바는 범죄경력 조회 동의서를 써요",
+    summary: "아동·청소년이 오는 곳은 법에 따라 일할 사람의 성범죄 경력을 꼭 확인해요.",
+    body: [
+      "아이들이 다니는 학원, 아동·청소년을 가르치는 과외, PC방, 청소년실이 있는 노래방, 아이들이 이용하는 체육시설, 어린이집, 아이돌봄 기관처럼 아동·청소년이 오는 곳은 법에서 ‘아동·청소년 관련기관’으로 정해 두었어요. 이런 곳은 일하는 사람의 성범죄 경력을 꼭 확인해야 해요.",
+      "경력 조회는 본인이 동의해야 할 수 있어서, 입사할 때 동의서를 받아요. 이상한 서류가 아니라 법에 따른 절차예요. 학원·어린이집·체육시설처럼 아동학대 범죄 경력도 확인해야 하는 곳은 그 동의서도 함께 받을 수 있어요.",
+      "법에는 내가 직접 조회 회신서를 떼어 내는 방법도 있어요. 동의서를 쓸지 회신서를 낼지는 일할 곳에 물어보세요.",
+      "가정집에서 직접 구한 베이비시터 일은 이 목록에 없어요. 아이돌봄 기관을 통해 일한다면 조회 대상이에요.",
+    ],
+    when: "입사할 때",
+    postedOn: "2026-12-18",
+    checkedOn: "2026-12-18",
+    source: {
+      name: "국가법령정보센터",
+      title: "아동ㆍ청소년의 성보호에 관한 법률 제56조(아동ㆍ청소년 관련기관등에의 취업제한 등)",
+      url: "https://www.law.go.kr/법령/아동ㆍ청소년의성보호에관한법률/제56조",
+    },
+    hideOnHome: true,
+  },
   {
     slug: "youth-future-savings",
     category: "청년 혜택",
@@ -191,18 +234,19 @@ export const NEWS: NewsItem[] = [
   },
 ];
 
-// "바뀌는 법 · 2027년 1월 1일부터"
+// "바뀌는 법 · 2027년 1월 1일부터". 카테고리가 없는 안내 글은 "입사할 때"처럼 언제만
 export function newsMeta(item: Pick<NewsItem, "category" | "when">): string {
-  return `${item.category} · ${item.when}`;
+  return item.category ? `${item.category} · ${item.when}` : item.when;
 }
 
 export function findNews(slug: string): NewsItem | undefined {
   return NEWS.find((item) => item.slug === slug);
 }
 
-// 홈의 "알바 소식" 섹션: 최근에 올린 순서로 n개. 같은 날 올렸으면 파일에 적은 순서
+// 홈의 "알바 소식" 섹션: 최근에 올린 순서로 n개. 같은 날 올렸으면 파일에 적은 순서. hideOnHome인 안내 글은 고르지 않는다
 export function latestNews(n: number): NewsItem[] {
   return NEWS.map((item, i) => ({ item, i }))
+    .filter(({ item }) => !item.hideOnHome)
     .sort((a, b) => b.item.postedOn.localeCompare(a.item.postedOn) || a.i - b.i)
     .slice(0, n)
     .map(({ item }) => item);

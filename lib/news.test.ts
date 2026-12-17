@@ -24,9 +24,9 @@ describe("알바 소식 데이터", () => {
     expect(new Set(NEWS.map((item) => item.slug)).size).toBe(NEWS.length);
   });
 
-  it("카테고리는 칩 세 가지 중 하나이고, 날짜는 YYYY-MM-DD다", () => {
+  it("카테고리는 비었거나 칩 세 가지 중 하나이고, 날짜는 YYYY-MM-DD다", () => {
     for (const item of NEWS) {
-      expect(NEWS_CATEGORIES, item.slug).toContain(item.category);
+      if (item.category) expect(NEWS_CATEGORIES, item.slug).toContain(item.category);
       expect(item.postedOn, item.slug).toMatch(ISO_DATE);
       expect(item.checkedOn, item.slug).toMatch(ISO_DATE);
     }
@@ -39,6 +39,10 @@ describe("알바 소식 데이터", () => {
       expect(item.body.length, item.slug).toBeGreaterThan(0);
       for (const p of item.body) expect(p.trim(), item.slug).not.toBe("");
     }
+  });
+
+  it("카테고리가 없는 안내 글은 홈에 띄우지 않는다(새 소식을 밀어내지 않게)", () => {
+    for (const item of NEWS) if (!item.category) expect(item.hideOnHome, item.slug).toBe(true);
   });
 
   it("보조 버튼은 페이체크 안의 주소로만 보낸다", () => {
@@ -70,6 +74,10 @@ describe("도우미", () => {
     expect(newsMeta({ category: "바뀌는 법", when: "2027년 1월 1일부터" })).toBe("바뀌는 법 · 2027년 1월 1일부터");
   });
 
+  it("카테고리가 없으면 작은 글씨는 '언제'만", () => {
+    expect(newsMeta({ when: "입사할 때" })).toBe("입사할 때");
+  });
+
   it("없는 slug는 찾지 못한다", () => {
     expect(findNews("no-such-news")).toBeUndefined();
   });
@@ -82,7 +90,14 @@ describe("도우미", () => {
 
   it("홈에 고를 개수가 0이면 하나도 없고, 소식보다 많으면 있는 만큼만", () => {
     expect(latestNews(0)).toEqual([]);
-    expect(latestNews(NEWS.length + 5).length).toBe(NEWS.length);
+    const onHome = NEWS.filter((item) => !item.hideOnHome);
+    expect(latestNews(NEWS.length + 5).length).toBe(onHome.length);
+  });
+
+  it("hideOnHome인 소식은 올린 날이 늦어도 홈에 고르지 않는다", () => {
+    const hidden = NEWS.filter((item) => item.hideOnHome).map((item) => item.slug);
+    expect(hidden.length).toBeGreaterThan(0);
+    for (const item of latestNews(NEWS.length)) expect(hidden, item.slug).not.toContain(item.slug);
   });
 
   it("홈에 고른 소식은 겹치지 않고, 모두 상세 주소가 있다(홈 카드가 404로 가지 않는다)", () => {

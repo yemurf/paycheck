@@ -25,6 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/news/[slug]">): P
 // /news/:slug — 소식 상세 (피그마 "16 소식 상세", 12/11에 고친 시안: ‹ 옆에 카테고리, 날짜 알약 없음).
 // 날짜(when)는 상세에 따로 보이지 않는다. 언제 일인지는 본문에 적는다(lib/news.ts 맨 위 규칙).
 // 머리줄의 카테고리는 화면 제목이 아니라서 p로 두고, 화면 제목(h1)은 소식 제목이다.
+// 카테고리가 없는 안내 글(입사 서류 등)은 머리줄에 "알바 소식"을 적는다.
 // ‹ 는 늘 목록으로 간다(공개 화면이라 밖에서 바로 들어와도 페이체크 안에 남게. app/news/page.tsx 참고).
 export default async function NewsDetailPage({ params }: PageProps<"/news/[slug]">) {
   const item = findNews((await params).slug);
@@ -32,7 +33,7 @@ export default async function NewsDetailPage({ params }: PageProps<"/news/[slug]
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <ScreenHeader title={item.category} titleAs="p" backHref="/news" />
+      <ScreenHeader title={item.category ?? "알바 소식"} titleAs="p" backHref="/news" />
 
       <article>
         <h1 className="text-balance text-title1 text-zinc-900">{item.title}</h1>
