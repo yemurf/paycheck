@@ -32,7 +32,15 @@ type Row = {
 // 사장님께 말할 것(홈, /issues)에 보여 줄 항목: "기준과 달라요"와 "확인이 필요해요"만.
 // 제목과 한 줄 요약은 판정 결과(RuleResult)의 것을 그대로 쓴다. 화면에서 다시 지어내지 않는다(결과 화면과 같은 말이어야 한다).
 // request: 사장님께 보낼 문장. /issues의 전체 문장 복사(F 묶음, docs/plan-copy-all.md)가 모은다. 문장이 없는 항목에는 칸이 없다.
-export type SavedIssue = { ruleId: RuleId; status: Exclude<Status, "ok">; title: string; summary: string; request?: string };
+// missing: 필수 기재사항(R5)에서 빠진 항목. 전체 문장 복사가 휴게시간 카드와 겹치는 말을 뺄 때 쓴다(components/issues/copy-all.ts).
+export type SavedIssue = {
+  ruleId: RuleId;
+  status: Exclude<Status, "ok">;
+  title: string;
+  summary: string;
+  request?: string;
+  missing?: string[];
+};
 
 // 목록에 보여줄 요약. 내 계약서 카드는 급여명세서를 무엇과 대조하는지(시급, 주 근로시간, 주휴수당, 수습)를 보여준다.
 export type SavedSummary = {
@@ -68,7 +76,14 @@ export function summarize(
   for (const r of withRequests(row).results) {
     counts[r.status]++;
     if (r.status !== "ok") {
-      issues.push({ ruleId: r.id, status: r.status, title: r.title, summary: r.summary, ...(r.request && { request: r.request }) });
+      issues.push({
+        ruleId: r.id,
+        status: r.status,
+        title: r.title,
+        summary: r.summary,
+        ...(r.request && { request: r.request }),
+        ...(r.missing?.length ? { missing: r.missing } : {}),
+      });
     }
   }
   return {

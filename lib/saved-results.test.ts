@@ -186,7 +186,14 @@ describe("목록 요약의 사장님께 말할 것", () => {
     const summary = summarize(built);
     const expected = built.result.results
       .filter((r) => r.status !== "ok")
-      .map((r) => ({ ruleId: r.id, status: r.status, title: r.title, summary: r.summary, ...(r.request && { request: r.request }) }));
+      .map((r) => ({
+        ruleId: r.id,
+        status: r.status,
+        title: r.title,
+        summary: r.summary,
+        ...(r.request && { request: r.request }),
+        ...(r.missing?.length ? { missing: r.missing } : {}),
+      }));
     expect(expected.length).toBeGreaterThan(0); // 샘플 계약서에는 기준과 다른 조항이 있다
     expect(summary.issues).toEqual(expected);
     expect(summary.issues.length).toBe(summary.counts.problem + summary.counts.check);

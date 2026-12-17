@@ -1,16 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { ASK, correctionRequest, REQUEST_BREAK_NOT_WAIVED, REQUEST_BREAK_UNSTATED } from "../../rules/correction-requests";
 import { PAYSLIP_ASK, PAYSLIP_FIX } from "../../rules/payslip/requests";
+import { checkContract } from "../../rules";
 import type { RuleResult } from "../../rules/types";
+import { MOCK_EXTRACTION } from "../../lib/mock-extraction";
 import { openIssues, storeNames, type Issue } from "./collect";
 import {
+  BREAK_ITEM,
   COPY_CLOSING,
   COPY_GREETING,
   copyAll,
   copyButtonLabel,
   joinRequests,
   NO_REQUESTS,
-  R5_BREAK_ONLY,
   skippedNote,
   stripGreeting,
 } from "./copy-all";
@@ -264,23 +266,44 @@ describe("가게마다 나눠 글 만들기", () => {
   });
 });
 
-describe("휴게시간 문장 겹침 (임시)", () => {
-  const r5 = correctionRequest(rule("R5", { status: "check", missing: ["휴게시간"] }));
+describe("휴게시간 문장 겹침", () => {
+  const r5Issue = (missing: string[]) =>
+    issue({ ruleId: "R5", status: "check", request: correctionRequest(rule("R5", { status: "check", missing })), missing });
+  const breakIssue = () => issue({ ruleId: "R4", status: "check", request: REQUEST_BREAK_UNSTATED });
 
-  it("R5 문장 틀이 바뀌면 이 테스트가 알린다", () => {
-    expect(r5).toBe(R5_BREAK_ONLY);
+  it("휴게시간이 안 적힌 계약서는 R4가 휴게시간 카드 문장을, R5가 빠진 항목에 BREAK_ITEM을 낸다", () => {
+    const contract = { ...MOCK_EXTRACTION, schedule: MOCK_EXTRACTION.schedule.map((e) => ({ ...e, break_minutes: null })) };
+    const { results } = checkContract({ contract, today: new Date("2026-12-18") });
+    expect(results.find((r) => r.id === "R4")?.request).toBe(REQUEST_BREAK_UNSTATED);
+    expect(results.find((r) => r.id === "R5")?.missing).toContain(BREAK_ITEM);
   });
 
-  it("휴게시간 카드 문장이 같이 있으면 R5의 '휴게시간 항목이 빠져' 문장은 빠진다", () => {
-    const result = copyAll([issue({ request: REQUEST_BREAK_UNSTATED }), issue({ request: r5 }), issue()], names);
-    expect(result.groups[0].text).not.toContain("휴게시간 항목이 빠져");
+  it("휴게시간만 빠졌으면 한 글에서 R5 문장이 빠진다", () => {
+    const result = copyAll([breakIssue(), r5Issue([BREAK_ITEM]), issue()], names);
+    expect(result.groups[0].text).not.toContain("항목이 빠져");
     expect(result.groups[0].text).toContain(stripGreeting(REQUEST_BREAK_UNSTATED));
+    expect(result.groups[0].count).toBe(2);
+    expect(result.skipped).toBe(0);
+  });
+
+  it("휴게시간과 다른 항목이 같이 빠졌으면 R5 문장에서 휴게시간만 뺀다", () => {
+    const result = copyAll([breakIssue(), r5Issue([BREAK_ITEM, "휴일(주휴일)", "근무 장소"])], names);
+    expect(result.groups[0].text).toContain("근로계약서에 휴일(주휴일), 근무 장소 항목이 빠져");
+    expect(result.groups[0].text).not.toContain(`${BREAK_ITEM},`);
     expect(result.groups[0].count).toBe(2);
   });
 
-  it("휴게시간 카드 문장이 없거나, R5가 다른 항목도 말하면 그대로 둔다", () => {
-    expect(copyAll([issue({ request: r5 }), issue()], names).groups[0].text).toContain("휴게시간 항목이 빠져");
-    const both = correctionRequest(rule("R5", { status: "check", missing: ["휴게시간", "휴일(주휴일)"] }));
-    expect(copyAll([issue({ request: REQUEST_BREAK_UNSTATED }), issue({ request: both })], names).groups[0].text).toContain("휴게시간, 휴일(주휴일) 항목이 빠져");
+  it("휴게시간 카드 문장이 없거나, 다른 가게의 것이면 R5 문장을 그대로 둔다", () => {
+    const r5 = r5Issue([BREAK_ITEM, "휴일(주휴일)"]);
+    expect(copyAll([r5, issue()], names).groups[0].text).toContain(stripGreeting(r5.request!));
+    const other = issue({ contractId: "store", ruleId: "R4", status: "check", request: REQUEST_BREAK_UNSTATED });
+    expect(copyAll([r5, other], names).groups[0].text).toBe(r5.request);
+  });
+
+  it("카드·상세에서 쓰는 항목은 바꾸지 않는다", () => {
+    const r5 = r5Issue([BREAK_ITEM]);
+    const before = { ...r5 };
+    copyAll([breakIssue(), r5], names);
+    expect(r5).toEqual(before);
   });
 });

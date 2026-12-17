@@ -27,6 +27,7 @@ export type Issue = {
   request?: string; // 사장님께 보낼 문장(서버 요약에 있을 때만). 계약서는 예전에 저장한 것도 서버가 지금 규칙으로 채운다
   month?: string; // 급여명세서 항목의 일한 달 이름: "11월", 같은 계약서에 달 이름이 둘이면 "2026년 11월" (payslipMonths)
   payMonth?: string; // 급여명세서 항목의 일한 달 "2026-11". 달 이름을 날짜 순서로 늘어놓을 때 쓴다
+  missing?: string[]; // 필수 기재사항(R5)에서 빠진 항목. 전체 문장 복사가 휴게시간 카드와 겹치는 말을 뺄 때 쓴다
 };
 
 // 저장한 날짜("11월 6일")는 lib/format.ts에 있다. 여기서 가져다 쓰던 화면(components/my)을 위해 그대로 다시 내보낸다
@@ -99,6 +100,7 @@ export function collectIssues(contracts: Contract[], payslips: Payslip[] = []): 
           source: many ? contractSourceName(c, names) : "근로계약서",
           resolved: c.resolved?.includes(issue.ruleId) ?? false,
           ...(issue.request && { request: issue.request }),
+          ...(issue.missing && { missing: issue.missing }),
         }),
       ),
     })),
