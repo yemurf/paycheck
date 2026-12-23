@@ -8,9 +8,10 @@ export const metadata: Metadata = {
 };
 
 const OWNER_EMAIL = "yejin@mjc.ac.kr";
-const EFFECTIVE_DATE = "2026년 12월 11일";
+const EFFECTIVE_DATE = "2026년 12월 24일";
 
 // 개인정보 보호법 제30조의 개인정보처리방침이다. 사실과 다르면 안 되는 문서라,
+// AI 서비스의 보관 설정은 lib/claude.ts의 noRetention, 외부 전송 차단은 next.config.ts의 CSP다.
 // 처리 방식(받는 값, 전송처, 저장 여부, 보관 기간, 쿠키)을 바꾸면 이 페이지도 같이 고친다.
 // 탈퇴(app/api/auth/withdraw)의 처리 순서를 바꾸면 '2. 보관 기간'과 '5. 이용자의 권리'도 같이 고친다.
 // 급여명세서 대조 결과 저장(lib/payslip-results.ts)이나 지우는 곳(화면)이 바뀌어도 '2'와 '5'를 같이 고친다.
@@ -98,8 +99,8 @@ export default function PrivacyPage() {
             <strong>이용 기록</strong>: 누구인지 알 수 없는 통계라 서비스를 운영하는 동안 보관해요.
           </li>
           <li>
-            서비스를 끝내면 저장한 결과를 모두 지워요. AI 서비스와 서버 호스팅 회사는 각 회사의 정책에 따라 처리 기록을
-            일정 기간 보관할 수 있어요.
+            서비스를 끝내면 저장한 결과를 모두 지워요. 서버 호스팅 회사는 회사의 정책에 따라 처리 기록을 일정 기간 보관할
+            수 있어요. AI 서비스의 보관은 4번에 적었어요.
           </li>
         </ul>
       </Section>
@@ -115,6 +116,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>OpenRouter, Inc.</strong>: 사진과 입력값을 Claude AI로 전달해 계약서를 읽고 설명을 만들어요.
+            Claude AI는 Google LLC와 Amazon Web Services, Inc.의 클라우드에서 돌아가요.
           </li>
           <li>
             <strong>Supabase, Inc.</strong>: 로그인해서 저장한 결과(계약 내용과 점검 결과, 급여명세서 계산 결과), 가입
@@ -132,8 +134,9 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>받는 곳</strong>: OpenRouter, Inc.(미국, privacy@openrouter.ai)와, OpenRouter가 연결하는 Claude AI
-            제공 회사(Anthropic, PBC, 미국, privacy@anthropic.com. 또는 Claude를 운영하는 클라우드 회사). 서버 호스팅은
-            Vercel Inc.(미국, privacy@vercel.com)
+            클라우드 회사 두 곳 가운데 하나(Google LLC, 미국, googlekrsupport@google.com. 또는 Amazon Web Services,
+            Inc., 미국, aws-korea-privacy@amazon.com). 두 회사는 미국이 아닌 나라의 데이터센터에서 처리할 수도 있어요.
+            서버 호스팅은 Vercel Inc.(미국, privacy@vercel.com)
           </li>
           <li>
             <strong>보내는 때와 방법</strong>: &lsquo;분석하기&rsquo;, &lsquo;점검하기&rsquo;, &lsquo;계산해 보기&rsquo;를 누를 때마다 암호화된
@@ -141,8 +144,9 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>쓰는 곳과 보관 기간</strong>: 계약서·명세서를 읽고 설명을 만드는 데에만 써요. 보낸 사진은 페이체크가
-            저장하지 않고(로그인해서 저장하는 결과는 2번), 받는 회사는 각 회사의 정책에 따라 처리 기록을 일정 기간 보관한
-            뒤 지워요.
+            저장하지 않아요(로그인해서 저장하는 결과는 2번). AI 서비스에는 사진과 입력값을 처리한 뒤 보관하지 않는
+            곳으로만 보내도록 설정했어요. 다만 아동 성착취물로 의심되는 내용은 검토와 신고를 위해 보관될 수 있고, 요청한
+            때와 사용량 같은 처리 기록(사진과 입력값은 빼고)은 남을 수 있어요.
           </li>
           <li>
             <strong>거부하는 방법</strong>: 사진을 올리지 않으면 해외로 보내지 않아요. 이 경우 계약서 점검은 쓸 수 없어요.
@@ -195,6 +199,9 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-2 pl-5">
           <li>사진은 저장하지 않고, 올리기 전에 민감한 정보를 가리도록 안내해요.</li>
           <li>모든 연결은 암호화(HTTPS)해요.</li>
+          <li>
+            우리 사이트가 아닌 곳의 스크립트를 실행하거나, 화면에 있는 사진을 다른 서버로 보내지 못하게 브라우저 보안 설정을 해 두었어요.
+          </li>
           <li>
             저장한 결과는 서버만 아는 비밀 키로만 읽고 쓸 수 있어요. 브라우저에서 데이터베이스에 바로 접근할 수 없어요.
           </li>
