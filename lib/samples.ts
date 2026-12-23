@@ -9,7 +9,7 @@ export type Sample = {
   pages: string[]; // 계약서 장 순서대로. 업로드 한도(lib/upload-limits.ts) 안에서
 };
 
-// 앞의 넷은 팀원이 실제로 받은 계약서다 (주민등록번호·주소·연락처는 가렸고, 사진의 위치 정보는 지웠다).
+// 앞의 넷은 팀원이 실제로 받은 계약서다 (주민등록번호·주소·연락처·대표자 이름·서명과 약국·학원 이름은 가렸고, 사진의 위치 정보는 지웠다).
 // 뒤의 둘은 테스트용으로 만든 가상 계약서다.
 export const SAMPLES: Sample[] = [
   { id: "pharmacy", name: "약국 알바", pages: ["/samples/pharmacy-1.jpg", "/samples/pharmacy-2.jpg"] },
