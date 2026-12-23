@@ -1,7 +1,7 @@
 // 급여명세서 사진에서 값을 옮겨 적는다. 계약서 읽기(lib/extract.ts)와 같은 방식이고, 계산과 판정은 하지 않는다.
 import type Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { anthropic, MODEL, usageOf, type TokenUsage } from "./claude";
+import { anthropic, MODEL, noRetention, usageOf, type TokenUsage } from "./claude";
 import { aiRequestOptions } from "./upload-limits";
 import { ExtractionError, type ContractFile } from "./extract";
 import { PayslipExtractionSchema, type PayslipExtraction } from "./payslip-schema";
@@ -37,6 +37,7 @@ function toContentBlock(file: ContractFile): Anthropic.Beta.BetaContentBlockPara
 export async function extractPayslip(files: ContractFile[], onUsage?: (usage: TokenUsage) => void): Promise<PayslipExtraction> {
   const response = await anthropic.beta.messages.parse({
     model: MODEL,
+    ...noRetention(),
     max_tokens: 16000,
     thinking: { type: "adaptive" },
     output_config: { effort: "medium", format: betaZodOutputFormat(PayslipExtractionSchema) },

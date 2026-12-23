@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { anthropic, MODEL, usageOf, type TokenUsage } from "./claude";
+import { anthropic, MODEL, noRetention, usageOf, type TokenUsage } from "./claude";
 import { aiRequestOptions } from "./upload-limits";
 import {
   ModelExtractionSchema,
@@ -64,6 +64,7 @@ export async function extractContract(
 ): Promise<ContractExtraction> {
   const response = await anthropic.beta.messages.parse({
     model: MODEL,
+    ...noRetention(),
     max_tokens: 16000,
     thinking: { type: "adaptive" },
     output_config: {
