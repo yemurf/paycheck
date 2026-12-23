@@ -9,13 +9,19 @@ import { NOW, seed, USER, type ContractRow, type PayslipRow, type User } from ".
 
 export { expect };
 
-export const test = base.extend<{ guard: void; api: FakeServer }>({
+export const test = base.extend<{ allowCspBlocks: boolean; guard: void; api: FakeServer }>({
+  allowCspBlocks: [false, { option: true }],
   // 모든 테스트에 저절로 붙는다
   guard: [
-    async ({ page }, use) => {
+    async ({ page, allowCspBlocks }, use) => {
       // 화면에서 잡히지 않은 오류가 하나라도 나면 그 테스트는 실패다
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
+      // CSP(next.config.ts)가 우리 화면의 무언가를 막아도 실패다. 일부러 막히는지 보는 테스트(csp.spec.ts)만 이 검사를 끈다
+      page.on("console", (message) => {
+        if (allowCspBlocks || message.type() !== "error") return;
+        if (message.text().includes("Content Security Policy")) errors.push(message.text());
+      });
       // 방문 기록(components/VisitBeacon.tsx)은 서버에 보내지 않는다. 탭마다 한 번 가서, 그대로 두면 분당 요청 한도(lib/rate-limit.ts)를 테스트가 쓴다
       await page.route("**/api/visit", (route) => route.fulfill({ status: 204 }));
       await use();
