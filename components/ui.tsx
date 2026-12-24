@@ -220,8 +220,9 @@ export function useHideWhileWorking(working: boolean) {
   };
 }
 
-// AI가 일하는 동안 보여주는 전체 화면. 경과 시간에 따라 문구가 넘어가고, 진행 막대는 90%까지 천천히 찬다.
-// 실제 진행률이 아니라 기다림을 덜 지루하게 하는 장치라서 100%는 응답이 왔을 때만 된다(화면이 바뀜).
+// AI가 일하는 동안 보여주는 전체 화면. 경과 시간에 따라 문구가 넘어가고, 강아지가 문서를 읽는다.
+// 진행 막대는 동작 줄이기를 켰을 때만 보인다: 평소에는 강아지 문서의 줄도 막대처럼 차서 막대가 두 개로 보인다.
+// 막대는 실제 진행률이 아니라 예상 시간으로 90%까지만 천천히 찬다. 100%는 응답이 왔을 때만 된다(화면이 바뀜).
 export function WorkingScreen({
   title,
   steps,
@@ -230,8 +231,8 @@ export function WorkingScreen({
 }: {
   title: string;
   steps: { at: number; text: string }[]; // at: 이 문구가 나오는 시각(초)
-  expectedSeconds: number;
-  note?: string; // 진행 막대 아래 고정 안내 (예: 최대 걸리는 시간)
+  expectedSeconds: number; // 진행 막대가 차는 빠르기
+  note?: string; // 맨 아래 고정 안내 (예: 최대 걸리는 시간)
 }) {
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
@@ -277,10 +278,11 @@ export function WorkingScreen({
       <p key={current.text} className="mt-2 min-h-[1lh] animate-screen-in text-center text-body text-zinc-500">
         {current.text}
       </p>
-      <div className="mt-8 h-1.5 w-full max-w-60 overflow-hidden rounded-full bg-zinc-100">
+      {/* 동작 줄이기에서는 강아지가 가만히 있어서, 막대까지 없으면 멈춘 화면처럼 보인다 */}
+      <div className="mt-8 hidden h-1.5 w-full max-w-60 overflow-hidden rounded-full bg-zinc-100 motion-reduce:block">
         <div className="h-full rounded-full bg-blue-600 transition-[width] duration-200" style={{ width: `${progress}%` }} />
       </div>
-      {note && <p className="mt-4 text-center text-body-sm text-zinc-500">{note}</p>}
+      {note && <p className="mt-8 text-center text-body-sm text-zinc-500 motion-reduce:mt-4">{note}</p>}
     </div>,
     document.body,
   );
