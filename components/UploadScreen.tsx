@@ -368,12 +368,12 @@ export function UploadScreen<T>({
             >
               분석하기
             </PrimaryButton>
-            {/* 해외 전송 알림. 받는 곳·나라·거부 방법은 개인정보처리방침 4장(개인정보 보호법 제28조의8 제1항 제3호 가목) */}
+            {/* AI가 사진을 읽는다는 알림. 해외로 보낸다는 것과 받는 곳·나라·거부 방법은 "자세히 보기"의 개인정보처리방침 4장에 있으니 링크를 빼지 않는다(개인정보 보호법 제28조의8 제1항 제3호 가목) */}
             {!isSample && (
               <p className="text-center text-body-sm text-zinc-500">
-                <span className={LINE}>사진은 해외 AI 서비스로 보내 분석하고,</span>
+                <span className={LINE}>AI가 사진 속 글자만 읽어내요.</span>
                 <span className={LINE}>
-                  저장하지 않아요.{" "}
+                  사진은 저장하지 않아요.{" "}
                   <Link href="/privacy" target="_blank" className="underline underline-offset-2">
                     자세히 보기
                   </Link>
@@ -483,7 +483,7 @@ function MaskGuide({ items, note, tips }: { items: string; note?: string[]; tips
       {/* 목록과 부탁하는 말을 나누지 않고 한 문장으로 잇는다: 나누면 폰에서 세 줄이 된다 */}
       <MaskWarning lines={[`${items}는 직접 가려 주세요`]} />
       <p className="px-1 text-body-sm text-zinc-600">
-        {["사진을 고른 뒤 가릴 곳을 끌면 까맣게 칠해져요.", ...(note ?? [])].map((sentence) => (
+        {["사진을 고르면 개인정보를 바로 가릴 수 있어요.", ...(note ?? [])].map((sentence) => (
           <span key={sentence} className={LINE}>
             {sentence}
           </span>
