@@ -61,7 +61,7 @@ export async function addSessionCookie(context: BrowserContext, baseURL: string,
 // 화면 제목(h1). 흐름의 어느 화면인지는 제목으로 안다
 export const TITLE = {
   chooser: "무엇을 확인할까요?",
-  start: "개인정보를 가린 계약서 사진을 준비해 주세요",
+  start: "계약서 사진을 준비해 주세요",
   upload: "계약서 사진 올리기",
   confirm: "읽은 내용 확인하기",
   result: "점검 결과",
@@ -97,6 +97,21 @@ export const FILES = {
   photo: path.join(ROOT, "public/samples/sample-contract.png"),
   pdf: path.join(ROOT, "샘플_근로계약서_하루커피.pdf"),
 };
+
+// 사진을 고르면 저절로 열리는 가리기 화면(components/MaskEditor.tsx). 새로 올린 장을 한 장씩 보여 준다
+export function maskEditor(page: Page): Locator {
+  return page.getByRole("dialog", { name: /가리기$/ });
+}
+
+// 가리기 화면에서 아무것도 가리지 않고 장마다 "가리기 완료"를 눌러 사진 목록으로 간다
+export async function passMaskEditor(page: Page, pages = 1) {
+  const editor = maskEditor(page);
+  for (let i = 1; i <= pages; i++) {
+    if (pages > 1) await expect(editor.getByText(`${pages}장 중 ${i}장`)).toBeVisible();
+    await editor.getByRole("button", { name: "가리기 완료" }).click();
+  }
+  await expect(editor).toHaveCount(0);
+}
 
 // 샘플 체험으로 읽은 내용 확인 화면까지 간다.
 // 모의 AI(MOCK_AI=1)는 어떤 샘플을 골라도 하루커피 계약서(lib/mock-extraction.ts)를 돌려준다:

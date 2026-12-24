@@ -10,13 +10,13 @@ import { loadPdfPages, PdfError } from "@/lib/pdf";
 import { SAMPLES, type SampleId } from "@/lib/samples";
 import { MAX_PAGES } from "@/lib/upload-limits";
 import type { FlowStep } from "./flow-steps";
+import { MaskEditor } from "./MaskEditor";
 import {
   ErrorBox,
   MaskCheck,
   MaskWarning,
   PrimaryButton,
   ScreenHeader,
-  SecondaryButton,
   useHideWhileWorking,
   WorkingScreen,
 } from "./ui";
@@ -37,7 +37,7 @@ export type UploadDoc = {
   // 가리는 방법 아래의 도움말. 도움말 하나를 문장별로 나눠 적는다 (문장마다 줄을 나눠 보여 준다)
   // 한 문장이 길어 중간에서 어색하게 끊기면 그 문장도 의미 묶음으로 나눠 적는다
   tips: string[][];
-  // 가려야 할 정보. 문구에 "{maskItems}는", "{maskItems}가"로 붙으니 받침 없는 말로 끝낸다
+  // 가려야 할 정보. 문구에 "{maskItems}는"으로 붙으니 받침 없는 말로 끝낸다
   maskItems: string;
   maskNote?: string[]; // 빨간 경고 상자 아래에 덧붙이는 설명 (문장별)
 };
@@ -59,12 +59,6 @@ const CONTRACT_DOC: UploadDoc = {
   tips: [
     ["계약서 전체가 나오게, 밝은 곳에서 찍은 사진이 좋아요"],
     ["계약서가 여러 장이면 모두 올려 주세요"],
-    // 둘째 문장은 한 줄에 안 들어가서 '사진 앱이나 갤러리'가 갈라지지 않게 미리 나눠 둔다
-    [
-      "PDF는 가릴 정보가 모두 가려진 것만 올려 주세요.",
-      "가려져 있지 않다면 화면을 캡처해",
-      "사진 앱이나 갤러리에서 가린 뒤 올려 주세요",
-    ],
   ],
   maskItems: CONTRACT_MASK_ITEMS,
   // '근무 장소'는 R5(필수 기재사항)가 보는 항목이라, 가리면 빠진 항목으로 잘못 나온다
@@ -101,19 +95,25 @@ export function UploadScreen<T>({
   const [loading, setLoading] = useState(false);
   const rememberScroll = useHideWhileWorking(loading); // 분석하는 동안 이 화면을 감추고, 실패하면 보던 자리로
   const [error, setError] = useState<string | null>(null);
-  // 크게 볼 사진들과 처음 보여줄 장. 여러 장이면 넘겨 볼 수 있다
-  const [viewing, setViewing] = useState<{ srcs: string[]; start: number } | null>(null);
+  const [viewing, setViewing] = useState<string[] | null>(null); // 크게 볼 샘플의 장들
+  const [masking, setMasking] = useState<string[] | null>(null); // 가리기 화면에서 볼 장들(id)
   const [converting, setConverting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  // "모두 가렸어요"에 체크한 사진 묶음. 사진을 더하거나 빼면 새 묶음이 되어 체크가 저절로 풀린다(새 사진은 아직 확인하지 않았다)
+  // "모두 가렸어요"에 체크한 사진 묶음. 사진을 더하거나 빼거나 더 가리면 새 묶음이 되어 체크가 저절로 풀린다
   const [maskCheckedFor, setMaskCheckedFor] = useState<Photo[] | null>(null);
   const maskChecked = maskCheckedFor === photos;
+  const unmasked = photos.filter((p) => p.masks == null).map((p) => p.id); // 아직 가리기 화면을 거치지 않은 장
+  // 사진을 여는 동안이나 가린 사진을 만드는 동안 목록이 바뀔 수 있어서, 끝났을 때의 목록에 넣는다
+  const latest = useRef(photos);
+  useEffect(() => {
+    latest.current = photos;
+  });
   const input = useRef<HTMLInputElement>(null);
 
   // 장이 많으면(긴 PDF) 3열로 작게 보여 준다
   const compact = photos.length > 4;
 
-  // 사진은 바로 줄이고, PDF는 앞에서부터 남은 장 수만큼 이미지로 바꾼다
+  // 사진은 바로 줄이고, PDF는 앞에서부터 남은 장 수만큼 이미지로 바꾼다. 다 열면 새로 올린 장만 가리기 화면에서 차례로 보여 준다
   async function addFiles(list: FileList | null) {
     if (!list || list.length === 0) return;
     setError(null);
@@ -147,7 +147,23 @@ export function UploadScreen<T>({
     } finally {
       setConverting(false);
     }
-    if (added.length > 0) onPhotosChange([...photos, ...added]);
+    if (added.length === 0) return;
+    onPhotosChange([...latest.current, ...added]);
+    setMasking(added.map((p) => p.id));
+  }
+
+  // 목록에서 사진을 눌렀을 때. 이미 가린 장이면 그 장만 더 가리고, 아직이면 그 장부터 남은 장을 이어서 가린다
+  function openMask(id: string) {
+    const at = unmasked.indexOf(id);
+    setMasking(at < 0 ? [id] : [...unmasked.slice(at), ...unmasked.slice(0, at)]);
+  }
+
+  // 한 장을 가렸다. 가리기 전 사진과 바꿔치기하고 옛 미리보기 주소를 놓는다
+  function replacePhoto(done: Photo) {
+    const old = latest.current.find((p) => p.id === done.id);
+    if (!old) return URL.revokeObjectURL(done.src); // 가린 사진을 만드는 사이에 그 장을 뺐다
+    if (old.src !== done.src) URL.revokeObjectURL(old.src);
+    onPhotosChange(latest.current.map((p) => (p.id === done.id ? done : p)));
   }
 
   function removePhoto(id: string) {
@@ -172,7 +188,10 @@ export function UploadScreen<T>({
   return (
     // 분석하는 동안에는 이 화면을 감춘다. 덮개(WorkingScreen, body에 뜬다) 아래에서 스크롤되며 꺼진 버튼이 비치지 않게
     <div className={`flex flex-1 flex-col ${loading ? "hidden" : ""}`}>
-      {viewing && <PhotoViewer name={doc.name} srcs={viewing.srcs} start={viewing.start} onClose={() => setViewing(null)} />}
+      {viewing && <PhotoViewer name={doc.name} srcs={viewing} onClose={() => setViewing(null)} />}
+      {masking && (
+        <MaskEditor name={doc.name} photos={photos} ids={masking} onDone={replacePhoto} onClose={() => setMasking(null)} />
+      )}
       {loading && (
         // AI를 기다리는 최대 시간이 1분 가까이 된다 (1~2장은 30초에 재시도 1번, 3장 이상은 55초. lib/upload-limits.ts)
         <WorkingScreen
@@ -206,7 +225,8 @@ export function UploadScreen<T>({
             </span>
           </p>
         ) : (
-          <MaskGuide items={doc.maskItems} note={doc.maskNote} tips={doc.tips} />
+          // 사진을 올린 뒤에는 숨긴다: 이미 읽고 지나온 안내가 사진 목록을 화면 아래로 밀어낸다
+          photos.length === 0 && <MaskGuide items={doc.maskItems} note={doc.maskNote} tips={doc.tips} />
         )}
 
         {isSample && (
@@ -255,7 +275,7 @@ export function UploadScreen<T>({
                     )}
                     <button
                       type="button"
-                      onClick={() => setViewing({ srcs: s.pages, start: 0 })}
+                      onClick={() => setViewing(s.pages)}
                       aria-label={`${s.name} 계약서 크게 보기`}
                       className="absolute inset-x-0 bottom-0 flex min-h-11 items-end justify-center gap-1 rounded-b-xl bg-gradient-to-t from-black/60 to-transparent pb-2 text-caption font-semibold text-white"
                     >
@@ -273,12 +293,15 @@ export function UploadScreen<T>({
         )}
 
         {!isSample && photos.length > 0 && (
-          <ul className={`mt-6 grid gap-3 ${compact ? "grid-cols-3" : "grid-cols-2"}`}>
+          <ul className={`grid gap-3 ${compact ? "grid-cols-3" : "grid-cols-2"}`}>
+            {/* 몇 번째 장인지, 몇 곳을 가렸는지는 적지 않는다: 순서는 놓인 자리로, 가린 곳은 사진으로 보인다(12/24).
+                아직 가리기 화면을 거치지 않은 장만 어둡게 덮어 알린다 */}
             {photos.map((p, i) => (
               <li key={p.id} className="relative animate-screen-in">
                 <button
-                  onClick={() => setViewing({ srcs: photos.map((x) => x.src), start: i })}
-                  aria-label={`${doc.name} ${i + 1}장 크게 보기`}
+                  onClick={() => openMask(p.id)}
+                  disabled={converting}
+                  aria-label={`${doc.name} ${i + 1}장 ${p.masks == null ? "가리기" : "더 가리기"}`}
                   className="relative block w-full overflow-hidden squircle-xl border border-zinc-200 transition active:scale-[0.98]"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- 로컬 object URL */}
@@ -287,38 +310,32 @@ export function UploadScreen<T>({
                     alt={`${doc.name} ${i + 1}장`}
                     className="aspect-[3/4] w-full object-cover object-top"
                   />
-                  {!compact && (
-                    <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-gradient-to-t from-black/60 to-transparent pt-6 pb-2 text-caption font-semibold text-white">
-                      <ZoomIn aria-hidden className="size-3.5" />
-                      눌러서 크게 보기
-                    </span>
+                  {p.masks == null && (
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/60 text-headline text-white">가리기</span>
                   )}
                 </button>
-                <span className="absolute top-2 left-2 rounded-full bg-black/60 px-2 py-0.5 text-caption font-semibold text-white">
-                  {p.fromPdf && !compact ? `${i + 1}장 · PDF` : `${i + 1}장`}
-                </span>
-                {!isSample && (
-                  <button
-                    onClick={() => removePhoto(p.id)}
-                    aria-label={`${i + 1}장 빼기`}
-                    className="absolute top-0 right-0 flex size-11 items-center justify-center"
-                  >
-                    {/* 보이는 원은 28px 그대로, 누르는 영역만 44px */}
-                    <span className="flex size-7 items-center justify-center rounded-full bg-black/60 text-white">
-                      <X aria-hidden className="size-4" />
-                    </span>
-                  </button>
-                )}
+                <button
+                  onClick={() => removePhoto(p.id)}
+                  disabled={converting}
+                  aria-label={`${i + 1}장 빼기`}
+                  className="absolute top-0 right-0 flex size-11 items-center justify-center"
+                >
+                  {/* 보이는 원은 28px 그대로, 누르는 영역만 44px */}
+                  <span className="flex size-7 items-center justify-center rounded-full bg-black/60 text-white">
+                    <X aria-hidden className="size-4" />
+                  </span>
+                </button>
               </li>
             ))}
-            {photos.length < MAX_PAGES && !isSample && (
+            {photos.length < MAX_PAGES && (
               <li>
                 <button
                   onClick={() => input.current?.click()}
+                  disabled={converting}
                   className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 squircle-xl border-2 border-dashed border-zinc-300 text-body-sm font-semibold text-zinc-500 transition active:scale-[0.98]"
                 >
                   <Plus aria-hidden className="size-6" strokeWidth={1.75} />
-                  다음 장 추가
+                  {converting ? "여는 중이에요…" : "다음 장 추가"}
                 </button>
               </li>
             )}
@@ -331,7 +348,7 @@ export function UploadScreen<T>({
         {notice && <p className="squircle-xl bg-zinc-100 px-4 py-3 text-body-sm text-zinc-700">{notice}</p>}
         {photos.length === 0 && !isSample ? (
           <PrimaryButton disabled={converting} onClick={() => input.current?.click()}>
-            {converting ? "PDF를 여는 중이에요…" : "가린 사진이나 PDF 고르기"}
+            {converting ? "PDF를 여는 중이에요…" : "사진이나 PDF 고르기"}
           </PrimaryButton>
         ) : (
           <>
@@ -339,8 +356,8 @@ export function UploadScreen<T>({
                 샘플은 이미 가린 예시라 묻지 않는다(하나를 골라야 분석할 수 있다) */}
             {!isSample && (
               <MaskCheck
-                lines={[`${doc.maskItems}를`, "모두 가렸어요"]}
                 checked={maskChecked}
+                disabled={unmasked.length > 0}
                 onChange={(on) => setMaskCheckedFor(on ? photos : null)}
               />
             )}
@@ -351,11 +368,6 @@ export function UploadScreen<T>({
             >
               분석하기
             </PrimaryButton>
-            {!isSample && photos.length < MAX_PAGES && (
-              <SecondaryButton disabled={converting} onClick={() => input.current?.click()}>
-                {converting ? "PDF를 여는 중이에요…" : `${doc.name} 다음 장 추가`}
-              </SecondaryButton>
-            )}
             {/* 해외 전송 알림. 받는 곳·나라·거부 방법은 개인정보처리방침 4장(개인정보 보호법 제28조의8 제1항 제3호 가목) */}
             {!isSample && (
               <p className="text-center text-body-sm text-zinc-500">
@@ -375,10 +387,11 @@ export function UploadScreen<T>({
   );
 }
 
-// 사진을 전체 화면으로 본다. 확대하면 가로로 넓어지고, 손가락으로 밀어서 구석까지 볼 수 있다.
-function PhotoViewer({ name, srcs, start, onClose }: { name: string; srcs: string[]; start: number; onClose: () => void }) {
+// 샘플 계약서를 전체 화면으로 본다. 내 사진은 가리기 화면(MaskEditor)에서 두 손가락으로 확대해 본다.
+// 확대하면 가로로 넓어지고, 손가락으로 밀어서 구석까지 볼 수 있다.
+function PhotoViewer({ name, srcs, onClose }: { name: string; srcs: string[]; onClose: () => void }) {
   const [zoomed, setZoomed] = useState(false);
-  const [page, setPage] = useState(start);
+  const [page, setPage] = useState(0);
   const src = srcs[page];
   const turn = (to: number) => {
     setPage(to);
@@ -460,17 +473,17 @@ function PhotoViewer({ name, srcs, start, onClose }: { name: string; srcs: strin
   );
 }
 
-// 올리기 전 안내: 빨간 경고 상자(가릴 정보) → 가리는 방법 한 줄과 덧붙이는 설명 → 도움말.
+// 사진을 고르기 전 안내: 빨간 경고 상자(가릴 정보) → 가리는 방법 한 줄과 덧붙이는 설명 → 도움말.
 // 이 화면이 할 일은 가리게 하는 것이라 가릴 정보만 빨간 상자로 눈에 띄게 하고, 나머지는 상자 없이 회색 작은 글씨로 둔다(12/11).
-// 가리는 방법은 기종별 메뉴 경로 대신 한 줄로 둔다: 사용자가 모르는 것은 조작법이 아니라 '사진 앱에서 가려 와야 한다'는 것이고,
-// 메뉴 이름은 OS 버전마다 바뀐다. 아이폰은 "사진", 갤럭시는 "갤러리"라 둘 다 적는다.
+// 가리는 방법은 여기서 한 줄로 알린다. 사진을 고르면 열리는 가리기 화면(MaskEditor)에는 설명을 두지 않는다.
 // 빨강은 "기준과 달라요"와 가리기 경고에만 쓴다(DESIGN.md 4장).
 function MaskGuide({ items, note, tips }: { items: string; note?: string[]; tips: string[][] }) {
   return (
     <div className="space-y-4">
-      <MaskWarning lines={[`${items}는`, "올리기 전에 직접 가려 주세요"]} />
+      {/* 목록과 부탁하는 말을 나누지 않고 한 문장으로 잇는다: 나누면 폰에서 세 줄이 된다 */}
+      <MaskWarning lines={[`${items}는 직접 가려 주세요`]} />
       <p className="px-1 text-body-sm text-zinc-600">
-        {["사진 앱이나 갤러리의 편집에서 펜으로 칠하면 돼요.", ...(note ?? [])].map((sentence) => (
+        {["사진을 고른 뒤 가릴 곳을 끌면 까맣게 칠해져요.", ...(note ?? [])].map((sentence) => (
           <span key={sentence} className={LINE}>
             {sentence}
           </span>

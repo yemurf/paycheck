@@ -79,19 +79,20 @@ export function MaskWarning({ lines, className = "" }: { lines: string[]; classN
 
 // 가렸는지 확인받는 체크(사진을 붙인 뒤, 분석하기 바로 위). MaskWarning과 같은 빨간 상자에서 느낌표 자리에 체크박스를 둔다.
 // 체크해야 분석하기가 켜진다. 상자 전체가 label이라 글자를 눌러도 체크된다(누르는 영역 44px 넘음).
-export function MaskCheck({ lines, checked, onChange }: { lines: string[]; checked: boolean; onChange: (checked: boolean) => void }) {
+// disabled: 아직 가리기 화면을 거치지 않은 장이 있을 때. 그 장은 목록에서 어둡게 덮고 "가리기"라고 적는다(UploadScreen)
+export function MaskCheck({ checked, disabled, onChange }: { checked: boolean; disabled: boolean; onChange: (checked: boolean) => void }) {
   return (
-    <label className="flex cursor-pointer gap-2 rounded-xl bg-red-50 px-4 py-3 text-body-sm font-semibold text-red-700">
+    <label className="flex cursor-pointer gap-2 rounded-xl bg-red-50 px-4 py-3 text-body-sm font-semibold text-red-700 has-disabled:cursor-default">
       <span className="flex h-[1lh] shrink-0 items-center">
-        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-5 accent-red-600" />
+        <input
+          type="checkbox"
+          checked={checked}
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.checked)}
+          className="size-5 accent-red-600"
+        />
       </span>
-      <span>
-        {lines.map((line) => (
-          <span key={line} className="block text-balance">
-            {line}
-          </span>
-        ))}
-      </span>
+      개인정보를 모두 가렸어요
     </label>
   );
 }

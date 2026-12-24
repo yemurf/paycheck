@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, FILES, test, TITLE, title } from "./support";
+import { expect, FILES, passMaskEditor, test, TITLE, title } from "./support";
 
 // E3. 내 계약서 올리기: 점검 탭 → 근로계약서 점검 → 가리기 안내 → 사진 올리기 → 분석 → 읽은 내용 확인.
 
@@ -16,10 +16,15 @@ async function openUpload(page: Page) {
 
 test("사진을 올리고 가렸다고 체크해야 분석할 수 있다", async ({ page }) => {
   await openUpload(page);
-  await expect(page.getByRole("button", { name: "가린 사진이나 PDF 고르기" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "사진이나 PDF 고르기" })).toBeVisible();
+  const guide = page.getByText("사업주 정보는 직접 가려 주세요");
+  await expect(guide).toBeVisible();
 
   await page.locator('input[type="file"]').setInputFiles(FILES.photo);
+  await passMaskEditor(page);
   await expect(page.getByRole("img", { name: "계약서 1장" })).toBeVisible();
+
+  await expect(guide).toHaveCount(0); // 사진을 올린 뒤에는 안내를 숨긴다
 
   const analyze = page.getByRole("button", { name: "분석하기" });
   await expect(analyze).toBeDisabled();
@@ -38,6 +43,7 @@ test("사진을 올리고 가렸다고 체크해야 분석할 수 있다", async
 test("내 계약서는 나이와 급여 확인을 마쳐야 점검되고, 결과에 저장 안내가 나온다", async ({ page }) => {
   await openUpload(page);
   await page.locator('input[type="file"]').setInputFiles(FILES.photo);
+  await passMaskEditor(page);
   await page.getByRole("checkbox", { name: MASKED }).check();
   await page.getByRole("button", { name: "분석하기" }).click();
   await expect(title(page, TITLE.confirm)).toBeVisible();
@@ -61,11 +67,13 @@ test("사진을 빼면 가렸다는 체크가 풀린다", async ({ page }) => {
   await openUpload(page);
   const input = page.locator('input[type="file"]');
   await input.setInputFiles(FILES.photo);
+  await passMaskEditor(page);
   await page.getByRole("checkbox", { name: MASKED }).check();
   await expect(page.getByRole("button", { name: "분석하기" })).toBeEnabled();
 
   // 한 장을 더 올리면 새 사진은 아직 확인하지 않았으니 체크가 풀린다
   await input.setInputFiles(FILES.photo);
+  await passMaskEditor(page);
   await expect(page.getByRole("img", { name: "계약서 2장" })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: MASKED })).not.toBeChecked();
   await expect(page.getByRole("button", { name: "분석하기" })).toBeDisabled();
@@ -94,6 +102,7 @@ test("PDF를 올리면 쪽마다 사진으로 바뀌고, pdf.js는 그때 처음
 
   await openUpload(page);
   await page.locator('input[type="file"]').setInputFiles(FILES.photo);
+  await passMaskEditor(page);
   await expect(page.getByRole("img", { name: "계약서 1장" })).toBeVisible();
   await page.waitForLoadState("networkidle");
   await Promise.all(pending);
@@ -101,7 +110,7 @@ test("PDF를 올리면 쪽마다 사진으로 바뀌고, pdf.js는 그때 처음
 
   await page.locator('input[type="file"]').setInputFiles(FILES.pdf);
   await expect(page.getByRole("img", { name: "계약서 2장" })).toBeVisible();
-  await expect(page.getByText("2장 · PDF")).toBeVisible();
+  await passMaskEditor(page); // PDF 쪽도 사진처럼 가리기 화면을 거친다
   await Promise.all(pending);
   expect(pdfChunks.length, "PDF를 고르면 pdf.js를 받는다").toBeGreaterThan(0);
 });

@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { MOCK_PAYSLIP } from "../lib/mock-payslip";
 import { checkPayslip } from "../rules/payslip";
 import { cafe, CAFE_NOVEMBER_PAYSLIP, IDS } from "./fixtures";
-import { addSessionCookie, alert, expect, expectCounts, FILES, section, signIn, test, title } from "./support";
+import { addSessionCookie, alert, expect, expectCounts, FILES, passMaskEditor, section, signIn, test, title } from "./support";
 
 // E9. 급여명세서 대조(/my/:id/payslip): 사진 올리기 → 읽은 값 확인 → 계산 결과(자동 저장) → 저장한 결과 다시 보기(/my/:id/payslip/:pid).
 // 사진을 읽는 요청(/api/payslip/extract)은 실제 서버로 간다(모의 AI). 계산과 저장(/api/payslip/check)은 DB가 필요해서
@@ -37,6 +37,7 @@ test("사진 올리기 → 읽은 값 확인 → 계산 결과가 저장되고, 
   await expect(title(page, TITLES.upload)).toBeVisible();
   await expect(stepText(page)).toHaveText("3단계 중 1단계");
   await page.locator('input[type="file"]').setInputFiles(FILES.photo);
+  await passMaskEditor(page);
   const analyze = page.getByRole("button", { name: "분석하기" });
   await expect(analyze).toBeDisabled();
   await page.getByRole("checkbox", { name: /모두 가렸어요$/ }).check();

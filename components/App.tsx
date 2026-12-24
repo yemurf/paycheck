@@ -12,6 +12,7 @@ import { LoginNotice } from "./AuthArea";
 import { CheckChooser } from "./CheckChooser";
 import { ConfirmScreen, type ConfirmState } from "./ConfirmScreen";
 import { CONTRACT_STEPS } from "./flow-steps";
+import { isMaskEditorOpen } from "./MaskEditor";
 import { NoContractScreen } from "./NoContractScreen";
 import {
   clearProgress,
@@ -30,6 +31,7 @@ import { StartScreen } from "./StartScreen";
 import { TabBar } from "./TabBar";
 import { TAB_SCREEN_BOTTOM } from "./TabScreen";
 import { UploadScreen } from "./UploadScreen";
+import { usePhotos } from "./use-photos";
 
 // choose: 점검 탭 첫 화면(근로계약서 점검 / 급여명세서 확인 고르기). payslip: 급여명세서 확인을 눌렀는데 바로 갈 수 없을 때의 안내(로그인, 먼저 점검).
 // start: 근로계약서 점검 첫 화면(가리기 안내). 그 뒤는 사진 올리기 → 확인 → 결과.
@@ -94,7 +96,7 @@ function Flow({
     saved?.step ?? (startWithSample ? "upload" : opening === "choose" ? "choose" : "start"),
   );
   const router = useRouter();
-  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [photos, setPhotos] = usePhotos();
   const [confirm, setConfirm] = useState<ConfirmState | null>(saved?.confirm ?? null);
   const [result, setResult] = useState<CheckResult | null>(saved?.result ?? null);
   const [checkedInput, setCheckedInput] = useState<SaveInput | null>(saved?.checkedInput ?? null); // 이 결과를 낸 입력값 (저장용)
@@ -149,6 +151,7 @@ function Flow({
   useEffect(() => {
     history.pushState({ paycheck: true }, "");
     function onPopState() {
+      if (isMaskEditorOpen()) return; // 사진 가리기 화면이 끼운 기록이다. 그 화면만 닫히고 사진 올리기에 남는다
       const target = backRef.current;
       if (target == null) {
         history.back(); // 시작 화면에서는 그대로 나간다

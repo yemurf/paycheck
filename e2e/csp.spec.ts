@@ -1,4 +1,4 @@
-import { expect, FILES, test, title, TITLE } from "./support";
+import { expect, FILES, passMaskEditor, test, title, TITLE } from "./support";
 
 // CSP(next.config.ts): 계약서 사진이 있는 화면에서 외부 스크립트와 외부 전송이 막히는지 본다.
 // 반대로 우리 화면이 CSP에 걸리지 않는지는 모든 테스트에 붙는 guard(support.ts)가 본다.
@@ -19,6 +19,7 @@ test("사진을 올린 화면에서 외부 스크립트, 외부 전송이 모두
   await page.getByRole("button", { name: "내 계약서 확인하기" }).click();
   await expect(title(page, TITLE.upload)).toBeVisible();
   await page.locator('input[type="file"]').setInputFiles(FILES.photo);
+  await passMaskEditor(page);
   await expect(page.getByRole("img", { name: "계약서 1장" })).toBeVisible();
 
   const blocked = await page.evaluate(async (outside) => {

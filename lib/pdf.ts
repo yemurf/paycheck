@@ -55,7 +55,7 @@ export async function loadPdfPages(file: Blob, maxPages: number): Promise<{ phot
       const { canvas } = whiteCanvas(Math.round(viewport.width), Math.round(viewport.height));
       await page.render({ canvas, viewport, background: "#ffffff" }).promise;
       // 빈 장은 올리지 않는다 (AI에게 흰 종이를 보내 봐야 읽을 것이 없다)
-      if (!isBlank(canvas)) photos.push({ ...(await photoFromCanvas(canvas)), fromPdf: true });
+      if (!isBlank(canvas)) photos.push(await photoFromCanvas(canvas));
     }
     if (photos.length === 0) throw new PdfError("BLANK");
     return { photos, totalPages: doc.numPages };

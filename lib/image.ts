@@ -1,6 +1,6 @@
 // 브라우저 전용. 사진을 업로드 전에 축소한다.
-// 민감정보는 사용자가 사진 앱이나 갤러리에서 직접 가린 뒤 올린다. 앱은 가리기 전 원본을 다루지 않는다.
-// PDF도 앱에서 가리지 않고, 가려진 PDF만 올리라고 안내한다 (UploadScreen).
+// 고른 사진과 PDF는 가리기 화면(components/MaskEditor.tsx)에서 한 장씩 가린다. 가리기 전 사진은 이 브라우저 안에만 있고,
+// 한 장을 마칠 때 가린 새 사진으로 바꿔치기한다(lib/mask.ts). 원본을 따로 두는 칸은 만들지 않는다.
 import { SAMPLES, type SampleId } from "./samples";
 
 export const MAX_SIDE = 1600; // PRD 8장: 업로드 전 긴 변 1,600px
@@ -11,7 +11,7 @@ export type Photo = {
   blob: Blob; // 축소한 JPEG. 서버로는 이것만 보낸다
   width: number;
   height: number;
-  fromPdf?: boolean; // PDF 페이지를 이미지로 바꾼 장
+  masks?: number; // 앱에서 가린 곳의 수. 0이면 가릴 것이 없다고 한 장, 없으면 아직 확인하지 않은 장(blob이 가리기 전 사진이다)
 };
 
 function canvasToJpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
@@ -79,14 +79,14 @@ export async function fitPhotosToBudget(photos: Photo[], budget: number): Promis
   return blobs;
 }
 
-// 체험용 샘플 계약서 (lib/samples.ts). 장마다 사진과 같은 방식으로 줄여서 돌려준다
+// 체험용 샘플 계약서 (lib/samples.ts). 장마다 사진과 같은 방식으로 줄여서 돌려준다. 이미 가린 예시라 확인을 마친 장(masks 0)이다
 export async function loadSamplePhotos(id: SampleId): Promise<Photo[]> {
   const sample = SAMPLES.find((s) => s.id === id) ?? SAMPLES[0];
   return Promise.all(
     sample.pages.map(async (src) => {
       const res = await fetch(src);
       if (!res.ok) throw new Error(`sample not found: ${src}`);
-      return loadPhoto(await res.blob());
+      return { ...(await loadPhoto(await res.blob())), masks: 0 };
     }),
   );
 }
