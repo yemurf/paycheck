@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { checkPayslip, extractPayslip } from "@/lib/api-client";
-import type { Photo } from "@/lib/image";
 import type { PayslipExtraction } from "@/lib/payslip-schema";
 import { formatWon } from "@/rules/helpers";
 import { PAYSLIP_RULES_VERSION } from "@/rules/payslip/standards";
@@ -22,6 +21,7 @@ import { RemoveConfirm } from "./RemoveConfirm";
 import { getResult, listResults, type SavedSummary } from "./saved-results-api";
 import { ScreenHeader, SecondaryButton } from "./ui";
 import { UploadScreen, type UploadDoc } from "./UploadScreen";
+import { usePhotos } from "./use-photos";
 
 const PAYSLIP_DOC: UploadDoc = {
   name: "급여명세서",
@@ -35,7 +35,7 @@ const PAYSLIP_DOC: UploadDoc = {
   // 가릴 정보는 위의 빨간 경고 상자에 있으니 도움말에서 다시 적지 않는다(12/11, 글 줄이기)
   tips: [
     ["시급, 근무시간, 항목별 금액, 실지급액(통장에 들어온 돈)이 보여야 해요"],
-    ["PDF는 가려진 것만 올려 주세요.", "화면 캡처도 괜찮아요"],
+    ["화면을 캡처한 사진도 괜찮아요"],
   ],
   maskItems: "주민등록번호와 계좌번호",
 };
@@ -149,7 +149,7 @@ function Steps({ first, all }: { first: SavedSummary; all: SavedSummary[] }) {
   // 새로고침으로 돌아왔으면 맡겨 둔 확인 화면·결과 화면부터 이어 간다. 사진은 맡기지 않아서 비어 있다.
   const [saved] = useState(() => loadPayslipProgress(contractId, PAYSLIP_RULES_VERSION));
   const [step, setStep] = useState<Step>(saved?.step ?? "upload");
-  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [photos, setPhotos] = usePhotos();
   const [payslip, setPayslip] = useState<PayslipExtraction | null>(saved?.payslip ?? null);
   const [result, setResult] = useState<PayslipResultState | null>(saved?.result ?? null);
   // 이 결과 화면에서 저장한 결과를 지웠는지. 지우면 result의 saved를 거두므로(맡겨 둔 값도 따라 바뀐다) 표시는 따로 기억한다
