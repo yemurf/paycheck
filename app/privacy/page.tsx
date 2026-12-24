@@ -8,10 +8,10 @@ export const metadata: Metadata = {
 };
 
 const OWNER_EMAIL = "yejin@mjc.ac.kr";
-const EFFECTIVE_DATE = "2026년 12월 24일";
+const EFFECTIVE_DATE = "2026년 12월 24일"; // 바꾸면 11장의 "바뀐 내용"도 같이 고친다
 
 // 개인정보 보호법 제30조의 개인정보처리방침이다. 사실과 다르면 안 되는 문서라,
-// AI 서비스의 보관 설정은 lib/claude.ts의 noRetention, 외부 전송 차단은 next.config.ts의 CSP다.
+// 가리기는 lib/mask.ts와 components/MaskEditor.tsx, AI 서비스의 보관 설정은 lib/claude.ts의 noRetention, 외부 전송 차단은 next.config.ts의 CSP다.
 // 처리 방식(받는 값, 전송처, 저장 여부, 보관 기간, 쿠키)을 바꾸면 이 페이지도 같이 고친다.
 // 탈퇴(app/api/auth/withdraw)의 처리 순서를 바꾸면 '2. 보관 기간'과 '5. 이용자의 권리'도 같이 고친다.
 // 급여명세서 대조 결과 저장(lib/payslip-results.ts)이나 지우는 곳(화면)이 바뀌어도 '2'와 '5'를 같이 고친다.
@@ -32,13 +32,14 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-2 pl-5">
           <li>
             <strong>근로계약서 사진·PDF</strong>: 계약 내용을 읽어 점검 결과와 설명을 보여주는 데 써요. 주민등록번호,
-            계좌번호, 주소, 연락처, 서명, 사업주 정보(상호, 대표자 이름, 사업장 주소와 전화번호)는 올리기 전에 사진
-            앱에서 직접 가려 주세요. 사진은 크기만 줄여서 보내고, PDF는 앞 30쪽까지 이미지로 바꿔 보내요. PDF는 가리지 않고
-            올린 그대로 보내니, 위 정보가 가려진 PDF만 올려 주세요.
+            계좌번호, 주소, 연락처, 서명, 사업주 정보(상호, 대표자 이름, 사업장 주소와 전화번호)는 사진이나 PDF를 고르면
+            나오는 가리기 화면에서 직접 가려 주세요. 가리기는 이용자의 기기 안에서 해요. &lsquo;분석하기&rsquo;를 누르면 가린
+            곳을 검게 칠한 사진을 크기를 줄여 보내고, PDF는 앞 30쪽까지 사진으로 바꿔 보내요. 가리지 않은 곳은 그대로 보내져요.
           </li>
           <li>
-            <strong>급여명세서 사진</strong>(로그인해서 급여명세서를 확인할 때): 저장한 계약 내용으로 제대로 받았는지 계산하는 데 써요.
-            계산 결과는 내 계정에 자동으로 저장해요(2번 참고). 주민등록번호와 계좌번호는 올리기 전에 가려 주세요.
+            <strong>급여명세서 사진·PDF</strong>(로그인해서 급여명세서를 확인할 때): 저장한 계약 내용으로 제대로 받았는지 계산하는 데 써요.
+            계산 결과는 내 계정에 자동으로 저장해요(2번 참고). 주민등록번호와 계좌번호는 같은 방법으로 직접 가려
+            주세요.
           </li>
           <li>
             <strong>확인 화면에서 고치거나 입력한 값</strong>(시급, 근무 요일과 시간, 계약기간, 18세 미만 여부 등): 점검에
@@ -60,7 +61,7 @@ export default function PrivacyPage() {
         </ul>
         <p className="mt-2">
           가리지 못한 정보가 사진에 남아 있어도 점검에만 쓰고 저장하지 않아요. 다만 아래 4번처럼 해외 AI 서비스로
-          보내지니 꼭 가린 뒤 올려 주세요.
+          보내지니 꼭 가린 뒤 분석해 주세요.
         </p>
       </Section>
 
@@ -130,7 +131,8 @@ export default function PrivacyPage() {
         <p>사진을 분석하려면 해외 서비스로 보내야 해요. 개인정보 보호법 제28조의8에 따라 알려 드려요.</p>
         <ul className="mt-2 list-disc space-y-2 pl-5">
           <li>
-            <strong>보내는 정보</strong>: 근로계약서·급여명세서 사진(가리지 못한 정보 포함), 확인 화면에서 입력한 값
+            <strong>보내는 정보</strong>: 근로계약서·급여명세서 사진(가린 곳은 검게 칠해서 보내고, 가리지 않은
+            정보는 그대로 들어 있어요), 확인 화면에서 입력한 값
           </li>
           <li>
             <strong>받는 곳</strong>: OpenRouter, Inc.(미국, privacy@openrouter.ai)와, OpenRouter가 연결하는 Claude AI
@@ -197,7 +199,10 @@ export default function PrivacyPage() {
 
       <Section title="7. 개인정보를 지키는 방법">
         <ul className="list-disc space-y-2 pl-5">
-          <li>사진은 저장하지 않고, 올리기 전에 민감한 정보를 가리도록 안내해요.</li>
+          <li>
+            사진은 저장하지 않아요. 가리기는 서버가 아니라 이용자의 기기 안에서 하고, 모든 장이 가리기 화면을 거쳐야 분석할 수
+            있어요.
+          </li>
           <li>모든 연결은 암호화(HTTPS)해요.</li>
           <li>
             우리 사이트가 아닌 곳의 스크립트를 실행하거나, 화면에 있는 사진을 다른 서버로 보내지 못하게 브라우저 보안 설정을 해 두었어요.
@@ -243,6 +248,9 @@ export default function PrivacyPage() {
       <Section title="11. 이 방침을 바꿀 때">
         <p>내용을 바꾸면 이 페이지에 바뀐 내용과 날짜를 알려 드려요.</p>
         <p className="mt-2 text-body-sm text-zinc-500">시행일: {EFFECTIVE_DATE}</p>
+        <p className="mt-1 text-body-sm text-zinc-500">
+          바뀐 내용: 사진과 PDF를 앱 안에서 가리도록 바꾸고, AI 서비스에 보관하지 않는 설정을 적용했어요.
+        </p>
         <p className="mt-1 text-body-sm text-zinc-500">만든 곳: 내돈내놔 팀 (AI:ON 2026 출품작)</p>
       </Section>
     </main>
