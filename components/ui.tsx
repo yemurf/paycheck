@@ -253,19 +253,23 @@ export function WorkingScreen({
     >
       {/* 문서를 든 강아지가 문서를 읽는다: 고개가 줄을 따라 왼쪽에서 오른쪽으로 기울고(animate-read),
           파란 표시가 문서의 첫째 줄, 둘째 줄을 차례로 따라간다(animate-read-line-*). 둘 다 3초에 한 번 돈다.
-          표시의 자리는 그림(406×427) 속 줄의 자리다: 왼쪽 28%, 폭 37%, 높이 77.5%·86%.
-          동작 줄이기를 켜면 강아지는 가만히 있고 표시는 그리지 않는다 */}
+          그림에 그려진 줄은 하늘색이라 파란 표시가 묻힌다. 그래서 연한 파랑 줄로 덮고 그 안을 파랑으로 채운다.
+          덮는 줄은 그림(406×427) 속 줄(왼쪽 27.8~66%, 높이 77.3~80%·85.7~88.5%)보다 조금 크다. 작으면 하늘색이 삐져나온다.
+          동작 줄이기를 켜면 강아지는 가만히 있고 덮는 줄과 표시는 그리지 않는다(그림의 줄이 그대로 보인다) */}
       <div className="relative w-36 origin-bottom motion-safe:animate-read">
         <Mascot name="document" eager sizes={WORKING_ART_SIZES} className="w-36" />
         {[
-          ["top-[77.5%]", "motion-safe:animate-read-line-1"],
-          ["top-[86%]", "motion-safe:animate-read-line-2"],
+          ["top-[76.6%]", "motion-safe:animate-read-line-1"],
+          ["top-[85.1%]", "motion-safe:animate-read-line-2"],
         ].map(([top, animation]) => (
           <span
             key={top}
             aria-hidden
-            className={`absolute left-[28.3%] h-[2.4%] w-[37.4%] origin-left scale-x-0 rounded-full bg-blue-700 motion-reduce:hidden ${top} ${animation}`}
-          />
+            className={`absolute left-[27.3%] h-[4%] w-[39.2%] overflow-hidden rounded-full bg-blue-200 motion-reduce:hidden ${top}`}
+          >
+            {/* 1px 넓게: 줄의 폭이 정수가 아니라서, 다 찼을 때 오른쪽 끝에 연한 파랑이 남는다. 넘친 만큼은 덮는 줄이 자른다 */}
+            <span className={`block h-full w-[calc(100%+1px)] origin-left scale-x-0 rounded-full bg-blue-700 ${animation}`} />
+          </span>
         ))}
       </div>
       <p className="mt-10 text-title2 text-zinc-900">{title}</p>
